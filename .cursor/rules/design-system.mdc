@@ -1,0 +1,21 @@
+---
+description: One Blogopedia theme and a minimal reusable CSS framework for both SPAs
+globs: src/webapps/**/*.{scss,css,html}
+alwaysApply: false
+---
+
+# Design system
+
+- One theme for Admin SPA and User SPA. Density may differ. Colors, type, and primitives may not.
+- Use design-system tokens and utility classes. Do not hardcode hex, font sizes, or spacing in feature styles.
+- Angular Material supplies interactive components. Custom CSS supplies layout, type, grid, and small utilities.
+- Override Material through theme tokens and `--mat-sys-*` variables. Avoid `::ng-deep` and scattered `!important`.
+- Add a new global class only when two or more screens need it. Keep the framework small.
+
+```scss
+// BAD
+.card { color: #1c1917; padding: 13px; }
+
+// GOOD
+.card { color: var(--bp-color-ink); padding: var(--bp-space-4); }
+```

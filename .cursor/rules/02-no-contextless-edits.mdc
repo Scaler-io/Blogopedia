@@ -1,0 +1,17 @@
+---
+description: Require local context before generating backend or frontend code
+alwaysApply: true
+---
+
+# No contextless development
+
+- Do not generate code from the request alone.
+- Read the owning project, neighboring files, and existing patterns first.
+- Match current folders, names, layers, modules, and style entry points.
+- Reuse an existing library, shared project, Material module, or design-system class before adding a new one.
+- If the plan, current code, and the request disagree, stop and ask. Do not guess a new architecture.
+
+```text
+# BAD: invent a new API client and color in a feature file
+# GOOD: follow the existing feature folder, Gateway client, and design-system tokens
+```

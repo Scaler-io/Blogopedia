@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <UserSecretsId>dotnet-AuditProjectorWorker-8009805c-d0e5-459e-891d-c1b7fda947d3</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\shared\Blogopedia.Contracts\Blogopedia.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\shared\Blogopedia.Hosting\Blogopedia.Hosting.csproj" />
+  </ItemGroup>
+</Project>

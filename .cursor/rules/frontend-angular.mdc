@@ -1,0 +1,20 @@
+---
+description: Consistent Angular 22 NgModule frontend development for both Blogopedia SPAs
+globs: src/webapps/**/*.{ts,html,scss,json}
+alwaysApply: false
+---
+
+# Frontend Angular
+
+Follow the Ecoeden-style SPA layout:
+
+- `src/app/core`, `src/app/shared`, `src/app/features`, `src/app/layout`
+- `AppMaterialModule` is the only place that imports Angular Material modules
+- Feature modules import `SharedModule`, not Material modules directly
+- Global styles enter through `src/styles.scss`
+- Custom framework partials live in `src/assets/styles` and `src/webapps/design-system`
+- Images live in `src/assets/images`
+
+Admin SPA uses the admin tenant. User SPA uses the user tenant. Both call Gateway only.
+
+Keep components `standalone: false`. Generate with the existing NgModule schematics.

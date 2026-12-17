@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\ContentService.Application\ContentService.Application.csproj" />
+    <ProjectReference Include="..\ContentService.Domain\ContentService.Domain.csproj" />
+  </ItemGroup>
+</Project>

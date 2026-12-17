@@ -1,0 +1,21 @@
+@import "variables";
+
+:root {
+  --bp-color-ink: #{$bp-color-ink};
+  --bp-color-ink-muted: #{$bp-color-ink-muted};
+  --bp-color-paper: #{$bp-color-paper};
+  --bp-color-surface: #{$bp-color-surface};
+  --bp-color-line: #{$bp-color-line};
+  --bp-color-accent: #{$bp-color-accent};
+  --bp-color-accent-soft: #{$bp-color-accent-soft};
+  --bp-font-sans: "Source Sans 3", "Segoe UI", sans-serif;
+  --bp-font-serif: "Source Serif 4", Georgia, serif;
+  --bp-font-md: #{$bp-font-md};
+  --bp-space-3: #{$bp-space-3};
+  --bp-space-4: #{$bp-space-4};
+  --bp-space-5: #{$bp-space-5};
+  --bp-space-6: #{$bp-space-6};
+  --bp-radius-md: #{$bp-radius-md};
+  --bp-shadow-sm: #{$bp-shadow-sm};
+  --bp-page-pad: #{$bp-space-6};
+}

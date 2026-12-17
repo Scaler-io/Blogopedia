@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\CommentService.Application\CommentService.Application.csproj" />
+    <ProjectReference Include="..\CommentService.Domain\CommentService.Domain.csproj" />
+  </ItemGroup>
+</Project>

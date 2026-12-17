@@ -1,0 +1,44 @@
+@import "variables";
+
+.mt-1 { margin-top: $bp-space-1; }
+.mt-2 { margin-top: $bp-space-2; }
+.mt-3 { margin-top: $bp-space-3; }
+.mt-4 { margin-top: $bp-space-4; }
+.mt-5 { margin-top: $bp-space-5; }
+
+.mb-1 { margin-bottom: $bp-space-1; }
+.mb-2 { margin-bottom: $bp-space-2; }
+.mb-3 { margin-bottom: $bp-space-3; }
+.mb-4 { margin-bottom: $bp-space-4; }
+.mb-5 { margin-bottom: $bp-space-5; }
+
+.p-3 { padding: $bp-space-3; }
+.p-4 { padding: $bp-space-4; }
+.p-5 { padding: $bp-space-5; }
+
+.text-sm { font-size: $bp-font-sm; }
+.text-lg { font-size: $bp-font-lg; }
+.text-bold { font-weight: $bp-weight-bold; }
+.text-muted { color: $bp-color-ink-muted; }
+.text-accent { color: $bp-color-accent; }
+
+.bp-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: $bp-radius-pill;
+  padding: $bp-space-1 $bp-space-3;
+  font-size: $bp-font-xs;
+  font-weight: $bp-weight-semibold;
+  background: $bp-color-accent-soft;
+  color: $bp-color-accent;
+}
+
+.bp-badge--success {
+  background: #dcfce7;
+  color: $bp-color-success;
+}
+
+.bp-badge--warn {
+  background: #fee2e2;
+  color: $bp-color-warn;
+}

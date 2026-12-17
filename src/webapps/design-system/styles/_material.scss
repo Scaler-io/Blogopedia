@@ -1,0 +1,22 @@
+@import "variables";
+
+.mat-mdc-form-field,
+.mat-mdc-form-field-infix {
+  width: 100%;
+}
+
+.mat-mdc-card {
+  background: var(--bp-color-surface);
+  border: 1px solid var(--bp-color-line);
+  box-shadow: var(--bp-shadow-sm);
+}
+
+.mat-mdc-dialog-actions {
+  gap: var(--bp-space-3);
+}
+
+.mat-toolbar.bp-toolbar {
+  background: var(--bp-color-surface);
+  color: var(--bp-color-ink);
+  border-bottom: 1px solid var(--bp-color-line);
+}

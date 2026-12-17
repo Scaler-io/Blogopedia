@@ -1,0 +1,15 @@
+---
+description: Consistent .NET backend development for Blogopedia services, workers, Gateway, and Identity Server
+globs: src/backend/**/*.{cs,csproj,props,json,sln}
+alwaysApply: false
+---
+
+# Backend .NET
+
+- Keep each domain service as Api / Application / Domain / Infrastructure plus Tests.
+- Hosts and workers reference `Blogopedia.Contracts` and `Blogopedia.Hosting`.
+- Package versions come from `Directory.Packages.props`. Do not pin versions in individual `.csproj` files.
+- Each service owns its database. Share ids and contracts, never tables or DbContexts.
+- Public HTTP goes through Gateway. Internal HTTP uses IdentityServer client-credentials tokens.
+- User access tokens and machine tokens stay separate. Internal endpoints do not accept user tokens.
+- Build `src/backend/Blogopedia.Backend.sln` after backend changes.

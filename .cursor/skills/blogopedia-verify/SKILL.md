@@ -1,0 +1,31 @@
+---
+name: blogopedia-verify
+description: Verifies Blogopedia backend and frontend changes before finishing. Use after API, worker, Gateway, SPA, styling, or shared-library edits.
+---
+
+# Blogopedia verify
+
+## Backend
+
+1. `dotnet build src/backend/Blogopedia.Backend.sln`
+2. Run tests for the touched projects
+3. Confirm the change stayed inside the owning service unless a consumer update was required
+
+## Frontend
+
+1. Build the touched SPA with `ng build`
+2. If both SPAs share a token or class change, build both
+3. Open the changed screens in the browser and check layout, theme, empty/error states, and navigation
+4. Confirm Admin and User still share the same palette, type, and Material theme
+
+## Compose and CI
+
+1. If Dockerfiles or compose changed, follow `blogopedia-compose` and run compose config validation when Docker is available.
+2. If workflows changed, follow `blogopedia-ci` and keep the release plus Docker Hub matrix aligned with built images.
+
+## Do not finish if
+
+- The solution or SPA build fails
+- A contract consumer was left stale
+- A screen introduces a local color or spacing system
+- Compose, Dockerfiles, or workflows were changed and the matching skill checks were skipped

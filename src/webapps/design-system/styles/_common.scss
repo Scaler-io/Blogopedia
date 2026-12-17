@@ -1,0 +1,62 @@
+@import "variables";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--bp-color-paper);
+  color: var(--bp-color-ink);
+  font-family: var(--bp-font-sans);
+  font-size: var(--bp-font-md);
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3,
+.bp-title {
+  font-family: var(--bp-font-serif);
+  font-weight: $bp-weight-bold;
+  line-height: 1.2;
+  margin: 0 0 var(--bp-space-3);
+}
+
+a {
+  color: var(--bp-color-accent);
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+.bp-page {
+  width: min(100% - var(--bp-space-6), $bp-content-width);
+  margin-inline: auto;
+  padding-block: var(--bp-page-pad, var(--bp-space-6));
+}
+
+.bp-card {
+  background: var(--bp-color-surface);
+  border: 1px solid var(--bp-color-line);
+  border-radius: var(--bp-radius-md);
+  box-shadow: var(--bp-shadow-sm);
+  padding: var(--bp-space-5);
+}
+
+.bp-muted {
+  color: var(--bp-color-ink-muted);
+}

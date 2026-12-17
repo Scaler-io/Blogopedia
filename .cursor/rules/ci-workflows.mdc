@@ -1,0 +1,17 @@
+---
+description: Blogopedia GitHub Actions CI and CD rules for build, test, release, and Docker Hub
+globs: .github/workflows/**,Dockerfile,**/Dockerfile
+alwaysApply: false
+---
+
+# CI and CD
+
+Follow `.cursor/skills/blogopedia-ci/SKILL.md`.
+
+- `pipeline.yml` is the entry workflow. Build, test, analysis, and container validation are reusable `workflow_call` jobs.
+- CI runs on `main`, `feature/**`, `hotfix/**`, pull requests into `main`, and `workflow_dispatch`.
+- CD runs only on `push` to `main` after CI succeeds.
+- CD creates a GitHub Release tagged `v1.0.<run_number>`, then pushes Blogopedia images to Docker Hub with that tag.
+- Do not add cluster, SSH, or compose deploy steps unless the user asks.
+- Docker Hub credentials stay in `DOCKER_USERNAME` and `DOCKER_PASSWORD`.
+- A new Dockerfile or compose image must join container validation and the Docker Hub matrix.

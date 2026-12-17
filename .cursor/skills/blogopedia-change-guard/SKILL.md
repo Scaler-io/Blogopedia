@@ -1,0 +1,24 @@
+---
+name: blogopedia-change-guard
+description: Protects Blogopedia from silent breaking changes and contextless edits. Use when a change touches APIs, auth, events, shared libraries, Gateway routes, SPA routes, or design-system tokens.
+---
+
+# Blogopedia change guard
+
+## Workflow
+
+1. Identify the surface: contract, auth, event, shared library, route, or token.
+2. Read the current definition in the plan and in code.
+3. Search consumers in backend projects and both SPAs.
+4. Classify the change:
+   - Compatible: additive field, new optional query, new screen using existing tokens
+   - Breaking: rename, remove, type change, path change, claim change, token rename
+5. If breaking and the user did not ask for that break, stop and report it.
+6. If compatible, keep old consumers working.
+
+## Refuse
+
+- Editing a DTO without checking SPA and service callers
+- Changing Gateway paths to match a new local preference
+- Renaming CSS tokens or utility classes without updating both SPAs
+- Generating a second shared helper because the first one was not read

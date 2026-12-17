@@ -1,0 +1,13 @@
+---
+description: Core Blogopedia architecture and ownership rules for every session
+alwaysApply: true
+---
+
+# Blogopedia core
+
+- Read `Docs/blogopedia-build-plan.md` and `AGENTS.md` before changing architecture, contracts, auth, routes, or stores.
+- Backend work stays in `src/backend/Blogopedia.Backend.sln`. Do not recreate per-service solutions.
+- Frontend work stays in `src/webapps/admin-spa` or `src/webapps/user-spa`. Do not add SPAs to the .NET solution.
+- Do not invent services, Gateway paths, tenants, roles, token claims, or databases that the plan does not define.
+- Change the owning service or SPA first. Cross-service edits need a concrete consumer reason.
+- Shared .NET code belongs in `src/backend/shared`. Shared UI tokens and primitives belong in `src/webapps/design-system`.

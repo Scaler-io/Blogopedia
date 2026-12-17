@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\SettingsService.Application\SettingsService.Application.csproj" />
+    <ProjectReference Include="..\SettingsService.Domain\SettingsService.Domain.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,11 @@
+@import "variables";
+
+@mixin bp-up($breakpoint) {
+  @if $breakpoint == md {
+    @media (min-width: $bp-breakpoint-md) { @content; }
+  } @else if $breakpoint == lg {
+    @media (min-width: $bp-breakpoint-lg) { @content; }
+  } @else if $breakpoint == xl {
+    @media (min-width: $bp-breakpoint-xl) { @content; }
+  }
+}

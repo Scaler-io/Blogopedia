@@ -1,0 +1,22 @@
+---
+description: Stop silent breaking changes to contracts, auth, routes, events, and theme tokens
+alwaysApply: true
+---
+
+# No silent breaking changes
+
+Treat these as breaking unless the user explicitly asks to change them:
+
+- Gateway paths and `/api/v1` contracts
+- Token claims, tenants, and role checks
+- Domain event names and payloads
+- Shared .NET public types
+- SPA routes and design-system tokens/class names
+
+Before editing a contract, DTO, event, route, or token:
+
+1. Read the current definition.
+2. Find consumers in services, workers, Gateway, and both SPAs.
+3. Keep the change compatible, or stop and report the break.
+
+Do not rename public fields, routes, or CSS tokens as a drive-by cleanup.

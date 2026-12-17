@@ -1,0 +1,17 @@
+---
+description: Blogopedia Docker Compose, networks, and multi-stage Dockerfile rules
+globs: deploy/**,**/Dockerfile,**/Dockerfile.*,**/.dockerignore,**/docker-compose*.yml
+alwaysApply: false
+---
+
+# Docker and Compose
+
+Follow `.cursor/skills/blogopedia-compose/SKILL.md`.
+
+- Compose lives in `deploy/`. First setup creates the full plan stack. Later changes add the new service in place.
+- Named networks: `blogopedia-edge` for public hosts, `blogopedia-internal` for apps, workers, and platform containers. Gateway and Identity Server join both.
+- Containers talk by service DNS. Domain APIs and workers stay unpublished in the base compose file.
+- Durable stores use named volumes and healthchecks. Dependents wait with `condition: service_healthy`.
+- Every built host gets a multi-stage Dockerfile. Runtime images keep published output only and run as a non-root user.
+- .NET build context is `src/backend`. SPA build context is `src/webapps`.
+- After adding a built image, update the CI Docker matrix through the CI skill.

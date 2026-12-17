@@ -1,0 +1,37 @@
+@import "variables";
+@import "mixins";
+
+.bp-container {
+  width: min(100% - var(--bp-space-6), $bp-content-width);
+  margin-inline: auto;
+}
+
+.bp-row {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: var(--bp-space-4);
+}
+
+@for $i from 1 through 12 {
+  .bp-col-#{$i} {
+    grid-column: span 12;
+  }
+
+  @include bp-up(md) {
+    .bp-col-md-#{$i} {
+      grid-column: span $i;
+    }
+  }
+
+  @include bp-up(lg) {
+    .bp-col-lg-#{$i} {
+      grid-column: span $i;
+    }
+  }
+
+  @include bp-up(xl) {
+    .bp-col-xl-#{$i} {
+      grid-column: span $i;
+    }
+  }
+}
