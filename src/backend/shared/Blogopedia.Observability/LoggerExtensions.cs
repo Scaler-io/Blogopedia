@@ -15,4 +15,22 @@ public static class LoggerExtensions
             .ForContext("MemberName", member)
             .ForContext("CallerType", callerType);
     }
+
+    public static ILogger MethodEntered(
+        this ILogger logger,
+        [CallerMemberName] string member = "",
+        [CallerFilePath] string caller = "")
+    {
+        logger.Here(member, caller).Information("Method entered");
+        return logger.Here(member, caller);
+    }
+
+    public static ILogger MethodExited(
+        this ILogger logger,
+        [CallerMemberName] string member = "",
+        [CallerFilePath] string caller = "")
+    {
+        logger.Here(member, caller).Information("Method exited");
+        return logger.Here(member, caller);
+    }
 }

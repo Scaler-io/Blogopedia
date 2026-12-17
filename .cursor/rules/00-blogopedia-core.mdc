@@ -12,4 +12,5 @@ alwaysApply: true
 - Change the owning service or SPA first. Cross-service edits need a concrete consumer reason.
 - Shared .NET code belongs in `src/backend/shared`: `Blogopedia.Contracts`, `Blogopedia.Observability`, and `Blogopedia.Hosting`.
 - Reusable host, logging, OpenAPI/Swagger, health, correlation, exception, envelope, and constant code belongs in those three projects. Do not add `Blogopedia.Shared` or `Blogopedia.Infrastructure`.
+- Application logs use `Serilog.ILogger` from Observability. Every log statement calls `Here()`. Methods that log also call `MethodEntered()` and `MethodExited()`.
 - Shared UI tokens and primitives belong in `src/webapps/design-system`.

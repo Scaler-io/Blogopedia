@@ -1,17 +1,17 @@
 using System.Net;
 using Blogopedia.Contracts.Constants;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace IdentityServer.Tests;
 
-public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+[Collection("identity-server")]
+public sealed class HealthEndpointTests
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly IdentityServerFixture _factory;
 
-    public HealthEndpointTests(WebApplicationFactory<Program> factory)
+    public HealthEndpointTests(IdentityServerFixture factory)
     {
-        _factory = factory.WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+        _factory = factory;
     }
 
     [Fact]
@@ -31,5 +31,17 @@ public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<Pr
 
         Assert.Equal(HttpStatusCode.NotFound, swagger.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, openApi.StatusCode);
+    }
+
+    [Fact]
+    public async Task Discovery_ReturnsIssuerAndTokenEndpoint()
+    {
+        using var client = _factory.CreateClient();
+        var response = await client.GetAsync("/.well-known/openid-configuration");
+        var json = await response.Content.ReadAsStringAsync();
+
+        Assert.True(response.IsSuccessStatusCode, json);
+        Assert.Contains("\"issuer\"", json, StringComparison.Ordinal);
+        Assert.Contains("/connect/token", json, StringComparison.Ordinal);
     }
 }

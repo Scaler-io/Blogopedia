@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\IdentityServer.Host\IdentityServer.Host.csproj" />
+    <ProjectReference Include="..\..\..\shared\Blogopedia.Contracts\Blogopedia.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\shared\Blogopedia.Hosting\Blogopedia.Hosting.csproj" />
+    <ProjectReference Include="..\..\..\shared\Blogopedia.Observability\Blogopedia.Observability.csproj" />
+  </ItemGroup>
+</Project>

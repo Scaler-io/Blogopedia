@@ -7,7 +7,7 @@ Read `Docs/blogopedia-build-plan.md` before changing architecture, contracts, au
 - Backend: one solution at `src/backend/Blogopedia.Backend.sln`
 - Shared .NET libraries: `src/backend/shared`
   - `Blogopedia.Contracts` — envelopes, paging, cross-service constants and event names
-  - `Blogopedia.Observability` — Serilog, enrichers, log sinks, and OpenTelemetry tracing to Jaeger
+  - `Blogopedia.Observability` — Serilog, enrichers, log sinks, logger helpers, and OpenTelemetry tracing to Jaeger
   - `Blogopedia.Hosting` — HTTP/worker bootstrap, OpenAPI/Swagger, health, correlation, and exception middleware
 - SPAs: `src/webapps/admin-spa` and `src/webapps/user-spa`
 - Shared frontend theme: `src/webapps/design-system`
@@ -24,6 +24,7 @@ Read `Docs/blogopedia-build-plan.md` before changing architecture, contracts, au
 - Keep `Program.cs` thin: shared host setup, service DI, shared pipeline, run
 - Put service-specific DI in the owning host
 - Put Serilog, Swagger, health, correlation, request logging, and exception middleware in shared Hosting and Observability
+- Inject `Serilog.ILogger`. Every application log uses `Here()`. Methods that log also call `MethodEntered()` and `MethodExited()`
 - Read the shared libraries before adding a host helper
 
 ## Ownership

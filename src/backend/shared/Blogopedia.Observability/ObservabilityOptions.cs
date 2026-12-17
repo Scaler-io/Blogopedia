@@ -44,6 +44,8 @@ public sealed class OpenTelemetryOptions
 
     public bool InstrumentHttpClient { get; set; } = true;
 
+    public string[] ActivitySources { get; set; } = [];
+
     public JaegerExporterOptions Jaeger { get; set; } = new();
 }
 

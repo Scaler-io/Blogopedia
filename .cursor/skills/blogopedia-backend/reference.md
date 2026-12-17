@@ -7,7 +7,7 @@ Groceteria-style hosts on Blogopedia layers. Copy the thin-host shape. Keep Blog
 | Groceteria source | Blogopedia home | Owns |
 |---|---|---|
 | `Groceteria.Shared` | `Blogopedia.Contracts` | Error envelope, paging, tenants, roles, permissions, clients, scopes, claims, header names, later event names |
-| `Groceteria.Infrastructure` logger | `Blogopedia.Observability` | Serilog, enrichers, console sink, optional Elasticsearch sink, OpenTelemetry tracing to Jaeger, logger helpers |
+| `Groceteria.Infrastructure` logger | `Blogopedia.Observability` | Serilog, enrichers, console sink, optional Elasticsearch sink, OpenTelemetry tracing to Jaeger, `Here()`, `MethodEntered()`, `MethodExited()` |
 | Per-host Swagger and middleware copies | `Blogopedia.Hosting` | `AddBlogopediaHost`, `UseBlogopediaHost`, worker host setup, OpenAPI/Swagger UI, `/health` |
 
 Do not create `Blogopedia.Shared` or `Blogopedia.Infrastructure`.

@@ -1,0 +1,142 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using IdentityServer.Host.Seed;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace IdentityServer.Tests;
+
+[CollectionDefinition("identity-server")]
+public sealed class IdentityServerCollection : ICollectionFixture<IdentityServerFixture>
+{
+}
+
+public sealed class IdentityServerFixture : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    public async Task InitializeAsync()
+    {
+        using var scope = Services.CreateScope();
+        var seeder = scope.ServiceProvider.GetRequiredService<IdentitySeeder>();
+        await seeder.SeedAsync();
+    }
+
+    Task IAsyncLifetime.DisposeAsync() => Task.CompletedTask;
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+        var postgres = LocalEnvironment.Load();
+        builder.UseSetting("POSTGRES_HOST", postgres.Host);
+        builder.UseSetting("POSTGRES_PORT", postgres.Port);
+        builder.UseSetting("POSTGRES_USER", postgres.User);
+        builder.UseSetting("POSTGRES_PASSWORD", postgres.Password);
+        builder.UseSetting("ConnectionStrings:IdsConfig", postgres.Connection("ids_config_db"));
+        builder.UseSetting("ConnectionStrings:IdsOperational", postgres.Connection("ids_operational_db"));
+        builder.UseSetting("ConnectionStrings:AdminUsers", postgres.Connection("admin_users_db"));
+        builder.UseSetting("Observability:OpenTelemetry:Enabled", "false");
+    }
+}
+
+internal sealed record LocalPostgres(string Host, string Port, string User, string Password)
+{
+    public string Connection(string database) =>
+        $"Host={Host};Port={Port};Database={database};Username={User};Password={Password}";
+}
+
+internal static class LocalEnvironment
+{
+    public static LocalPostgres Load()
+    {
+        var values = ReadDeployEnv();
+        return new LocalPostgres(
+            Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "localhost",
+            Environment.GetEnvironmentVariable("POSTGRES_PORT") ?? values.GetValueOrDefault("POSTGRES_PORT") ?? "5432",
+            Environment.GetEnvironmentVariable("POSTGRES_USER") ?? values.GetValueOrDefault("POSTGRES_USER") ?? "blogopedia",
+            Environment.GetEnvironmentVariable("POSTGRES_PASSWORD") ?? values.GetValueOrDefault("POSTGRES_PASSWORD") ?? "blogopedia-local-postgres");
+    }
+
+    public static string JaegerUiUrl()
+    {
+        var values = ReadDeployEnv();
+        var port = Environment.GetEnvironmentVariable("JAEGER_UI_PORT") ?? values.GetValueOrDefault("JAEGER_UI_PORT") ?? "16686";
+        return $"http://localhost:{port}";
+    }
+
+    private static Dictionary<string, string> ReadDeployEnv()
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var path = FindDeployEnv();
+        if (path is null)
+        {
+            return result;
+        }
+
+        foreach (var line in File.ReadAllLines(path))
+        {
+            if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith('#'))
+            {
+                continue;
+            }
+
+            var separator = line.IndexOf('=');
+            if (separator <= 0)
+            {
+                continue;
+            }
+
+            result[line[..separator].Trim()] = line[(separator + 1)..].Trim();
+        }
+
+        return result;
+    }
+
+    private static string? FindDeployEnv()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            var candidate = Path.Combine(directory.FullName, "deploy", ".env");
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            directory = directory.Parent;
+        }
+
+        return null;
+    }
+}
+
+internal static class HtmlForm
+{
+    public static string Token(string html)
+    {
+        var match = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"|value=\"([^\"]+)\"[^>]*name=\"__RequestVerificationToken\"");
+        if (!match.Success)
+        {
+            throw new InvalidOperationException("Antiforgery token was not found.");
+        }
+
+        return match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value;
+    }
+
+}
+
+internal static class Pkce
+{
+    public static (string Verifier, string Challenge) Create()
+    {
+        var verifier = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+        var challenge = Convert.ToBase64String(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+        return (verifier, challenge);
+    }
+}

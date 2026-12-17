@@ -1,16 +1,28 @@
+using Blogopedia.Observability;
+using Serilog.Events;
+
 namespace SearchIndexerWorker;
 
-public class Worker(ILogger<Worker> logger) : BackgroundService
+public class Worker(Serilog.ILogger logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        logger.Here().MethodEntered();
+        try
         {
-            if (logger.IsEnabled(LogLevel.Information))
+            while (!stoppingToken.IsCancellationRequested)
             {
-                logger.LogInformation("Worker running at: {time}", DateTimeOffset.Now);
+                if (logger.IsEnabled(LogEventLevel.Information))
+                {
+                    logger.Here().Information("Worker running at: {time}", DateTimeOffset.Now);
+                }
+
+                await Task.Delay(1000, stoppingToken);
             }
-            await Task.Delay(1000, stoppingToken);
+        }
+        finally
+        {
+            logger.Here().MethodExited();
         }
     }
 }

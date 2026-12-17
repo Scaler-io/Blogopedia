@@ -13,6 +13,7 @@ public static class ObservabilityHostExtensions
     {
         ConfigureLogger(builder.Configuration, builder.Environment.EnvironmentName);
         builder.Host.UseSerilog();
+        builder.Services.AddSingleton<Serilog.ILogger>(_ => Log.Logger);
         builder.Services.AddBlogopediaOpenTelemetry(builder.Configuration, isHttpHost: true);
         return builder;
     }
@@ -21,6 +22,7 @@ public static class ObservabilityHostExtensions
     {
         ConfigureLogger(builder.Configuration, builder.Environment.EnvironmentName);
         builder.Services.AddSerilog();
+        builder.Services.AddSingleton<Serilog.ILogger>(_ => Log.Logger);
         builder.Services.AddBlogopediaOpenTelemetry(builder.Configuration, isHttpHost: false);
         return builder;
     }

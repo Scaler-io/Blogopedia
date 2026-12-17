@@ -10,10 +10,10 @@ Reusable backend code stays in `src/backend/shared`. Read the three projects bef
 ## Placement
 
 - `Blogopedia.Contracts`: error envelope, paging, tenants, roles, permissions, clients, scopes, claims, correlation and identity header names, later event names. Keep this project dependency-free.
-- `Blogopedia.Observability`: Serilog setup, enrichers, console sink, optional Elasticsearch sink, OpenTelemetry tracing to Jaeger, logger helpers.
+- `Blogopedia.Observability`: Serilog setup, enrichers, console sink, optional Elasticsearch sink, OpenTelemetry tracing to Jaeger, and logger helpers `Here()`, `MethodEntered()`, and `MethodExited()`.
 - `Blogopedia.Hosting`: HTTP and worker bootstrap, OpenAPI/Swagger UI, `/health`, correlation, request logging, exception middleware. Hosting references Observability.
 
-Hosts and workers reference `Blogopedia.Contracts` and `Blogopedia.Hosting`. They do not reference Observability directly.
+Hosts and workers reference `Blogopedia.Contracts` and `Blogopedia.Hosting`. They may also reference `Blogopedia.Observability` to inject `Serilog.ILogger` and call `Here()`. They still do not configure Serilog locally.
 
 ## Workflow
 

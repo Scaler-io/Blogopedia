@@ -66,6 +66,8 @@ public static class BlogopediaHostExtensions
             app.UseBlogopediaOpenApi(openApi);
         }
 
+        hostOptions.ConfigureBeforeAuthorization?.Invoke(app);
+
         if (!app.Environment.IsDevelopment())
         {
             app.UseHttpsRedirection();
@@ -77,6 +79,11 @@ public static class BlogopediaHostExtensions
         if (hostOptions.MapControllers)
         {
             app.MapControllers();
+        }
+
+        if (hostOptions.MapRazorPages)
+        {
+            app.MapRazorPages();
         }
 
         configure?.Invoke(app);

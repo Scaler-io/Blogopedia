@@ -1,0 +1,30 @@
+---
+description: Blogopedia application logging uses Serilog ILogger, Here(), MethodEntered(), and MethodExited()
+globs: src/backend/**/*.cs
+alwaysApply: true
+---
+
+# Serilog application logging
+
+- Inject `Serilog.ILogger`. Do not inject `Microsoft.Extensions.Logging.ILogger` or `ILogger<T>` for application logs.
+- Configure Serilog only through `Blogopedia.Observability` and `AddBlogopediaHost` / `AddBlogopediaWorkerHost`. Do not add a local logger setup.
+- Every application log statement must call `Here()` from `Blogopedia.Observability`.
+- Methods that log must also call `logger.Here().MethodEntered()` at the start and `logger.Here().MethodExited()` before return, including failure paths. Use `try` / `finally` so exit is always logged.
+- `MethodEntered()` writes `Method entered`. `MethodExited()` writes `Method exited`.
+- Keep message templates structured, for example `logger.Here().Information("Admin login requires 2FA for {AccountId}", accountId)`.
+
+```csharp
+// BAD
+logger.LogInformation("Admin login requires 2FA for {AccountId}", user.Id);
+
+// GOOD
+logger.Here().MethodEntered();
+try
+{
+    logger.Here().Information("Admin login requires 2FA for {AccountId}", user.Id);
+}
+finally
+{
+    logger.Here().MethodExited();
+}
+```

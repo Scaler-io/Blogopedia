@@ -25,4 +25,7 @@
     <ProjectReference Include="..\..\src\IdentityServer.Host\IdentityServer.Host.csproj" />
     <ProjectReference Include="..\..\..\shared\Blogopedia.Contracts\Blogopedia.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+  </ItemGroup>
 </Project>

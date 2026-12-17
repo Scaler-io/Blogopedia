@@ -21,7 +21,8 @@ Read [reference.md](reference.md) for host, DI, pipeline, shared placement, and 
 - Keep `Program.cs` thin: shared host setup, service DI, shared pipeline, run.
 - Put service-specific controllers, stores, and options in the owning host DI extensions.
 - Put shared envelopes, paging, and cross-service contracts in `Blogopedia.Contracts`.
-- Put Serilog, log sinks, and OpenTelemetry/Jaeger tracing in `Blogopedia.Observability`.
+- Put Serilog, log sinks, logger extensions, and OpenTelemetry/Jaeger tracing in `Blogopedia.Observability`.
+- Application code injects `Serilog.ILogger`. Every log statement uses `Here()`. Methods that log also call `MethodEntered()` and `MethodExited()`.
 - Put HTTP/worker bootstrap, OpenAPI/Swagger, `/health`, correlation, request logging, and exception middleware in `Blogopedia.Hosting`.
 - Do not copy `LoggerConfig`, Swagger folders, or middleware into a service.
 - Do not add `Blogopedia.Shared` or `Blogopedia.Infrastructure`.

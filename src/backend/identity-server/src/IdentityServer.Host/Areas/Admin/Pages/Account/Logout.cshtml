@@ -1,0 +1,26 @@
+@page "/admin/account/logout"
+@model IdentityServer.Host.Areas.Admin.Pages.Account.LogoutModel
+
+<div class="logged-out-page">
+    <h1>Admin logout</h1>
+    @if (Model.ShowPrompt)
+    {
+        <p>Do you want to sign out of Blogopedia Admin?</p>
+        <form method="post">
+            <input type="hidden" asp-for="LogoutId" />
+            <button class="btn btn-primary" type="submit">Sign out</button>
+        </form>
+    }
+    else
+    {
+        <p>You are signed out.</p>
+        @if (!string.IsNullOrWhiteSpace(Model.PostLogoutRedirectUri))
+        {
+            <a class="btn btn-primary" href="@Model.PostLogoutRedirectUri">Continue</a>
+        }
+        else
+        {
+            <a class="btn btn-primary" href="/admin/account/login">Back to login</a>
+        }
+    }
+</div>

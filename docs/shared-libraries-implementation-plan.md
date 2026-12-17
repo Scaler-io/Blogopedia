@@ -27,12 +27,11 @@ Do not add `Blogopedia.Shared` or `Blogopedia.Infrastructure`.
 | Rules and skills for shared reuse | Done |
 | Shared Contracts, Observability, Hosting implementation | Done |
 | Wire Identity Server, Gateway, APIs, and workers | Done |
-| Identity Server first slice | Pending |
+| Identity Server first slice | Done |
 
 ## Next implementation
 
-1. Implement Identity Server with the shared helpers.
-2. Continue with Gateway, Identity Service, and the remaining product APIs.
+1. Continue with Gateway, Identity Service, and the remaining product APIs.
 
 ## Deferred
 

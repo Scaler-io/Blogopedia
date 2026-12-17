@@ -10,6 +10,7 @@ alwaysApply: false
 - Hosts and workers reference `Blogopedia.Contracts` and `Blogopedia.Hosting`.
 - Keep `Program.cs` thin. Shared host setup comes from `Blogopedia.Hosting`. Service DI stays in the owning host.
 - Serilog, OpenTelemetry/Jaeger, OpenAPI/Swagger, `/health`, correlation, request logging, and exception middleware come from `Blogopedia.Hosting` and `Blogopedia.Observability`. Do not copy those files into a service.
+- Application logs use `Serilog.ILogger`, `Here()`, `MethodEntered()`, and `MethodExited()`. Every log statement calls `Here()`.
 - Package versions come from `Directory.Packages.props`. Do not pin versions in individual `.csproj` files.
 - Each service owns its database. Share ids and contracts, never tables or DbContexts.
 - Public HTTP goes through Gateway. Internal HTTP uses IdentityServer client-credentials tokens.

@@ -44,6 +44,14 @@ public static class OpenTelemetryConfiguration
                     tracing.AddHttpClientInstrumentation();
                 }
 
+                foreach (var source in options.OpenTelemetry.ActivitySources)
+                {
+                    if (!string.IsNullOrWhiteSpace(source))
+                    {
+                        tracing.AddSource(source.Trim());
+                    }
+                }
+
                 tracing.AddOtlpExporter(exporter =>
                 {
                     exporter.Endpoint = endpoint;

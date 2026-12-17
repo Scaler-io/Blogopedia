@@ -1,14 +1,24 @@
 using Blogopedia.Hosting;
+using IdentityServer.Host.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddBlogopediaHost(options =>
 {
     options.EnableOpenApi = false;
     options.MapControllers = false;
+    options.MapRazorPages = true;
+    options.ConfigureBeforeAuthorization = app =>
+    {
+        app.UseStaticFiles();
+        app.UseRouting();
+        app.UseIdentityServer();
+    };
 });
+builder.Services.AddIdentityServerServices(builder.Configuration);
 
 var app = builder.Build();
-app.UseBlogopediaHost(host => host.MapGet("/", () => "Identity Server"));
+await app.Services.MigrateIdentityStoresAsync();
+app.UseBlogopediaHost();
 app.Run();
 
 public partial class Program;
