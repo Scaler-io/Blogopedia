@@ -1,6 +1,6 @@
 ---
 name: blogopedia-verify
-description: Verifies Blogopedia backend and frontend changes before finishing. Use after API, worker, Gateway, SPA, styling, or shared-library edits.
+description: Verifies Blogopedia backend and frontend changes before finishing. Use after API, worker, Gateway, SPA, styling, shared-library, Serilog, OpenAPI/Swagger, health, or host-bootstrap edits.
 ---
 
 # Blogopedia verify
@@ -10,6 +10,8 @@ description: Verifies Blogopedia backend and frontend changes before finishing. 
 1. `dotnet build src/backend/Blogopedia.Backend.sln`
 2. Run tests for the touched projects
 3. Confirm the change stayed inside the owning service unless a consumer update was required
+4. After host or shared-library work, confirm `Program.cs` calls shared Hosting helpers and does not copy Serilog, Swagger, or middleware
+5. After HTTP host work, confirm `/health` responds. For Gateway and domain APIs, confirm Development Swagger at `/swagger`
 
 ## Frontend
 
@@ -27,5 +29,6 @@ description: Verifies Blogopedia backend and frontend changes before finishing. 
 
 - The solution or SPA build fails
 - A contract consumer was left stale
+- A host copies a shared logger, Swagger, or middleware helper
 - A screen introduces a local color or spacing system
 - Compose, Dockerfiles, or workflows were changed and the matching skill checks were skipped

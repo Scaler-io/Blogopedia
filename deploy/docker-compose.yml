@@ -1,0 +1,655 @@
+name: blogopedia
+
+x-http-healthcheck: &http-healthcheck
+  test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 20s
+
+x-worker-healthcheck: &worker-healthcheck
+  test: ["CMD-SHELL", "kill -0 1"]
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 15s
+
+x-spa-healthcheck: &spa-healthcheck
+  test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 10s
+
+x-observability: &observability
+  Observability__Elasticsearch__Enabled: "true"
+  Observability__Elasticsearch__Uri: http://elasticsearch:9200
+  Observability__OpenTelemetry__Enabled: "true"
+  Observability__OpenTelemetry__Jaeger__Endpoint: http://jaeger:4317
+  Observability__OpenTelemetry__Jaeger__Protocol: grpc
+
+x-platform-hosts: &platform-hosts
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: ${POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  MONGODB_HOST: mongodb
+  MONGODB_PORT: "27017"
+  MONGODB_USER: ${MONGO_INITDB_ROOT_USERNAME}
+  MONGODB_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ${REDIS_PASSWORD}
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
+  RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS}
+  ELASTICSEARCH_URI: http://elasticsearch:9200
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks:
+      - blogopedia-internal
+
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mongosh --quiet -u $$MONGO_INITDB_ROOT_USERNAME -p $$MONGO_INITDB_ROOT_PASSWORD --authenticationDatabase admin --eval 'db.adminCommand({ ping: 1 }).ok'",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    networks:
+      - blogopedia-internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    networks:
+      - blogopedia-internal
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    networks:
+      - blogopedia-internal
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s >/dev/null",
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 18
+      start_period: 30s
+    networks:
+      - blogopedia-internal
+
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    restart: unless-stopped
+    environment:
+      JAEGER_LISTEN_HOST: 0.0.0.0
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:16686"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    networks:
+      - blogopedia-internal
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.3
+    restart: unless-stopped
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      SERVER_NAME: blogopedia-kibana
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5601/api/status | grep -q '\"level\":\"available\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 18
+      start_period: 60s
+    networks:
+      - blogopedia-internal
+
+  redisinsight:
+    image: redis/redisinsight:3.12.0
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - redisinsight_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5540/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - blogopedia-internal
+
+  mongo-express:
+    image: mongo-express:1.0.2-20
+    restart: unless-stopped
+    user: "node"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/?authSource=admin
+      ME_CONFIG_MONGODB_ENABLE_ADMIN: "true"
+      ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_EXPRESS_USER}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "auth=$$(printf '%s:%s' \"$$ME_CONFIG_BASICAUTH_USERNAME\" \"$$ME_CONFIG_BASICAUTH_PASSWORD\" | base64 | tr -d '\\n'); wget -q -O /dev/null --header \"Authorization: Basic $$auth\" http://127.0.0.1:8081/",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - blogopedia-internal
+
+  pgadmin:
+    image: dpage/pgadmin4:8.14
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        umask 077
+        printf '%s\n' "postgres:5432:*:$${POSTGRES_USER}:$${POSTGRES_PASSWORD}" > /tmp/pgpass
+        export PGPASSFILE=/tmp/pgpass
+        exec /entrypoint.sh
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/misc/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - blogopedia-internal
+
+  identity-server:
+    image: ${DOCKER_REGISTRY:-}blogopedia-identity-server:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: identity-server/src/IdentityServer.Host/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *http-healthcheck
+    networks:
+      - blogopedia-edge
+      - blogopedia-internal
+
+  gateway:
+    image: ${DOCKER_REGISTRY:-}blogopedia-gateway:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: gateway/src/Gateway.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      identity-server:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+      content-service:
+        condition: service_healthy
+      media-service:
+        condition: service_healthy
+      comment-service:
+        condition: service_healthy
+      engagement-service:
+        condition: service_healthy
+      search-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+      settings-service:
+        condition: service_healthy
+      audit-service:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *http-healthcheck
+    networks:
+      - blogopedia-edge
+      - blogopedia-internal
+
+  identity-service:
+    image: ${DOCKER_REGISTRY:-}blogopedia-identity-service:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: services/identity-service/src/IdentityService.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *http-healthcheck
+    networks:
+      - blogopedia-internal
+
+  content-service:
+    image: ${DOCKER_REGISTRY:-}blogopedia-content:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: services/content-service/src/ContentService.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *http-healthcheck
+    networks:
+      - blogopedia-internal
+
+  media-service:
+    image: ${DOCKER_REGISTRY:-}blogopedia-media:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: services/media-service/src/MediaService.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *http-healthcheck
+    networks:
+      - blogopedia-internal
+
+  comment-service:
+    image: ${DOCKER_REGISTRY:-}blogopedia-comments:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: services/comment-service/src/CommentService.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *http-healthcheck
+    networks:
+      - blogopedia-internal
+
+  engagement-service:
+    image: ${DOCKER_REGISTRY:-}blogopedia-engagement:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: services/engagement-service/src/EngagementService.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *http-healthcheck
+    networks:
+      - blogopedia-internal
+
+  search-service:
+    image: ${DOCKER_REGISTRY:-}blogopedia-search:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: services/search-service/src/SearchService.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *http-healthcheck
+    networks:
+      - blogopedia-internal
+
+  notification-service:
+    image: ${DOCKER_REGISTRY:-}blogopedia-notifications:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: services/notification-service/src/NotificationService.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *http-healthcheck
+    networks:
+      - blogopedia-internal
+
+  settings-service:
+    image: ${DOCKER_REGISTRY:-}blogopedia-settings:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: services/settings-service/src/SettingsService.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *http-healthcheck
+    networks:
+      - blogopedia-internal
+
+  audit-service:
+    image: ${DOCKER_REGISTRY:-}blogopedia-audit:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: services/audit-service/src/AuditService.Api/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *http-healthcheck
+    networks:
+      - blogopedia-internal
+
+  search-indexer-worker:
+    image: ${DOCKER_REGISTRY:-}blogopedia-search-indexer:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: workers/search-indexer-worker/src/SearchIndexerWorker/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *worker-healthcheck
+    networks:
+      - blogopedia-internal
+
+  notification-dispatcher-worker:
+    image: ${DOCKER_REGISTRY:-}blogopedia-notification-dispatcher:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: workers/notification-dispatcher-worker/src/NotificationDispatcherWorker/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *worker-healthcheck
+    networks:
+      - blogopedia-internal
+
+  media-processor-worker:
+    image: ${DOCKER_REGISTRY:-}blogopedia-media-processor:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: workers/media-processor-worker/src/MediaProcessorWorker/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *worker-healthcheck
+    networks:
+      - blogopedia-internal
+
+  engagement-aggregator-worker:
+    image: ${DOCKER_REGISTRY:-}blogopedia-engagement-aggregator:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: workers/engagement-aggregator-worker/src/EngagementAggregatorWorker/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *worker-healthcheck
+    networks:
+      - blogopedia-internal
+
+  audit-projector-worker:
+    image: ${DOCKER_REGISTRY:-}blogopedia-audit-projector:${IMAGE_TAG:-local}
+    build:
+      context: ../src/backend
+      dockerfile: workers/audit-projector-worker/src/AuditProjectorWorker/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: [*observability, *platform-hosts]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck: *worker-healthcheck
+    networks:
+      - blogopedia-internal
+
+  admin-spa:
+    image: ${DOCKER_REGISTRY:-}blogopedia-admin-spa:${IMAGE_TAG:-local}
+    build:
+      context: ../src/webapps
+      dockerfile: admin-spa/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck: *spa-healthcheck
+    networks:
+      - blogopedia-edge
+
+  user-spa:
+    image: ${DOCKER_REGISTRY:-}blogopedia-user-spa:${IMAGE_TAG:-local}
+    build:
+      context: ../src/webapps
+      dockerfile: user-spa/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck: *spa-healthcheck
+    networks:
+      - blogopedia-edge
+
+volumes:
+  postgres_data:
+    name: blogopedia-postgres-data
+  mongo_data:
+    name: blogopedia-mongo-data
+  redis_data:
+    name: blogopedia-redis-data
+  rabbitmq_data:
+    name: blogopedia-rabbitmq-data
+  elasticsearch_data:
+    name: blogopedia-elasticsearch-data
+  redisinsight_data:
+    name: blogopedia-redisinsight-data
+  pgadmin_data:
+    name: blogopedia-pgadmin-data
+
+networks:
+  blogopedia-edge:
+    name: blogopedia-edge
+  blogopedia-internal:
+    name: blogopedia-internal
+    internal: true

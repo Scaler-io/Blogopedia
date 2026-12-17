@@ -8,8 +8,11 @@ alwaysApply: false
 
 - Keep each domain service as Api / Application / Domain / Infrastructure plus Tests.
 - Hosts and workers reference `Blogopedia.Contracts` and `Blogopedia.Hosting`.
+- Keep `Program.cs` thin. Shared host setup comes from `Blogopedia.Hosting`. Service DI stays in the owning host.
+- Serilog, OpenTelemetry/Jaeger, OpenAPI/Swagger, `/health`, correlation, request logging, and exception middleware come from `Blogopedia.Hosting` and `Blogopedia.Observability`. Do not copy those files into a service.
 - Package versions come from `Directory.Packages.props`. Do not pin versions in individual `.csproj` files.
 - Each service owns its database. Share ids and contracts, never tables or DbContexts.
 - Public HTTP goes through Gateway. Internal HTTP uses IdentityServer client-credentials tokens.
 - User access tokens and machine tokens stay separate. Internal endpoints do not accept user tokens.
+- Keep `/api/v1` path versioning and the Blogopedia error envelope. Do not switch to Groceteria `ApiResponse` or `api/v{version}` routes.
 - Build `src/backend/Blogopedia.Backend.sln` after backend changes.

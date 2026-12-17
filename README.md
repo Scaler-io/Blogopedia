@@ -2,7 +2,7 @@
 
 Blogopedia is a multi-service blogging platform. Readers browse and search published posts. Content Creators write drafts and submit them for review. Content Managers publish work and moderate comments. Admins manage staff, settings, and the audit trail.
 
-The repository is scaffolded. Feature APIs, login, compose, and GitHub Actions are still being filled in against `Docs/blogopedia-build-plan.md`.
+The repository is scaffolded. Feature APIs, login, and GitHub Actions are still being filled in against `Docs/blogopedia-build-plan.md`. The local Docker Compose stack is available under `deploy/`.
 
 ## What it includes
 
@@ -50,8 +50,9 @@ A user-tenant account signs in through the User login page. An admin-tenant acco
 ## Repository layout
 
 ```text
-Docs/blogopedia-build-plan.md     service catalog, contracts, auth, and stores
-src/backend/                      .NET 10 solution
+Docs/blogopedia-build-plan.md                 service catalog, contracts, auth, and stores
+Docs/shared-libraries-implementation-plan.md  shared host helpers and reuse tracker
+src/backend/                                  .NET 10 solution
   Blogopedia.Backend.sln
   identity-server/
   gateway/
@@ -62,7 +63,7 @@ src/webapps/
   admin-spa/                      Angular 22, port 4200
   user-spa/                       Angular 22, port 4201
   design-system/                  shared theme and CSS
-deploy/                           compose stack (planned)
+deploy/                           compose stack, override ports, and env example
 .github/workflows/                CI and release workflows (planned)
 ```
 
@@ -89,8 +90,8 @@ dotnet run --project src/backend/identity-server/src/IdentityServer.Host
 
 Default local URLs:
 
-- Gateway: `https://localhost:7000`
-- Identity Server: `https://localhost:7100`
+- Gateway: `http://localhost:5000`
+- Identity Server: `http://localhost:5100`
 - Admin SPA: `http://localhost:4200`
 - User SPA: `http://localhost:4201`
 
@@ -108,6 +109,37 @@ npm start
 
 Both SPAs proxy `/api` to Gateway.
 
+### Compose stack
+
+Copy the example env file, then start the full stack:
+
+```bash
+cp deploy/.env.example deploy/.env
+docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.override.yml up --build
+```
+
+The override file publishes Identity Server, Gateway, Admin SPA, User SPA, and local platform ports. Domain APIs and workers stay on the internal network.
+
+Default compose URLs:
+
+- Gateway: `http://localhost:5000`
+- Identity Server: `http://localhost:5100`
+- Admin SPA: `http://localhost:4200`
+- User SPA: `http://localhost:4201`
+- Jaeger UI: `http://localhost:16686`
+- Kibana: `http://localhost:5601`
+- RedisInsight: `http://localhost:5540`
+- Mongo Express: `http://localhost:8081`
+- pgAdmin: `http://localhost:5050`
+
+If another local stack already owns a default platform or SPA port, remap it in `deploy/.env`.
+
+Validate the merged compose file with:
+
+```bash
+docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.override.yml config
+```
+
 ## Tests
 
 ```bash
@@ -122,6 +154,7 @@ cd src/webapps/user-spa && npm test
 ## Documentation
 
 - Product services, auth, routes, and stores: [`Docs/blogopedia-build-plan.md`](Docs/blogopedia-build-plan.md)
+- Shared libraries and host reuse: [`Docs/shared-libraries-implementation-plan.md`](Docs/shared-libraries-implementation-plan.md)
 - Agent and repo conventions: [`AGENTS.md`](AGENTS.md)
 
 ## License

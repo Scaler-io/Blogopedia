@@ -7,11 +7,12 @@ alwaysApply: true
 
 - Do not generate code from the request alone.
 - Read the owning project, neighboring files, and existing patterns first.
+- For backend host helpers, read `Blogopedia.Contracts`, `Blogopedia.Observability`, and `Blogopedia.Hosting` before generating logging, OpenAPI, middleware, envelopes, or constants.
 - Match current folders, names, layers, modules, and style entry points.
 - Reuse an existing library, shared project, Material module, or design-system class before adding a new one.
 - If the plan, current code, and the request disagree, stop and ask. Do not guess a new architecture.
 
 ```text
-# BAD: invent a new API client and color in a feature file
-# GOOD: follow the existing feature folder, Gateway client, and design-system tokens
+# BAD: copy LoggerConfig, Swagger, or exception middleware into a service
+# GOOD: call Blogopedia.Hosting and Blogopedia.Observability from a thin Program.cs
 ```

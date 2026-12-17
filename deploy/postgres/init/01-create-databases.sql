@@ -1,0 +1,10 @@
+CREATE DATABASE ids_config_db;
+CREATE DATABASE ids_operational_db;
+CREATE DATABASE user_users_db;
+CREATE DATABASE admin_users_db;
+CREATE DATABASE user_profiles_db;
+CREATE DATABASE admin_profiles_db;
+CREATE DATABASE content_db;
+CREATE DATABASE engagement_db;
+CREATE DATABASE settings_db;
+CREATE DATABASE audit_db;

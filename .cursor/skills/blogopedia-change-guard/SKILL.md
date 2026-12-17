@@ -1,13 +1,13 @@
 ---
 name: blogopedia-change-guard
-description: Protects Blogopedia from silent breaking changes and contextless edits. Use when a change touches APIs, auth, events, shared libraries, Gateway routes, SPA routes, or design-system tokens.
+description: Protects Blogopedia from silent breaking changes and contextless edits. Use when a change touches APIs, auth, events, shared libraries, Gateway routes, SPA routes, design-system tokens, or reusable host helpers such as Serilog, OpenAPI, middleware, envelopes, or constants.
 ---
 
 # Blogopedia change guard
 
 ## Workflow
 
-1. Identify the surface: contract, auth, event, shared library, route, or token.
+1. Identify the surface: contract, auth, event, shared library, route, token, or host helper.
 2. Read the current definition in the plan and in code.
 3. Search consumers in backend projects and both SPAs.
 4. Classify the change:
@@ -22,3 +22,6 @@ description: Protects Blogopedia from silent breaking changes and contextless ed
 - Changing Gateway paths to match a new local preference
 - Renaming CSS tokens or utility classes without updating both SPAs
 - Generating a second shared helper because the first one was not read
+- Copying Serilog, Swagger, health, correlation, request logging, or exception middleware into a service
+- Adding `Blogopedia.Shared` or `Blogopedia.Infrastructure` instead of using the existing shared projects
+- Replacing the Blogopedia error envelope or `/api/v1` routes with Groceteria `ApiResponse` or `api/v{version}` routes

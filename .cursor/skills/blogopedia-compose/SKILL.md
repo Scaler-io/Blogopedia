@@ -63,6 +63,7 @@ Then add a Dockerfile for every image this repo builds. Platform images stay off
 ## Dockerfile rules
 
 - Multi-stage builds only.
+- Copy `Blogopedia.Contracts`, `Blogopedia.Hosting`, and `Blogopedia.Observability` with the host. Do not bake a second copy of shared helpers into the service source.
 - Copy project files and restore before copying the rest of the source, so dependency layers cache.
 - Use BuildKit cache mounts for NuGet and npm.
 - .NET HTTP hosts: `sdk` build stage, `aspnet` runtime stage.

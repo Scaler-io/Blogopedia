@@ -1,0 +1,13 @@
+namespace Blogopedia.Contracts.Constants;
+
+public static class HeaderNames
+{
+    public const string CorrelationId = "X-Correlation-Id";
+    public const string UserId = "X-Blogopedia-User-Id";
+    public const string Tenant = "X-Blogopedia-Tenant";
+    public const string Email = "X-Blogopedia-Email";
+    public const string DisplayName = "X-Blogopedia-Display-Name";
+    public const string Roles = "X-Blogopedia-Roles";
+    public const string Permissions = "X-Blogopedia-Permissions";
+    public const string ClientId = "X-Blogopedia-Client-Id";
+}

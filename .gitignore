@@ -10,6 +10,8 @@
 *.userosscache
 *.sln.docstates
 *.env
+.env.*
+deploy/.env.*
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs

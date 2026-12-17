@@ -228,6 +228,21 @@ flowchart TB
 
 YARP is the only public HTTP entry for **Blogopedia business APIs**. IdentityServer is a separate public OIDC host with its own issuer URL. Browser and mobile clients never call domain services directly. Service-to-service and worker-to-service HTTP calls use IdentityServer client-credentials tokens on the internal network. Observability (OTEL traces to Jaeger, logs to Elasticsearch) is platform infrastructure, not a product service.
 
+## Observability
+
+Logs and traces are shared platform concerns. Each HTTP host and worker owns only its process settings. Shared setup lives in `Blogopedia.Observability` and is started by `AddBlogopediaHost` or `AddBlogopediaWorkerHost`.
+
+- Application logs: Serilog console locally, optional Elasticsearch sink per process. Each host keeps its own `Observability:Elasticsearch:IndexPattern`.
+- Traces: OpenTelemetry tracing exported to Jaeger over OTLP. Jaeger is the trace store. The old Jaeger agent protocol is not the Blogopedia export path.
+- Trigger: each host keeps `Observability:OpenTelemetry`. Tracing starts only when that host sets `Enabled` to `true`.
+- Identity: each host sets its own `Observability:OpenTelemetry:ServiceName`, matching the process identity used in log index names, for example `Blogopedia.ContentService.Api` or `Blogopedia.Gateway`.
+- Instrumentation: HTTP hosts trace inbound ASP.NET Core requests and outbound `HttpClient` calls. Workers trace outbound `HttpClient` calls. `/health`, `/swagger`, and `/openapi` stay out of traces.
+- Export: local default endpoint is `http://localhost:4317` with gRPC. Compose later points hosts at the Jaeger collector on the internal network.
+- Correlation: request logs keep `X-Correlation-Id`. When a trace is active, logs also carry `TraceId` and `SpanId` so Elasticsearch and Jaeger can be joined.
+- Local `dotnet run` leaves OpenTelemetry disabled until Jaeger is available. Enabling it must not stop a host if the collector is down.
+
+MassTransit tracing joins this shared setup when the broker is wired.
+
 ## Service catalog
 
 ### Edge, identity, and clients
@@ -1374,9 +1389,9 @@ Other stores:
 - Notifications: MongoDB `notification_db`
 - Media binaries and metadata: MongoDB `media_db`
 - Search documents: Elasticsearch `blogopedia-posts`
-- Application logs: Elasticsearch log indices
+- Application logs: Elasticsearch log indices, one index pattern per process
 - Hot cache and counters: Redis
-- Traces: Jaeger
+- Traces: Jaeger, fed by OpenTelemetry OTLP from each host and worker
 
 Each service owns its store. Identity Server is the only **writer** and migrator of `ids_config_db`, `ids_operational_db`, `user_users_db`, and `admin_users_db`. Identity Service is the only process that opens `user_profiles_db` and `admin_profiles_db`. Identity Service is also a **read-only** consumer of the two tenant user stores so profile and directory APIs can load account and user details without turning Identity Server into a directory service.
 
