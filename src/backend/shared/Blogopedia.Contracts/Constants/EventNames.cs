@@ -7,6 +7,8 @@ public static class EventNames
     public const string AccountDeactivated = "AccountDeactivated";
     public const string AccountActivated = "AccountActivated";
     public const string AccountLoggedIn = "AccountLoggedIn";
+    public const string AdminTwoFactorCodeIssued = "AdminTwoFactorCodeIssued";
+    public const string AdminPasswordResetRequested = "AdminPasswordResetRequested";
 
     public const string UserProfileUpserted = "UserProfileUpserted";
     public const string UserDeactivated = "UserDeactivated";

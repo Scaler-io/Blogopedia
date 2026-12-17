@@ -10,7 +10,8 @@ alwaysApply: true
 - Frontend work stays in `src/webapps/admin-spa` or `src/webapps/user-spa`. Do not add SPAs to the .NET solution.
 - Do not invent services, Gateway paths, tenants, roles, token claims, or databases that the plan does not define.
 - Change the owning service or SPA first. Cross-service edits need a concrete consumer reason.
+- Place backend types in the reserved folders from `.cursor/rules/04-backend-directory-structure.mdc`. Do not leave services, interfaces, or entities on a project root.
 - Shared .NET code belongs in `src/backend/shared`: `Blogopedia.Contracts`, `Blogopedia.Observability`, and `Blogopedia.Hosting`.
 - Reusable host, logging, OpenAPI/Swagger, health, correlation, exception, envelope, and constant code belongs in those three projects. Do not add `Blogopedia.Shared` or `Blogopedia.Infrastructure`.
 - Application logs use `Serilog.ILogger` from Observability. Every log statement calls `Here()`. Methods that log also call `MethodEntered()` and `MethodExited()`.
-- Shared UI tokens and primitives belong in `src/webapps/design-system`.
+- Shared UI tokens and primitives belong in `src/webapps/design-system`. Admin SPA, User SPA, and Identity Server pages share that green theme.

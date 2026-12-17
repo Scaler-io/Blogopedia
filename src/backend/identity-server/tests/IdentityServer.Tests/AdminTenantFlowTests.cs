@@ -5,6 +5,7 @@ using System.Text.Json;
 using Blogopedia.Contracts.Constants;
 using IdentityServer.Host.Identity;
 using IdentityServer.Host.Seed;
+using Blogopedia.Contracts.Events;
 using IdentityServer.Host.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
@@ -58,6 +59,9 @@ public sealed class AdminTenantFlowTests
     public async Task AdminLogin_RequiresTwoFactorThenIssuesTenantClaims()
     {
         using var client = _factory.CreateClient(new() { AllowAutoRedirect = false, HandleCookies = true });
+        await ResetAdminAccountAsync();
+        var publisher = _factory.Services.GetRequiredService<RecordingIdentityEmailEventPublisher>();
+        publisher.Clear();
 
         var loginPage = await client.GetStringAsync("/admin/account/login");
         var loginResponse = await client.PostAsync("/admin/account/login", new FormUrlEncodedContent(new Dictionary<string, string>
@@ -68,6 +72,7 @@ public sealed class AdminTenantFlowTests
         }));
         Assert.Equal(HttpStatusCode.Redirect, loginResponse.StatusCode);
         Assert.Contains("/admin/account/login-with-2fa", loginResponse.Headers.Location?.OriginalString);
+        Assert.Contains(publisher.Messages, message => message is AdminTwoFactorCodeIssued issued && issued.Email == "admin@blogopedia.dev");
 
         var twoFactorPage = await client.GetStringAsync(loginResponse.Headers.Location);
         Assert.Contains("verification code issued", twoFactorPage, StringComparison.OrdinalIgnoreCase);
@@ -80,6 +85,7 @@ public sealed class AdminTenantFlowTests
         Assert.Contains("/admin/account/login-with-2fa", resendResponse.Headers.Location?.OriginalString);
         var resentCode = await CurrentAdminTwoFactorCodeAsync();
         Assert.NotEqual(firstCode, resentCode);
+        Assert.Equal(2, publisher.Messages.OfType<AdminTwoFactorCodeIssued>().Count());
 
         twoFactorPage = await client.GetStringAsync(resendResponse.Headers.Location);
         Assert.Contains("A new verification code was issued.", twoFactorPage, StringComparison.Ordinal);
@@ -128,9 +134,11 @@ public sealed class AdminTenantFlowTests
     }
 
     [Fact]
-    public async Task ForgotPassword_AllowsResetWithoutPublishingEmailEvents()
+    public async Task ForgotPassword_AllowsResetAndPublishesResetEvent()
     {
         using var client = _factory.CreateClient(new() { AllowAutoRedirect = false, HandleCookies = true });
+        var publisher = _factory.Services.GetRequiredService<RecordingIdentityEmailEventPublisher>();
+        publisher.Clear();
         var forgotPage = await client.GetStringAsync("/admin/account/forgot-password");
         var forgotResponse = await client.PostAsync("/admin/account/forgot-password", new FormUrlEncodedContent(new Dictionary<string, string>
         {
@@ -140,6 +148,7 @@ public sealed class AdminTenantFlowTests
         Assert.Equal(HttpStatusCode.OK, forgotResponse.StatusCode);
         var confirmation = await forgotResponse.Content.ReadAsStringAsync();
         Assert.Contains("reset link was issued", confirmation, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(publisher.Messages, message => message is AdminPasswordResetRequested reset && reset.Email == "manager@blogopedia.dev");
 
         using var scope = _factory.Services.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<AdminUser>>();
@@ -167,6 +176,21 @@ public sealed class AdminTenantFlowTests
         Assert.NotNull(current);
         var restored = await restoreUsers.ResetPasswordAsync(current, await restoreUsers.GeneratePasswordResetTokenAsync(current), "Blogopedia-Manager-1!");
         Assert.True(restored.Succeeded, string.Join(", ", restored.Errors.Select(error => error.Description)));
+    }
+
+    private async Task ResetAdminAccountAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AdminUser>>();
+        var user = await users.FindByNameAsync("admin");
+        Assert.NotNull(user);
+        await users.SetLockoutEndDateAsync(user, null);
+        await users.ResetAccessFailedCountAsync(user);
+        if (!await users.CheckPasswordAsync(user, "Blogopedia-Admin-1!"))
+        {
+            var restored = await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), "Blogopedia-Admin-1!");
+            Assert.True(restored.Succeeded, string.Join(", ", restored.Errors.Select(error => error.Description)));
+        }
     }
 
     private async Task<string> CurrentAdminTwoFactorCodeAsync()

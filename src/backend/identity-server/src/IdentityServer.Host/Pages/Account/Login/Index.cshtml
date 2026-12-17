@@ -1,89 +1,64 @@
 @page
 @model IdentityServer.Host.Pages.Login.Index
 
-<div class="login-page">
-    <div class="lead">
+<section class="bp-auth">
+    <div class="bp-card bp-auth-card bp-auth-card-wide">
+        <p class="bp-kicker">Identity Server</p>
         <h1>Login</h1>
-        <p>Choose how to login</p>
-    </div>
+        <p class="bp-muted">Choose how to continue.</p>
 
-    <partial name="_ValidationSummary" />
-
-    <div class="row">
+        <partial name="_ValidationSummary" />
 
         @if (Model.View.EnableLocalLogin)
         {
-            <div class="col-sm-6">
-                <div class="card">
-                    <div class="card-header">
-                        <h2>Local Account</h2>
-                    </div>
-
-                    <div class="card-body">
-                        <form asp-page="/Account/Login/Index">
-                            <input type="hidden" asp-for="Input.ReturnUrl" />
-
-                            <div class="mb-3">
-                                <label asp-for="Input.Username"></label>
-                                <input class="form-control" placeholder="Username" asp-for="Input.Username" autofocus>
-                            </div>
-                            <div class="mb-3">
-                                <label asp-for="Input.Password"></label>
-                                <input type="password" class="form-control" placeholder="Password" asp-for="Input.Password" autocomplete="off">
-                            </div>
-                            
-                            @if (Model.View.AllowRememberLogin)
-                            {
-                                <div class="mb-3">
-                                    <div class="form-check">
-                                        <input class="form-check-input" asp-for="Input.RememberLogin">
-                                        <label class="form-check-label" asp-for="Input.RememberLogin">
-                                            Remember My Login
-                                        </label>
-                                    </div>
-                                </div>
-                            }
-                            
-                            <button class="btn btn-primary" name="Input.Button" value="login">Login</button>
-                            <button class="btn btn-secondary" name="Input.Button" value="cancel">Cancel</button>
-                        </form>
-                    </div>
+            <form asp-page="/Account/Login/Index">
+                <input type="hidden" asp-for="Input.ReturnUrl" />
+                <div class="bp-field">
+                    <label asp-for="Input.Username"></label>
+                    <input class="bp-input" asp-for="Input.Username" autofocus />
                 </div>
-            </div>
+                <div class="bp-field">
+                    <label asp-for="Input.Password"></label>
+                    <input class="bp-input" type="password" asp-for="Input.Password" autocomplete="off" />
+                </div>
+                @if (Model.View.AllowRememberLogin)
+                {
+                    <div class="bp-check">
+                        <input asp-for="Input.RememberLogin" />
+                        <label asp-for="Input.RememberLogin">Remember my login</label>
+                    </div>
+                }
+                <div class="bp-actions">
+                    <button class="bp-button" name="Input.Button" value="login">Login</button>
+                    <button class="bp-button-secondary" name="Input.Button" value="cancel">Cancel</button>
+                </div>
+            </form>
         }
 
         @if (Model.View.VisibleExternalProviders.Any())
         {
-            <div class="col-sm-6">
-                <div class="card">
-                    <div class="card-header">
-                        <h2>External Account</h2>
-                    </div>
-                    <div class="card-body">
-                        <ul class="list-inline">
-                            @foreach (var provider in Model.View.VisibleExternalProviders)
-                            {
-                                <li class="list-inline-item">
-                                    <a class="btn btn-secondary"
-                                       asp-page="/ExternalLogin/Challenge"
-                                       asp-route-scheme="@provider.AuthenticationScheme"
-                                       asp-route-returnUrl="@Model.Input.ReturnUrl">
-                                        @provider.DisplayName
-                                    </a>
-                                </li>
-                            }
-                        </ul>
-                    </div>
+            <div class="mt-4">
+                <h2>External account</h2>
+                <div class="bp-actions">
+                    @foreach (var provider in Model.View.VisibleExternalProviders)
+                    {
+                        <a class="bp-button-secondary"
+                           asp-page="/ExternalLogin/Challenge"
+                           asp-route-scheme="@provider.AuthenticationScheme"
+                           asp-route-returnUrl="@Model.Input.ReturnUrl">
+                            @provider.DisplayName
+                        </a>
+                    }
                 </div>
             </div>
         }
 
         @if (!Model.View.EnableLocalLogin && !Model.View.VisibleExternalProviders.Any())
         {
-            <div class="alert alert-warning">
+            <div class="bp-alert bp-alert-danger">
                 <strong>Invalid login request</strong>
                 There are no login schemes configured for this request.
             </div>
         }
     </div>
-</div>
+</section>

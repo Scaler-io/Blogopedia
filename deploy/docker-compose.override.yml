@@ -28,6 +28,15 @@ services:
       - blogopedia-edge
       - blogopedia-internal
 
+  azurite:
+    ports:
+      - "${AZURITE_BLOB_PORT:-10000}:10000"
+      - "${AZURITE_QUEUE_PORT:-10001}:10001"
+      - "${AZURITE_TABLE_PORT:-10002}:10002"
+    networks:
+      - blogopedia-edge
+      - blogopedia-internal
+
   elasticsearch:
     ports:
       - "${ELASTICSEARCH_PORT:-9200}:9200"

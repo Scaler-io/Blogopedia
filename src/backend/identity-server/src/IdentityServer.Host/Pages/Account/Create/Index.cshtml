@@ -1,40 +1,38 @@
 @page
 @model IdentityServer.Host.Pages.Create.Index
 
-<div class="login-page">
-    <div class="lead">
-        <h1>Create Account</h1>
+<section class="bp-auth">
+    <div class="bp-card bp-auth-card">
+        <p class="bp-kicker">Identity Server</p>
+        <h1>Create account</h1>
+        <p class="bp-muted">Register a local account for this identity host.</p>
+
+        <partial name="_ValidationSummary" />
+
+        <form asp-page="/Account/Create/Index">
+            <input type="hidden" asp-for="Input.ReturnUrl" />
+
+            <div class="bp-field">
+                <label asp-for="Input.Username"></label>
+                <input class="bp-input" asp-for="Input.Username" autofocus />
+            </div>
+            <div class="bp-field">
+                <label asp-for="Input.Password"></label>
+                <input class="bp-input" type="password" asp-for="Input.Password" autocomplete="off" />
+            </div>
+            <div class="bp-field">
+                <label asp-for="Input.Name"></label>
+                <input class="bp-input" asp-for="Input.Name" />
+            </div>
+            <div class="bp-field">
+                <label asp-for="Input.Email"></label>
+                <input class="bp-input" type="email" asp-for="Input.Email" />
+            </div>
+
+            <div class="bp-actions">
+                <button class="bp-button" name="Input.Button" value="create">Create</button>
+                <button class="bp-button-secondary" name="Input.Button" value="cancel">Cancel</button>
+            </div>
+        </form>
     </div>
-
-    <partial name="_ValidationSummary" />
-
-    <div class="row">
-
-        <div class="col-sm-6">
-            <form asp-page="/Account/Create/Index">
-                <input type="hidden" asp-for="Input.ReturnUrl" />
-
-                <div class="mb-3">
-                    <label asp-for="Input.Username"></label>
-                    <input class="form-control" placeholder="Username" asp-for="Input.Username" autofocus>
-                </div>
-                <div class="mb-3">
-                    <label asp-for="Input.Password"></label>
-                    <input type="password" class="form-control" placeholder="Password" asp-for="Input.Password" autocomplete="off">
-                </div>
-                <div class="mb-3">
-                    <label asp-for="Input.Name"></label>
-                    <input type="text" class="form-control" placeholder="Name" asp-for="Input.Name">
-                </div>
-                <div class="mb-3">
-                    <label asp-for="Input.Email"></label>
-                    <input type="email" class="form-control" placeholder="Email" asp-for="Input.Email" >
-                </div>
-
-                <button class="btn btn-primary" name="Input.Button" value="create">Create</button>
-                <button class="btn btn-secondary" name="Input.Button" value="cancel">Cancel</button>
-            </form>
-        </div>
-        
-    </div>
-</div>
+</section>

@@ -11,8 +11,8 @@ networks:
     internal: true
 ```
 
-- `blogopedia-edge`: Identity Server, Gateway, Admin SPA, User SPA. Local override may also attach Postgres, MongoDB, Redis, RabbitMQ, Elasticsearch, and Jaeger when host ports are published for tooling.
-- `blogopedia-internal`: every app, worker, and platform container. Gateway and Identity Server are dual-homed so they can reach APIs and stores.
+- `blogopedia-edge`: Identity Server, Gateway, Admin SPA, User SPA. Notification Service also joins this network so Mailtrap SMTP can resolve and leave the host. Local override may also attach Postgres, MongoDB, Redis, RabbitMQ, Elasticsearch, and Jaeger when host ports are published for tooling.
+- `blogopedia-internal`: every app, worker, and platform container. Gateway, Identity Server, and Notification Service are dual-homed so they can reach APIs, stores, and outbound SMTP.
 
 Internal HTTP uses service DNS, for example `http://identity-service:8080`.
 

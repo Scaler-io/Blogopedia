@@ -8,7 +8,7 @@ This tracker sits beside [`blogopedia-build-plan.md`](blogopedia-build-plan.md).
 - Shared logging, health, correlation, and exception handling come from `Blogopedia.Hosting` and `Blogopedia.Observability`.
 - Admin staff accounts are created by the seeder. Admin SPA has no public registration.
 - Persistence is Postgres only: `ids_config_db`, `ids_operational_db`, `admin_users_db`. `user_users_db` waits for the user-tenant slice.
-- Do not publish email or notification events in the admin slice. Log the equivalent Serilog events instead.
+- Admin 2FA and password-reset now publish `AdminTwoFactorCodeIssued` and `AdminPasswordResetRequested`. Development still logs the plaintext code and reset URL as a local fallback.
 
 ## Status
 
@@ -34,18 +34,18 @@ Deliver:
 - `IdentityServer.Seeder` migrates stores and seeds clients, admin roles, permission maps, and bootstrap `ADMIN` and `Content-Manager` accounts
 - Admin access tokens carry `tenant`, `role`, and `permission`
 - Structured auth logs and OpenTelemetry traces to Jaeger
+- Identity Server pages use the shared green design-system theme, including the home page
 
 Admin 2FA is implemented in this slice even though the architecture plan still lists two-factor authentication as deferred. That architecture note stays unchanged; this tracker records the slice decision.
 
-After a successful admin password check, Identity Server generates a six-digit code, stores a hash for five minutes, and starts the 2FA challenge. The share mechanism follows the same deferred-notification rule as password reset: Serilog records that a code was issued, and Development also logs the plaintext code until email or notification publishing exists. Authenticator enrollment and recovery codes are not used.
+After a successful admin password check, Identity Server generates a six-digit code, stores a hash for five minutes, and starts the 2FA challenge. Identity Server publishes `AdminTwoFactorCodeIssued` so Notification Service can email the code. Forgot-password publishes `AdminPasswordResetRequested` with the reset URL. Publish failures are logged and do not fail login. Development also logs the plaintext code and reset URL as a local fallback. Authenticator enrollment and recovery codes are not used.
 
 ## Deferred
 
 - User tenant store, `/user/account/**`, register, and user 2FA
-- Email, MassTransit, and notification publishing for reset or 2FA
+- Account-event publishing beyond admin 2FA and password-reset email events
 - Full machine-client secret catalog
 - Account-management write APIs, including ADMIN-initiated reset
 - Gateway JWT validation and forwarded identity headers
 - Admin SPA and User SPA OIDC wiring
 - Production certificate and Duende license key
-- Design-system restyle of Identity Server pages

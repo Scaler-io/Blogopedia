@@ -1,3 +1,4 @@
+using Blogopedia.Hosting;
 using Duende.IdentityServer.Services;
 using IdentityServer.Host.Data;
 using IdentityServer.Host.Identity;
@@ -90,9 +91,11 @@ public static class IdentityServerServiceCollectionExtensions
             .AddProfileService<AdminProfileService>()
             .AddTestUsers(TestUsers.Users);
 
+        services.AddBlogopediaRabbitMq(configuration);
         services.AddScoped<AdminProfileService>();
         services.AddScoped<AdminSignInService>();
         services.AddScoped<AdminTwoFactorCodeService>();
+        services.AddScoped<IIdentityEmailEventPublisher, MassTransitIdentityEmailEventPublisher>();
         services.AddSingleton<AdminTwoFactorCodeInbox>();
         services.AddTransient<IProfileService, AdminProfileService>();
         services.PostConfigure<AuthenticationOptions>(options =>

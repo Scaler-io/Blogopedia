@@ -1,27 +1,30 @@
 @page "/admin/account/login-with-2fa"
 @model IdentityServer.Host.Areas.Admin.Pages.Account.LoginWith2faModel
 
-<div class="login-page">
-    <div class="lead">
+<section class="bp-auth">
+    <div class="bp-card bp-auth-card">
+        <p class="bp-kicker">Admin tenant</p>
         <h1>Two-factor verification</h1>
-        <p>Enter the verification code issued for this login.</p>
+        <p class="bp-muted">Enter the verification code issued for this login.</p>
+
+        <partial name="_ValidationSummary" />
+
+        @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+        {
+            <div class="bp-alert bp-alert-info">@Model.StatusMessage</div>
+        }
+
+        <form method="post" asp-page="/Account/LoginWith2fa">
+            <input type="hidden" asp-for="Input.ReturnUrl" />
+            <input type="hidden" asp-for="Input.RememberLogin" />
+            <div class="bp-field">
+                <label asp-for="Input.Code"></label>
+                <input class="bp-input" asp-for="Input.Code" autocomplete="one-time-code" autofocus />
+            </div>
+            <div class="bp-actions">
+                <button class="bp-button" type="submit">Verify</button>
+                <button class="bp-button-link" type="submit" asp-page="/Account/LoginWith2fa" asp-page-handler="Resend" formnovalidate>Resend code</button>
+            </div>
+        </form>
     </div>
-
-    <partial name="_ValidationSummary" />
-
-    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
-    {
-        <p class="text-muted">@Model.StatusMessage</p>
-    }
-
-    <form method="post" asp-page="/Account/LoginWith2fa">
-        <input type="hidden" asp-for="Input.ReturnUrl" />
-        <input type="hidden" asp-for="Input.RememberLogin" />
-        <div class="mb-3">
-            <label asp-for="Input.Code"></label>
-            <input class="form-control" asp-for="Input.Code" autocomplete="one-time-code" autofocus />
-        </div>
-        <button class="btn btn-primary" type="submit">Verify</button>
-        <button class="btn btn-link" type="submit" asp-page="/Account/LoginWith2fa" asp-page-handler="Resend" formnovalidate>Resend code</button>
-    </form>
-</div>
+</section>

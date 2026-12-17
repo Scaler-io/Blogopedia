@@ -1,8 +1,11 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using Blogopedia.Contracts.Constants;
+using Blogopedia.Contracts.Events;
 using Blogopedia.Observability;
 using IdentityServer.Host.Identity;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 
 namespace IdentityServer.Host.Services;
@@ -11,6 +14,8 @@ public sealed class AdminTwoFactorCodeService(
     UserManager<AdminUser> userManager,
     IHostEnvironment environment,
     AdminTwoFactorCodeInbox codeInbox,
+    IIdentityEmailEventPublisher emailEvents,
+    IHttpContextAccessor httpContextAccessor,
     Serilog.ILogger logger)
 {
     public const string TokenProvider = "Blogopedia.AdminTwoFactor";
@@ -32,9 +37,25 @@ public sealed class AdminTwoFactorCodeService(
                 throw new InvalidOperationException($"Failed to store admin 2FA code for {user.Id}: {string.Join(", ", result.Errors.Select(error => error.Description))}");
             }
 
-            logger.Here().Information(
-                "Admin 2FA code issued for {AccountId}. Email notification publishing is deferred",
-                user.Id);
+            logger.Here().Information("Admin 2FA code issued for {AccountId}", user.Id);
+            if (!string.IsNullOrWhiteSpace(user.Email))
+            {
+                await emailEvents.PublishAsync(
+                    new AdminTwoFactorCodeIssued
+                    {
+                        EventId = Guid.NewGuid(),
+                        OccurredAt = DateTimeOffset.UtcNow,
+                        CorrelationId = httpContextAccessor.HttpContext?.TraceIdentifier ?? string.Empty,
+                        AccountId = user.Id,
+                        Tenant = Tenants.Admin,
+                        Email = user.Email,
+                        DisplayName = string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName ?? user.Email : user.DisplayName,
+                        Code = code,
+                        ExpiresAt = expiresAt
+                    },
+                    cancellationToken);
+            }
+
             if (environment.IsDevelopment())
             {
                 logger.Here().Information(

@@ -27,6 +27,9 @@ public sealed class DefaultPageTests
         using var client = _factory.CreateClient(new() { AllowAutoRedirect = false });
         var response = await client.GetAsync(path);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("blogopedia.css", html, StringComparison.Ordinal);
+        Assert.Contains("Blogopedia", html, StringComparison.Ordinal);
     }
 
     [Theory]

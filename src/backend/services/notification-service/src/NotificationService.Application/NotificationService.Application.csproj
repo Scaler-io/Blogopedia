@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\NotificationService.Domain\NotificationService.Domain.csproj" />
+    <ProjectReference Include="..\..\..\..\shared\Blogopedia.Contracts\Blogopedia.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\shared\Blogopedia.Observability\Blogopedia.Observability.csproj" />
   </ItemGroup>
 </Project>

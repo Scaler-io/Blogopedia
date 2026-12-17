@@ -1,40 +1,32 @@
 @page "/admin/account/login"
 @model IdentityServer.Host.Areas.Admin.Pages.Account.LoginModel
 
-<div class="login-page">
-    <div class="lead">
+<section class="bp-auth">
+    <div class="bp-card bp-auth-card">
+        <p class="bp-kicker">Admin tenant</p>
         <h1>Admin login</h1>
-        <p>Sign in with a seeded staff account.</p>
-    </div>
+        <p class="bp-muted">Sign in with a seeded staff account. A verification code is issued after the password check.</p>
 
-    <partial name="_ValidationSummary" />
+        <partial name="_ValidationSummary" />
 
-    <div class="row">
-        <div class="col-sm-6">
-            <div class="card">
-                <div class="card-header">
-                    <h2>Staff account</h2>
-                </div>
-                <div class="card-body">
-                    <form method="post">
-                        <input type="hidden" asp-for="Input.ReturnUrl" />
-                        <div class="mb-3">
-                            <label asp-for="Input.Username"></label>
-                            <input class="form-control" asp-for="Input.Username" autofocus />
-                        </div>
-                        <div class="mb-3">
-                            <label asp-for="Input.Password"></label>
-                            <input class="form-control" type="password" asp-for="Input.Password" autocomplete="off" />
-                        </div>
-                        <div class="mb-3 form-check">
-                            <input class="form-check-input" asp-for="Input.RememberLogin" />
-                            <label class="form-check-label" asp-for="Input.RememberLogin">Remember login</label>
-                        </div>
-                        <button class="btn btn-primary" type="submit">Login</button>
-                        <a class="btn btn-link" href="/admin/account/forgot-password">Forgot password</a>
-                    </form>
-                </div>
+        <form method="post">
+            <input type="hidden" asp-for="Input.ReturnUrl" />
+            <div class="bp-field">
+                <label asp-for="Input.Username"></label>
+                <input class="bp-input" asp-for="Input.Username" autofocus />
             </div>
-        </div>
+            <div class="bp-field">
+                <label asp-for="Input.Password"></label>
+                <input class="bp-input" type="password" asp-for="Input.Password" autocomplete="off" />
+            </div>
+            <div class="bp-check">
+                <input asp-for="Input.RememberLogin" />
+                <label asp-for="Input.RememberLogin">Remember login</label>
+            </div>
+            <div class="bp-actions">
+                <button class="bp-button" type="submit">Login</button>
+                <a class="bp-button-link" href="/admin/account/forgot-password">Forgot password</a>
+            </div>
+        </form>
     </div>
-</div>
+</section>

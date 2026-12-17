@@ -10,7 +10,7 @@ Read `Docs/blogopedia-build-plan.md` before changing architecture, contracts, au
   - `Blogopedia.Observability` — Serilog, enrichers, log sinks, logger helpers, and OpenTelemetry tracing to Jaeger
   - `Blogopedia.Hosting` — HTTP/worker bootstrap, OpenAPI/Swagger, health, correlation, and exception middleware
 - SPAs: `src/webapps/admin-spa` and `src/webapps/user-spa`
-- Shared frontend theme: `src/webapps/design-system`
+- Shared frontend theme: `src/webapps/design-system` (green Blogopedia theme for both SPAs and Identity Server pages)
 - Do not add Angular apps to the .NET solution
 - Do not add `Blogopedia.Shared` or `Blogopedia.Infrastructure`. Reuse the three shared projects above.
 
@@ -21,6 +21,7 @@ Read `Docs/blogopedia-build-plan.md` before changing architecture, contracts, au
 
 ## Backend host shape
 
+- Follow `.cursor/rules/04-backend-directory-structure.mdc`. Domain services keep interfaces in `Application/Abstractions`, services in `Application/Services`, and entities in `Domain/Entities`.
 - Keep `Program.cs` thin: shared host setup, service DI, shared pipeline, run
 - Put service-specific DI in the owning host
 - Put Serilog, Swagger, health, correlation, request logging, and exception middleware in shared Hosting and Observability
@@ -32,4 +33,4 @@ Read `Docs/blogopedia-build-plan.md` before changing architecture, contracts, au
 - Each service owns its store and models
 - Browser and mobile clients call Gateway only
 - Admin SPA uses the admin tenant. User SPA uses the user tenant
-- Both SPAs share one visual theme from the design system
+- Both SPAs and Identity Server pages share one green visual theme from the design system

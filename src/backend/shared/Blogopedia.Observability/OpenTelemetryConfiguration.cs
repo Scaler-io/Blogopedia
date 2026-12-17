@@ -44,6 +44,8 @@ public static class OpenTelemetryConfiguration
                     tracing.AddHttpClientInstrumentation();
                 }
 
+                tracing.AddSource("MassTransit");
+
                 foreach (var source in options.OpenTelemetry.ActivitySources)
                 {
                     if (!string.IsNullOrWhiteSpace(source))

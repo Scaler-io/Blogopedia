@@ -397,11 +397,13 @@ This is the existing `src/backend/services/identity-service` host. It is a separ
 
 **12. Notification Service (`notification-service`)**
 
-- In-app notification inbox
-- Mark read / mark all read
-- Recipients and templates are produced by Notification Dispatcher Worker from domain events
-- Store: **MongoDB** `notification_db`
+- Central email owner: consumes identity email events, renders HTML templates, sends mail, and retries unsent history
+- In-app notification inbox and mark read / mark all read remain the later inbox slice
+- Recipients and inbox templates for editorial and comment events are produced later by Notification Dispatcher Worker
+- Email store: **Azurite / Azure Table Storage** `NotificationHistory` and **Azurite / Azure Blob Storage** `notification-templates`
+- Inbox store, when that slice lands: **MongoDB** `notification_db`
 - User inbox requires a matching tenant token and `notification:read-own`
+- Browser clients still call Gateway only. Email send itself is event-driven and does not need an inbox HTTP call
 
 **13. Settings Service (`settings-service`)**
 
@@ -427,8 +429,9 @@ This is the existing `src/backend/services/identity-service` host. It is a separ
 **16. Notification Dispatcher Worker (`notification-dispatcher-worker`)**
 
 - Consumes editorial, comment, and settings events
-- Creates notification documents for the correct recipients
+- Creates notification documents for the correct recipients through Notification Service internals
 - Resolves Content Manager and ADMIN recipients through Identity Service internal API with client credentials
+- Does not own Azurite history, blob templates, or SMTP delivery. Those stay on Notification Service.
 
 **17. Media Processor Worker (`media-processor-worker`)**
 
@@ -453,6 +456,7 @@ This is the existing `src/backend/services/identity-service` host. It is a separ
 - Postgres (separate databases listed under Data ownership)
 - MongoDB
 - Redis
+- Azurite locally, Azure Table Storage and Azure Blob Storage in Azure
 - Elasticsearch (logs + content search indices)
 - Jaeger
 - Docker Compose network and named volumes
@@ -1254,6 +1258,16 @@ Search Service does not accept writes. Index updates are worker-only.
 **UnreadCount**
 - `count: int`
 
+### Email pipeline (current slice)
+
+- Identity Server publishes `AdminTwoFactorCodeIssued` and `AdminPasswordResetRequested`
+- Notification Service consumes those events from RabbitMQ through MassTransit
+- HTML templates live in blob storage and use `[placeholder]` tokens
+- History lives in table storage with status `Pending`, `Failed`, `Sent`, or `Dead`
+- Delivery uses pluggable `IEmailSender`. The first provider is Mailtrap SMTP from configuration
+- A retry loop resends unsent history after SMTP or template failure
+- Reserved inbox HTTP routes below stay unimplemented until the Mongo inbox slice
+
 ### HTTP contract
 
 - `GET /api/v1/notifications` — auth with `notification:read-own`; own inbox for caller `userId` + `tenant`; query `unreadOnly`, paging
@@ -1268,7 +1282,7 @@ Search Service does not accept writes. Index updates are worker-only.
 - `CommentCreated` with no parent → post author, unless commenter is the author
 - `CommentCreated` with parent → parent comment author, unless same user
 
-v1 is in-app only. Email/push is out of scope.
+Inbox v1 remains in-app only. Identity email for admin 2FA and password reset is in the current notification slice. Push stays deferred.
 
 ---
 
@@ -1359,6 +1373,7 @@ Server-side fan-out (publication checks, author hydration, manager recipient loo
 Producers and consumers:
 
 - IdentityServer → account events → Identity Service, Audit Projector
+- IdentityServer → `AdminTwoFactorCodeIssued`, `AdminPasswordResetRequested` → Notification Service
 - Identity Service → `UserProfileUpserted`, `UserDeactivated` → Search Indexer, Audit Projector
 - Content Service → post/category/tag events → Search Indexer, Notification Dispatcher, Audit Projector, Engagement Aggregator (comment counts stay in Engagement via comment events)
 - Media Service / Media Processor → media events → Search Indexer, Audit Projector
@@ -1386,7 +1401,8 @@ Postgres databases (one Postgres server, separate databases):
 Other stores:
 
 - Comments: MongoDB `comment_db`
-- Notifications: MongoDB `notification_db`
+- Notifications inbox: MongoDB `notification_db`
+- Notification email history and HTML templates: Azure Table Storage and Azure Blob Storage, emulated locally by Azurite
 - Media binaries and metadata: MongoDB `media_db`
 - Search documents: Elasticsearch `blogopedia-posts`
 - Application logs: Elasticsearch log indices, one index pattern per process
@@ -1401,10 +1417,12 @@ This read exception is limited to Identity Service because that service is the i
 
 ## What is deferred
 
-- Email or push notifications
+- Push notifications
+- Editorial and comment email fan-out
+- In-app notification inbox HTTP APIs
 - Follow graph / personalized feed
 - Multi-level nested comments beyond one reply level
-- Object storage outside Mongo GridFS
+- Object storage outside Mongo GridFS for media binaries. Notification HTML templates use Azure Blob Storage.
 - BFF/aggregator service
 - External social login providers
 - Two-factor authentication
@@ -1424,7 +1442,7 @@ This is the layout already scaffolded in the repo. Later implementation stays in
 - `src/backend/services/content`, `media`, `comments`, `engagement`, `search`, `notifications`, `settings`, `audit`
 - `src/backend/workers/search-indexer-worker`, `notification-dispatcher-worker`, `media-processor-worker`, `engagement-aggregator-worker`, `audit-projector-worker`
 - `src/webapps/admin-spa`, `src/webapps/user-spa`, `src/webapps/design-system`
-- `deploy/docker-compose.yml` — IdentityServer, Gateway, services, workers, clients, Postgres, MongoDB, Redis, RabbitMQ, Elasticsearch, Jaeger
+- `deploy/docker-compose.yml` — IdentityServer, Gateway, services, workers, clients, Postgres, MongoDB, Redis, RabbitMQ, Azurite, Elasticsearch, Jaeger
 
 Identity Server stays a Duende host project, not a domain-service 4-layer API. Identity Service stays the 4-layer domain API that reads the user stores and owns profile data. Mobile remains a later client.
 

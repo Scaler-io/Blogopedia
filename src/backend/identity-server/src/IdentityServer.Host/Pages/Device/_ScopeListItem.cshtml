@@ -1,7 +1,7 @@
 @using IdentityServer.Host.Pages.Device
 @model ScopeViewModel
 
-<li class="list-group-item">
+<li>
     <label>
         <input class="consent-scopecheck"
                type="checkbox"
@@ -28,7 +28,7 @@
     }
     @if (Model.Description != null)
     {
-        <div class="consent-description">
+        <div class="bp-muted">
             <label for="scopes_@Model.Value">@Model.Description</label>
         </div>
     }

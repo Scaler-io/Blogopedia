@@ -1,0 +1,39 @@
+---
+description: Strict Blogopedia backend folder layout for domain services, workers, Gateway, and Identity Server
+alwaysApply: true
+---
+
+# Backend directory structure
+
+Place every backend type in the reserved folder for its layer. Do not leave services, interfaces, or entities on a project root.
+
+## Domain services
+
+`src/backend/services/<service>/src/<Name>.Api|Application|Domain|Infrastructure`
+
+- Api: `Controllers/`, `Contracts/`, `Middleware/`
+- Application: `Abstractions/` for interfaces and application DTOs, `Services/` for application services, `Options/` for options
+- Domain: `Entities/` for entities and value objects, `Enums/` for statuses and closed catalogs, `Events/` for domain events
+- Infrastructure: `Persistence/` for stores and persistence models, `Messaging/` for consumers and publishers, `Caching/` for cache adapters
+- Hosted services stay in `Infrastructure/Hosting/`. Provider adapters may use a matching Infrastructure folder such as `Email/`.
+- DI extensions stay at the Infrastructure or Api root. Do not put business types there.
+
+```text
+# BAD
+NotificationService.Application/IEmailSender.cs
+NotificationService.Application/NotificationEmailProcessor.cs
+NotificationService.Domain/NotificationHistory.cs
+
+# GOOD
+NotificationService.Application/Abstractions/IEmailSender.cs
+NotificationService.Application/Services/NotificationEmailProcessor.cs
+NotificationService.Domain/Entities/NotificationHistory.cs
+```
+
+## Other hosts
+
+- Identity Server, Gateway, and workers keep types in their existing folders: `Services/`, `Configuration/`, `Data/`, `Consumers/`, `Clients/`.
+- Interfaces live beside their implementations in that host folder. Do not add loose `.cs` files on the project root except `Program.cs`.
+- Shared libraries keep public types in the matching project. Do not invent `Blogopedia.Shared` or `Blogopedia.Infrastructure`.
+
+Namespaces match the folder. After a move, update every using and rebuild the solution.

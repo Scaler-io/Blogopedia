@@ -7,6 +7,7 @@ alwaysApply: false
 # Backend .NET
 
 - Keep each domain service as Api / Application / Domain / Infrastructure plus Tests.
+- Follow `.cursor/rules/04-backend-directory-structure.mdc`. Put interfaces in `Application/Abstractions`, application services in `Application/Services`, entities in `Domain/Entities`, stores in `Infrastructure/Persistence`, and consumers in `Infrastructure/Messaging`. Do not leave those types on a project root.
 - Hosts and workers reference `Blogopedia.Contracts` and `Blogopedia.Hosting`.
 - Keep `Program.cs` thin. Shared host setup comes from `Blogopedia.Hosting`. Service DI stays in the owning host.
 - Serilog, OpenTelemetry/Jaeger, OpenAPI/Swagger, `/health`, correlation, request logging, and exception middleware come from `Blogopedia.Hosting` and `Blogopedia.Observability`. Do not copy those files into a service.

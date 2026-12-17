@@ -41,6 +41,23 @@ var host = builder.Build();
 host.Run();
 ```
 
+## Domain service folders
+
+Use the reserved folders already present in each domain service:
+
+- `Application/Abstractions` — interfaces and application DTOs
+- `Application/Services` — application services
+- `Application/Options` — service options
+- `Domain/Entities` — entities and value objects
+- `Domain/Enums` — statuses and closed catalogs
+- `Domain/Events` — domain events
+- `Infrastructure/Persistence` — stores and persistence models
+- `Infrastructure/Messaging` — consumers and publishers
+- `Infrastructure/Caching` — cache adapters
+- `Api/Controllers`, `Api/Contracts`, `Api/Middleware`
+
+Do not leave interfaces, services, or entities on a project root.
+
 ## Service DI
 
 Keep service wiring in the owning host, for example `Configuration/` or a small DI extension file already reserved by that project.

@@ -44,6 +44,8 @@ x-platform-hosts: &platform-hosts
   RABBITMQ_PORT: "5672"
   RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER}
   RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS}
+  RABBITMQ_ENABLED: "true"
+  AZURITE_CONNECTION_STRING: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;QueueEndpoint=http://azurite:10001/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;
   ELASTICSEARCH_URI: http://elasticsearch:9200
 
 services:
@@ -118,6 +120,21 @@ services:
       timeout: 10s
       retries: 12
       start_period: 20s
+    networks:
+      - blogopedia-internal
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.35.0
+    restart: unless-stopped
+    command: ["azurite", "-l", "/data", "--blobHost", "0.0.0.0", "--queueHost", "0.0.0.0", "--tableHost", "0.0.0.0", "--loose", "--skipApiVersionCheck", "--disableTelemetry"]
+    volumes:
+      - azurite_data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "const net=require('net'); const check=(port)=>new Promise((resolve,reject)=>{const socket=net.connect(port,'127.0.0.1',()=>{socket.end();resolve();}); socket.on('error',reject);}); Promise.all([check(10000),check(10002)]).then(()=>process.exit(0)).catch(()=>process.exit(1));"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
     networks:
       - blogopedia-internal
 
@@ -260,8 +277,15 @@ services:
       ConnectionStrings__IdsConfig: Host=postgres;Port=5432;Database=ids_config_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       ConnectionStrings__IdsOperational: Host=postgres;Port=5432;Database=ids_operational_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       ConnectionStrings__AdminUsers: Host=postgres;Port=5432;Database=admin_users_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      RabbitMq__Enabled: "true"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__Username: ${RABBITMQ_DEFAULT_USER}
+      RabbitMq__Password: ${RABBITMQ_DEFAULT_PASS}
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       elasticsearch:
         condition: service_healthy
@@ -448,10 +472,25 @@ services:
     restart: unless-stopped
     environment:
       <<: [*observability, *platform-hosts]
+      RabbitMq__Enabled: "true"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__Username: ${RABBITMQ_DEFAULT_USER}
+      RabbitMq__Password: ${RABBITMQ_DEFAULT_PASS}
+      AzureStorage__UseInMemory: "false"
+      AzureStorage__ConnectionString: ${AZURITE_CONNECTION_STRING:-DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;QueueEndpoint=http://azurite:10001/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;}
+      Email__Provider: Mailtrap
+      Email__FromAddress: ${MAILTRAP_FROM_ADDRESS:-noreply@blogopedia.dev}
+      Email__Mailtrap__Host: ${MAILTRAP_HOST:-sandbox.smtp.mailtrap.io}
+      Email__Mailtrap__Port: ${MAILTRAP_PORT:-587}
+      Email__Mailtrap__Username: ${MAILTRAP_USERNAME:-}
+      Email__Mailtrap__Password: ${MAILTRAP_PASSWORD:-}
     depends_on:
       mongodb:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      azurite:
         condition: service_healthy
       elasticsearch:
         condition: service_healthy
@@ -459,6 +498,7 @@ services:
         condition: service_started
     healthcheck: *http-healthcheck
     networks:
+      - blogopedia-edge
       - blogopedia-internal
 
   settings-service:
@@ -643,6 +683,8 @@ volumes:
     name: blogopedia-redis-data
   rabbitmq_data:
     name: blogopedia-rabbitmq-data
+  azurite_data:
+    name: blogopedia-azurite-data
   elasticsearch_data:
     name: blogopedia-elasticsearch-data
   redisinsight_data:

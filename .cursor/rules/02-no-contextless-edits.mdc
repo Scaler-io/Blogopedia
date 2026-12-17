@@ -9,6 +9,7 @@ alwaysApply: true
 - Read the owning project, neighboring files, and existing patterns first.
 - For backend host helpers, read `Blogopedia.Contracts`, `Blogopedia.Observability`, and `Blogopedia.Hosting` before generating logging, OpenAPI, middleware, envelopes, or constants.
 - Match current folders, names, layers, modules, and style entry points.
+- For domain services, use the reserved folders in `.cursor/rules/04-backend-directory-structure.mdc` even when those folders are still empty.
 - Reuse an existing library, shared project, Material module, or design-system class before adding a new one.
 - If the plan, current code, and the request disagree, stop and ask. Do not guess a new architecture.
 

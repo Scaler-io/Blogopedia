@@ -11,10 +11,14 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="MassTransit" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\shared\Blogopedia.Contracts\Blogopedia.Contracts.csproj" />
     <ProjectReference Include="..\..\..\shared\Blogopedia.Hosting\Blogopedia.Hosting.csproj" />
     <ProjectReference Include="..\..\..\shared\Blogopedia.Observability\Blogopedia.Observability.csproj" />
   </ItemGroup>
+  <Target Name="CopyBlogopediaTheme" BeforeTargets="Build" Condition="Exists('..\..\..\..\webapps\design-system\styles\blogopedia.css')">
+    <Copy SourceFiles="..\..\..\..\webapps\design-system\styles\blogopedia.css" DestinationFiles="wwwroot\css\blogopedia.css" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

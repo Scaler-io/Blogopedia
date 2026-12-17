@@ -1,15 +1,17 @@
 ---
-description: One Blogopedia theme and a minimal reusable CSS framework for both SPAs
-globs: src/webapps/**/*.{scss,css,html}
+description: One green Blogopedia theme and a minimal reusable CSS framework for SPAs and Identity Server pages
+globs: src/webapps/**/*.{scss,css,html},src/backend/identity-server/**/*.{cshtml,css,scss}
 alwaysApply: false
 ---
 
 # Design system
 
-- One theme for Admin SPA and User SPA. Density may differ. Colors, type, and primitives may not.
+- One green Blogopedia theme for Admin SPA, User SPA, and Identity Server pages. Density may differ. Colors, type, and primitives may not.
+- Source of truth: `src/webapps/design-system/styles`. Token names stay `--bp-*`. Do not invent a second palette.
+- Identity Server loads `wwwroot/css/blogopedia.css`, copied from `design-system/styles/blogopedia.css`. Keep those files identical when tokens change.
 - Use design-system tokens and utility classes. Do not hardcode hex, font sizes, or spacing in feature styles.
-- Angular Material supplies interactive components. Custom CSS supplies layout, type, grid, and small utilities.
-- Override Material through theme tokens and `--mat-sys-*` variables. Avoid `::ng-deep` and scattered `!important`.
+- Shared primitives: `bp-page`, `bp-card`, `bp-row`, `bp-col-*`, `bp-nav`, `bp-button`, `bp-field`, `bp-input`, `bp-alert`, `bp-badge`.
+- Angular Material supplies SPA controls. Identity Server Razor pages use the same tokens and `bp-*` classes. Override Material through theme tokens and `--mat-sys-*`. Avoid `::ng-deep` and scattered `!important`.
 - Add a new global class only when two or more screens need it. Keep the framework small.
 
 ```scss
@@ -19,3 +21,11 @@ alwaysApply: false
 // GOOD
 .card { color: var(--bp-color-ink); padding: var(--bp-space-4); }
 ```
+
+Green theme pattern:
+
+- Paper and surface are cool mint, not cream.
+- Accent is forest green. Navigation is deep green with light ink.
+- Success stays green. Warn stays red. Info is teal.
+- Titles use Source Serif 4. Body uses Source Sans 3.
+- Keep quoted font family names in `--bp-font-sans` and `--bp-font-serif`. Sass interpolation strips quotes and the browser falls back to a default serif.

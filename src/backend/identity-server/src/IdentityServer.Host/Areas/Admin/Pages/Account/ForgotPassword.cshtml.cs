@@ -1,7 +1,10 @@
+using Blogopedia.Contracts.Constants;
+using Blogopedia.Contracts.Events;
 using Blogopedia.Observability;
 using IdentityServer.Host.Pages;
 using System.ComponentModel.DataAnnotations;
 using IdentityServer.Host.Identity;
+using IdentityServer.Host.Services;
 using IdentityServer.Host.Telemetry;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -17,6 +20,7 @@ namespace IdentityServer.Host.Areas.Admin.Pages.Account;
 public sealed class ForgotPasswordModel(
     UserManager<AdminUser> userManager,
     IHostEnvironment environment,
+    IIdentityEmailEventPublisher emailEvents,
     Serilog.ILogger logger) : PageModel
 {
     [BindProperty]
@@ -59,9 +63,24 @@ public sealed class ForgotPasswordModel(
                     values: new { userId = user.Id, token = encodedToken },
                     protocol: Request.Scheme);
 
-                logger.Here().Information(
-                    "Admin forgot-password requested for {AccountId}. Email notification publishing is deferred",
-                    user.Id);
+                logger.Here().Information("Admin forgot-password requested for {AccountId}", user.Id);
+                if (!string.IsNullOrWhiteSpace(resetUrl) && !string.IsNullOrWhiteSpace(user.Email))
+                {
+                    await emailEvents.PublishAsync(
+                        new AdminPasswordResetRequested
+                        {
+                            EventId = Guid.NewGuid(),
+                            OccurredAt = DateTimeOffset.UtcNow,
+                            CorrelationId = HttpContext.TraceIdentifier,
+                            AccountId = user.Id,
+                            Tenant = Tenants.Admin,
+                            Email = user.Email,
+                            DisplayName = string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName ?? user.Email : user.DisplayName,
+                            ResetUrl = resetUrl,
+                            ExpiresAt = DateTimeOffset.UtcNow.AddDays(1)
+                        },
+                        HttpContext.RequestAborted);
+                }
 
                 if (environment.IsDevelopment())
                 {

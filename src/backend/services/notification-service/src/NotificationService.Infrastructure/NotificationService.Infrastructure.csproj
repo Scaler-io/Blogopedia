@@ -1,6 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Azure.Data.Tables" />
+    <PackageReference Include="Azure.Storage.Blobs" />
+    <PackageReference Include="MailKit" />
+    <PackageReference Include="MassTransit" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\NotificationService.Application\NotificationService.Application.csproj" />
     <ProjectReference Include="..\NotificationService.Domain\NotificationService.Domain.csproj" />
+    <ProjectReference Include="..\..\..\..\shared\Blogopedia.Contracts\Blogopedia.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\shared\Blogopedia.Hosting\Blogopedia.Hosting.csproj" />
+    <ProjectReference Include="..\..\..\..\shared\Blogopedia.Observability\Blogopedia.Observability.csproj" />
   </ItemGroup>
 </Project>

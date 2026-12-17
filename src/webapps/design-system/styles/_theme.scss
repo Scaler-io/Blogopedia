@@ -1,3 +1,4 @@
+@use "sass:meta";
 @import "variables";
 
 :root {
@@ -7,15 +8,40 @@
   --bp-color-surface: #{$bp-color-surface};
   --bp-color-line: #{$bp-color-line};
   --bp-color-accent: #{$bp-color-accent};
+  --bp-color-accent-strong: #{$bp-color-accent-strong};
   --bp-color-accent-soft: #{$bp-color-accent-soft};
-  --bp-font-sans: "Source Sans 3", "Segoe UI", sans-serif;
-  --bp-font-serif: "Source Serif 4", Georgia, serif;
+  --bp-color-nav: #{$bp-color-nav};
+  --bp-color-nav-ink: #{$bp-color-nav-ink};
+  --bp-color-success: #{$bp-color-success};
+  --bp-color-success-soft: #{$bp-color-success-soft};
+  --bp-color-warn: #{$bp-color-warn};
+  --bp-color-warn-soft: #{$bp-color-warn-soft};
+  --bp-color-info: #{$bp-color-info};
+  --bp-color-info-soft: #{$bp-color-info-soft};
+  --bp-font-sans: #{meta.inspect($bp-font-sans)};
+  --bp-font-serif: #{meta.inspect($bp-font-serif)};
+  --bp-font-xs: #{$bp-font-xs};
+  --bp-font-sm: #{$bp-font-sm};
   --bp-font-md: #{$bp-font-md};
+  --bp-font-lg: #{$bp-font-lg};
+  --bp-font-xl: #{$bp-font-xl};
+  --bp-font-2xl: #{$bp-font-2xl};
+  --bp-font-3xl: #{$bp-font-3xl};
+  --bp-space-1: #{$bp-space-1};
+  --bp-space-2: #{$bp-space-2};
   --bp-space-3: #{$bp-space-3};
   --bp-space-4: #{$bp-space-4};
   --bp-space-5: #{$bp-space-5};
   --bp-space-6: #{$bp-space-6};
+  --bp-space-7: #{$bp-space-7};
+  --bp-space-8: #{$bp-space-8};
+  --bp-radius-sm: #{$bp-radius-sm};
   --bp-radius-md: #{$bp-radius-md};
+  --bp-radius-lg: #{$bp-radius-lg};
+  --bp-radius-pill: #{$bp-radius-pill};
   --bp-shadow-sm: #{$bp-shadow-sm};
+  --bp-shadow-md: #{$bp-shadow-md};
+  --bp-shadow-focus: #{$bp-shadow-focus};
   --bp-page-pad: #{$bp-space-6};
+  --bp-auth-width: #{$bp-auth-width};
 }

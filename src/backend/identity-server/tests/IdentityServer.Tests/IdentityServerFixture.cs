@@ -1,10 +1,14 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Duende.IdentityServer.EntityFramework.Options;
 using IdentityServer.Host.Seed;
+using IdentityServer.Host.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace IdentityServer.Tests;
 
@@ -36,6 +40,50 @@ public sealed class IdentityServerFixture : WebApplicationFactory<Program>, IAsy
         builder.UseSetting("ConnectionStrings:IdsOperational", postgres.Connection("ids_operational_db"));
         builder.UseSetting("ConnectionStrings:AdminUsers", postgres.Connection("admin_users_db"));
         builder.UseSetting("Observability:OpenTelemetry:Enabled", "false");
+        builder.UseSetting("RabbitMq:Enabled", "false");
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IIdentityEmailEventPublisher>();
+            services.AddSingleton<RecordingIdentityEmailEventPublisher>();
+            services.AddSingleton<IIdentityEmailEventPublisher>(sp => sp.GetRequiredService<RecordingIdentityEmailEventPublisher>());
+            services.PostConfigure<OperationalStoreOptions>(options => options.EnableTokenCleanup = false);
+        });
+    }
+}
+
+public sealed class RecordingIdentityEmailEventPublisher : IIdentityEmailEventPublisher
+{
+    private readonly List<object> _messages = [];
+    private readonly object _gate = new();
+
+    public IReadOnlyList<object> Messages
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _messages.ToList();
+            }
+        }
+    }
+
+    public void Clear()
+    {
+        lock (_gate)
+        {
+            _messages.Clear();
+        }
+    }
+
+    public Task PublishAsync<T>(T message, CancellationToken cancellationToken = default)
+        where T : class
+    {
+        lock (_gate)
+        {
+            _messages.Add(message);
+        }
+
+        return Task.CompletedTask;
     }
 }
 

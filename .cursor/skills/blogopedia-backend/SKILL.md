@@ -18,6 +18,7 @@ Read [reference.md](reference.md) for host, DI, pipeline, shared placement, and 
 ## Implementation rules
 
 - Keep Api / Application / Domain / Infrastructure boundaries.
+- Follow `.cursor/rules/04-backend-directory-structure.mdc`. Put interfaces in `Application/Abstractions`, application services in `Application/Services`, entities in `Domain/Entities`, stores in `Infrastructure/Persistence`, and consumers in `Infrastructure/Messaging`.
 - Keep `Program.cs` thin: shared host setup, service DI, shared pipeline, run.
 - Put service-specific controllers, stores, and options in the owning host DI extensions.
 - Put shared envelopes, paging, and cross-service contracts in `Blogopedia.Contracts`.

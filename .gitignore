@@ -11,7 +11,9 @@
 *.sln.docstates
 *.env
 .env.*
+!.env.example
 deploy/.env.*
+!deploy/.env.example
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
