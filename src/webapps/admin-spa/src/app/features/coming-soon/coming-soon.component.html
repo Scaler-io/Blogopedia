@@ -1,0 +1,11 @@
+<div class="admin-page">
+  <admin-page-header [heading]="page.title ?? ''" [description]="page.description" [icon]="page.icon" />
+
+  <admin-empty-state
+    [icon]="page.icon ?? 'clock'"
+    heading="{{ page.title }} is coming soon"
+    message="This screen is a placeholder. It will be built in a later release."
+  >
+    <a mat-stroked-button routerLink="/dashboard">Back to dashboard</a>
+  </admin-empty-state>
+</div>

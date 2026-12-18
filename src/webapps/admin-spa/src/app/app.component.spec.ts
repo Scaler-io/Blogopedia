@@ -1,30 +1,30 @@
 import { TestBed } from '@angular/core/testing';
 import { RouterModule } from '@angular/router';
+import { provideMockStore, MockStore } from '@ngrx/store/testing';
 import { App } from './app.component';
+import { setMobileView } from './state/mobile-view/mobile-view.action';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        RouterModule.forRoot([])
-      ],
-      declarations: [
-        App
-      ],
-    })
-      .compileComponents();
+      imports: [RouterModule.forRoot([])],
+      declarations: [App],
+      providers: [provideMockStore()],
+    }).compileComponents();
   });
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render title', async () => {
+  it('should publish the viewport size to the store', async () => {
+    const store = TestBed.inject(MockStore);
+    const dispatch = vi.spyOn(store, 'dispatch');
+
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, admin-spa');
+
+    expect(dispatch).toHaveBeenCalledWith(setMobileView({ isMobile: expect.any(Boolean) as unknown as boolean }));
   });
 });

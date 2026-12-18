@@ -1,0 +1,35 @@
+@use "variables" as *;
+
+:host {
+  display: block;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart__baseline {
+  stroke: var(--bp-color-line);
+  stroke-width: 1;
+}
+
+.chart__bar {
+  fill: var(--bp-color-accent-soft);
+}
+
+.chart__bar--highlight {
+  fill: var(--bp-color-accent);
+}
+
+.chart__label {
+  fill: var(--bp-color-ink-muted);
+  font-family: var(--bp-font-sans);
+  font-size: 11px;
+}
+
+.chart__label--highlight {
+  fill: var(--bp-color-ink);
+  font-weight: $bp-weight-semibold;
+}

@@ -1,0 +1,27 @@
+<button
+  type="button"
+  class="group__header"
+  [class.group__header--collapsed]="collapsed()"
+  [attr.aria-expanded]="expanded() && !collapsed()"
+  [matTooltip]="collapsed() ? item().label : ''"
+  matTooltipPosition="right"
+  (click)="toggle.emit()"
+>
+  <mat-icon class="group__icon" [svgIcon]="'bp:' + item().icon" aria-hidden="true" />
+  <span class="group__label">{{ item().label }}</span>
+  <mat-icon class="group__chevron" svgIcon="bp:chevron-down" aria-hidden="true" />
+</button>
+
+@if (expanded() && !collapsed()) {
+  <div class="group__items" role="list">
+    @for (child of item().children; track child.id) {
+      <admin-sidebar-nav-link
+        [link]="child.link!"
+        [icon]="child.icon"
+        [label]="child.label"
+        [nested]="true"
+        (navigate)="navigate.emit()"
+      />
+    }
+  </div>
+}

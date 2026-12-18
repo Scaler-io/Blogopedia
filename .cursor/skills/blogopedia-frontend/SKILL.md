@@ -10,7 +10,7 @@ description: Implements consistent Blogopedia Angular 22 NgModule SPA work. Use 
 1. Decide the app: Admin SPA (`admin` tenant) or User SPA (`user` tenant).
 2. Read the current feature folder, `AppMaterialModule`, `SharedModule`, and `src/styles.scss`.
 3. Confirm the screen talks to Gateway, never to a domain service directly.
-4. Read `blogopedia-design-system` before any visual change. For auth-adjacent or form-heavy UI, also read [auth-portal.md](../blogopedia-design-system/auth-portal.md) and the matching files under `screens/`.
+4. Read `blogopedia-design-system` before any visual change. For auth-adjacent or form-heavy UI, also read [auth-portal.md](../blogopedia-design-system/auth-portal.md) and the matching files under `screens/`. For Admin SPA shell, dashboard, or new admin screens, read [admin-dashboard.md](../blogopedia-design-system/admin-dashboard.md) and `screens/dashboard-desktop|mobile`.
 
 ## Layout to follow
 
@@ -35,10 +35,22 @@ Mirror Ecoeden-style structure:
 - Keep Blogopedia product names. Do not ship Leafline branding or Tailwind from the Stitch HTML.
 - Build the touched SPA after the change.
 
+## Admin SPA structure
+
+The Admin SPA follows the Blogsphere management web app layout. Add new screens the same way:
+
+- `core/model` for view models, `core/constants/navigation.constants.ts` as the single menu and placeholder-route source, `core/auth` for OIDC and permissions, `core/guards` for functional guards and `AdminRouteData`.
+- `core/services/interface/<name>-service.interface.ts` declares the service and its `InjectionToken`. `core/services/mock/` holds dummy data until the Gateway API exists. The feature module provides the token, so swapping mock for real is one provider line.
+- `state/<slice>/<slice>.action|reducer|selector|effect.ts` with NgRx creators (`createAction`, `createReducer`, `createSelector`, `createEffect`). Root slices go in `store/app.state.ts`; feature slices use `StoreModule.forFeature` in the feature module.
+- Components are OnPush and zoneless: `input()`, `output()`, `computed`, `store.selectSignal`. Each shared component has its own NgModule re-exported by `SharedModule`.
+- Routed screens read `title`, `description`, and `icon` from route `data` and render `<admin-page-header>` inside `<div class="admin-page">`.
+- Icons are `bp:*` SVGs registered in `core/icons`. New menu entries use an icon name from `admin-icons.ts`.
+- Visual check without an admin login: serve locally with a temporary fake `setAuthState` in `AuthManagerService.initializeAuthentication`, check 1280px and 390px in DevTools, then restore the file before finishing.
+
 ## Done when
 
 - [ ] Correct SPA and tenant
 - [ ] Feature lives in the reserved folder
 - [ ] Material and CSS follow the shared modules and theme
-- [ ] Visual work matches the shared design system and, where relevant, the Stitch auth references
+- [ ] Visual work matches the shared design system and, where relevant, the Stitch auth or dashboard references
 - [ ] `ng build` succeeds for the touched SPA

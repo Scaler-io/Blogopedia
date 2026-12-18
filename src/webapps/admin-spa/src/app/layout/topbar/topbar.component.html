@@ -1,0 +1,48 @@
+<header class="topbar">
+  <div class="topbar__start">
+    <button mat-icon-button type="button" class="topbar__icon-button" aria-label="Toggle navigation" (click)="toggleSidenav()">
+      <mat-icon svgIcon="bp:menu" />
+    </button>
+
+    <a class="topbar__brand" routerLink="/dashboard">
+      <span class="topbar__brand-mark" aria-hidden="true">
+        <mat-icon svgIcon="bp:brand" />
+      </span>
+      <span>Blogopedia</span>
+    </a>
+
+    <span class="topbar__context">Editorial overview · {{ today | date: 'EEEE, MMM d' }}</span>
+  </div>
+
+  <div class="topbar__end">
+    <button mat-icon-button type="button" class="topbar__icon-button" aria-label="View notifications" matTooltip="Notifications">
+      <mat-icon svgIcon="bp:notifications" />
+      <span class="topbar__dot" aria-hidden="true"></span>
+    </button>
+    <button mat-icon-button type="button" class="topbar__icon-button topbar__help" aria-label="Open help" matTooltip="Help">
+      <mat-icon svgIcon="bp:help" />
+    </button>
+
+    <button type="button" class="topbar__account" aria-label="Account menu" [matMenuTriggerFor]="accountMenu">
+      <span class="topbar__avatar" aria-hidden="true">{{ initials() }}</span>
+    </button>
+  </div>
+</header>
+
+<mat-menu #accountMenu="matMenu" xPosition="before">
+  @if (user(); as account) {
+    <div class="topbar__identity" (click)="$event.stopPropagation()">
+      <strong>{{ account.name }}</strong>
+      <span class="bp-muted text-sm">{{ account.email }}</span>
+    </div>
+    <mat-divider></mat-divider>
+  }
+  <button mat-menu-item type="button" (click)="openAccountCenter()">
+    <mat-icon svgIcon="bp:account" />
+    <span>Account center</span>
+  </button>
+  <button mat-menu-item type="button" (click)="signOut()">
+    <mat-icon svgIcon="bp:sign-out" />
+    <span>Sign out</span>
+  </button>
+</mat-menu>

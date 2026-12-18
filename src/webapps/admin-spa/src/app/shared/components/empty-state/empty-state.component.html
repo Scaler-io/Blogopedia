@@ -1,0 +1,12 @@
+<div class="empty">
+  <span class="empty__mark" aria-hidden="true">
+    <mat-icon [svgIcon]="'bp:' + icon()" />
+  </span>
+  <h2 class="empty__title">{{ heading() }}</h2>
+  @if (message()) {
+    <p class="bp-muted empty__message">{{ message() }}</p>
+  }
+  <div class="empty__actions">
+    <ng-content></ng-content>
+  </div>
+</div>

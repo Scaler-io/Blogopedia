@@ -1,0 +1,144 @@
+@use "variables" as *;
+
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: block;
+}
+
+// Phones: green bar with the brand (Stitch "Dashboard — Mobile").
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bp-space-3);
+  height: 3.5rem;
+  padding: 0 var(--bp-space-3);
+  background: var(--bp-color-nav);
+  color: var(--bp-color-nav-ink);
+}
+
+.topbar__start,
+.topbar__end {
+  display: flex;
+  align-items: center;
+  gap: var(--bp-space-2);
+  min-width: 0;
+}
+
+.topbar__icon-button {
+  --mat-icon-button-icon-color: var(--bp-color-accent-soft);
+  --mat-icon-button-state-layer-color: var(--bp-color-nav-ink);
+}
+
+.topbar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bp-space-2);
+  color: inherit;
+  font-size: var(--bp-font-lg);
+  font-weight: $bp-weight-semibold;
+  text-decoration: none;
+}
+
+.topbar__brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--bp-radius-sm);
+  background: var(--bp-color-accent-soft);
+  color: var(--bp-color-nav);
+
+  mat-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+
+.topbar__context,
+.topbar__help {
+  display: none;
+}
+
+.topbar__dot {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--bp-radius-pill);
+  background: var(--bp-color-accent);
+  box-shadow: 0 0 0 2px var(--bp-color-nav);
+}
+
+.topbar__account {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bp-radius-pill);
+  background: transparent;
+  cursor: pointer;
+}
+
+.topbar__account:focus-visible {
+  outline: none;
+  box-shadow: var(--bp-shadow-focus);
+}
+
+.topbar__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--bp-radius-pill);
+  background: var(--bp-color-accent);
+  color: var(--bp-color-nav-ink);
+  font-size: var(--bp-font-sm);
+  font-weight: $bp-weight-semibold;
+}
+
+.topbar__identity {
+  display: grid;
+  padding: var(--bp-space-3) var(--bp-space-4);
+}
+
+// Desktop: light surface bar under the green sidebar brand row.
+@media (min-width: $bp-breakpoint-md) {
+  .topbar {
+    height: 4rem;
+    padding: 0 var(--bp-space-6);
+    border-bottom: 1px solid var(--bp-color-line);
+    background: var(--bp-color-surface);
+    color: var(--bp-color-ink);
+  }
+
+  .topbar__icon-button {
+    --mat-icon-button-icon-color: var(--bp-color-ink-muted);
+    --mat-icon-button-state-layer-color: var(--bp-color-accent);
+  }
+
+  .topbar__brand {
+    display: none;
+  }
+
+  .topbar__context {
+    display: inline;
+    overflow: hidden;
+    color: var(--bp-color-ink-muted);
+    font-size: var(--bp-font-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar__help {
+    display: inline-flex;
+  }
+
+  .topbar__dot {
+    box-shadow: 0 0 0 2px var(--bp-color-surface);
+  }
+}

@@ -18,3 +18,10 @@ Follow the Ecoeden-style SPA layout:
 Admin SPA uses the admin tenant. User SPA uses the user tenant. Both call Gateway only.
 
 Keep components `standalone: false`. Generate with the existing NgModule schematics.
+
+Admin SPA screens:
+
+- Start with `<div class="admin-page">` and `<admin-page-header>` fed by route `data` (`title`, `description`, `icon`). Do not add a per-feature shell or title bar.
+- Reuse `admin-metric-card`, `admin-section-panel`, `admin-bar-chart`, and `admin-empty-state` from `SharedModule` before writing new cards.
+- Use `<mat-icon svgIcon="bp:name" />` with icons from `core/icons/admin-icons.ts`. Do not use Material Icons font ligatures.
+- Data comes through a service interface + `InjectionToken`, a mock in `core/services/mock` until the API exists, and an NgRx slice under `state/`.

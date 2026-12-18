@@ -1,0 +1,60 @@
+@use "variables" as *;
+
+:host {
+  display: block;
+}
+
+// Hairline panel from the Stitch dashboard: header row separated by a line, no shadow.
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--bp-color-line);
+  border-radius: var(--bp-radius-md);
+  background: var(--bp-color-surface);
+}
+
+.panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bp-space-3);
+  padding: var(--bp-space-4);
+  border-bottom: 1px solid var(--bp-color-line);
+}
+
+.panel__heading {
+  min-width: 0;
+}
+
+.panel__title {
+  margin: 0;
+  font-size: var(--bp-font-lg);
+  font-weight: $bp-weight-semibold;
+}
+
+.panel__description {
+  margin: var(--bp-space-1) 0 0;
+  color: var(--bp-color-ink-muted);
+  font-size: var(--bp-font-sm);
+}
+
+.panel__actions {
+  flex: none;
+}
+
+.panel__actions:empty {
+  display: none;
+}
+
+.panel__body {
+  flex: 1;
+  padding: var(--bp-space-4);
+}
+
+@media (min-width: $bp-breakpoint-md) {
+  .panel__head,
+  .panel__body {
+    padding: var(--bp-space-4) var(--bp-space-5);
+  }
+}

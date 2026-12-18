@@ -1,0 +1,23 @@
+<svg class="chart" [attr.viewBox]="viewBox" role="img" [attr.aria-label]="ariaLabel()">
+  <line class="chart__baseline" x1="0" [attr.x2]="width" [attr.y1]="baseline" [attr.y2]="baseline" />
+  @for (bar of geometry(); track bar.label) {
+    <rect
+      class="chart__bar"
+      [class.chart__bar--highlight]="bar.highlight"
+      [attr.x]="bar.x"
+      [attr.y]="bar.y"
+      [attr.width]="bar.width"
+      [attr.height]="bar.height"
+      rx="3"
+    >
+      <title>{{ bar.label }}: {{ bar.value }}</title>
+    </rect>
+    <text
+      class="chart__label"
+      [class.chart__label--highlight]="bar.highlight"
+      [attr.x]="bar.center"
+      [attr.y]="labelY"
+      text-anchor="middle"
+    >{{ bar.label }}</text>
+  }
+</svg>

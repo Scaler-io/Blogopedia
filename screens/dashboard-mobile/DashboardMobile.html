@@ -1,0 +1,314 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Blogopedia</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="8289d4e029064841===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#10261d',
+        'ink-muted': '#4a675b',
+        'paper': '#eef6f1',
+        'surface': '#fbfefc',
+        'line': '#cfe0d6',
+        'accent': '#1b7a4a',
+        'accent-strong': '#146338',
+        'accent-soft': '#d9f3e4',
+        'on-accent': '#fbfefc',
+        'nav': '#0f3b2a',
+        'nav-ink': '#f4fbf7',
+        'success': '#166534',
+        'success-soft': '#dcfce7',
+        'warn': '#b42318',
+        'warn-soft': '#fee4e2',
+        'info': '#0f766e',
+        'info-soft': '#d7f3ef',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"STIX Two Text"', 'sans-serif'],
+        'headline': ['"STIX Two Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-paper text-ink font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Mobile Top Bar -->
+    <header class="bg-nav text-nav-ink border-b border-accent-strong px-page-margin h-14 flex items-center justify-between">
+      <div class="flex items-center gap-gutter-sm">
+        <button id="mobile-menu-toggle" data-component-id="button-icon-nav" data-component-type="button" data-component-variant="icon" type="button" aria-label="Open navigation menu" aria-expanded="false" class="inline-flex items-center justify-center w-9 h-9 rounded text-nav-ink hover:bg-accent-strong transition-colors duration-state-change ease-state-change cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h16"></path>
+            <path d="M4 12h16"></path>
+            <path d="M4 18h16"></path>
+          </svg>
+        </button>
+        <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-nav-ink">Blogopedia</span>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs">
+        <button data-component-id="button-icon-nav" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded text-accent-soft hover:text-nav-ink hover:bg-accent-strong transition-colors duration-state-change ease-state-change cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
+          </svg>
+          <span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-accent-soft"></span>
+        </button>
+        <div class="w-8 h-8 rounded-full bg-accent text-on-accent flex items-center justify-center">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">BA</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Collapsible Mobile Drawer Nav -->
+    <nav id="mobile-nav-drawer" aria-label="Mobile navigation" class="hidden bg-nav text-nav-ink border-b border-accent-strong px-page-margin py-gutter-md flex flex-col gap-gutter-xs">
+      <div class="pb-gutter-sm mb-gutter-xs border-b border-accent-strong flex items-center justify-between">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-nav-ink">Blogopedia Admin</span>
+        <span data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded-full bg-accent-soft text-ink font-mono text-mono-sm">ADMIN</span>
+      </div>
+      <a href="#dashboard" class="px-gutter-md py-gutter-sm rounded bg-accent text-on-accent">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Dashboard</span>
+      </a>
+      <a href="#content" class="px-gutter-md py-gutter-sm rounded text-nav-ink hover:bg-accent-strong/50">
+        <span data-design-text-token="body-md" class="font-body text-body-md">Content</span>
+      </a>
+      <a href="#community" class="px-gutter-md py-gutter-sm rounded text-nav-ink hover:bg-accent-strong/50">
+        <span data-design-text-token="body-md" class="font-body text-body-md">Community</span>
+      </a>
+      <a href="#administration" class="px-gutter-md py-gutter-sm rounded text-nav-ink hover:bg-accent-strong/50">
+        <span data-design-text-token="body-md" class="font-body text-body-md">Administration</span>
+      </a>
+      <a href="#notifications" class="px-gutter-md py-gutter-sm rounded text-nav-ink hover:bg-accent-strong/50">
+        <span data-design-text-token="body-md" class="font-body text-body-md">Notifications</span>
+      </a>
+      <a href="#sign-out" class="px-gutter-md py-gutter-sm rounded text-accent-soft hover:bg-accent-strong/50">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Sign out</span>
+      </a>
+    </nav>
+
+    <!-- Main Mobile Content -->
+    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+      <!-- Page Header -->
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-ink">Dashboard</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Friday, Dec 18 · Editorial overview</p>
+        </div>
+        <a href="#new-post" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-[40px] rounded bg-accent text-on-accent hover:bg-accent-strong transition-colors duration-state-change ease-state-change">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14"></path>
+            <path d="M5 12h14"></path>
+          </svg>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">New</span>
+        </a>
+      </div>
+
+      <!-- 2x2 KPI Grid -->
+      <section aria-label="Key metrics" class="grid grid-cols-2 gap-gutter-sm items-stretch">
+        <!-- Pending review -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface border border-line rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-ink-muted">Pending review</span>
+            <span class="w-7 h-7 rounded bg-accent-soft text-accent flex items-center justify-center shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"></path>
+              </svg>
+            </span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink tabular-nums">18</span>
+            <span data-design-text-token="label-sm" class="inline-flex self-start px-gutter-sm py-0.5 rounded-full bg-success-soft text-success font-label text-label-sm tabular-nums">+4 today</span>
+          </div>
+        </article>
+
+        <!-- Published this week -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface border border-line rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-ink-muted">Published</span>
+            <span class="w-7 h-7 rounded bg-accent-soft text-accent flex items-center justify-center shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M3.6 9h16.8"></path>
+                <path d="M3.6 15h16.8"></path>
+              </svg>
+            </span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink tabular-nums">42</span>
+            <span data-design-text-token="label-sm" class="inline-flex self-start px-gutter-sm py-0.5 rounded-full bg-success-soft text-success font-label text-label-sm tabular-nums">+12% wk</span>
+          </div>
+        </article>
+
+        <!-- Flagged comments -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface border border-line rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-ink-muted">Flagged</span>
+            <span class="w-7 h-7 rounded bg-warn-soft text-warn flex items-center justify-center shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+                <line x1="4" y1="22" x2="4" y2="15"></line>
+              </svg>
+            </span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink tabular-nums">7</span>
+            <span data-design-text-token="label-sm" class="inline-flex self-start px-gutter-sm py-0.5 rounded-full bg-warn-soft text-warn font-label text-label-sm tabular-nums">+2 review</span>
+          </div>
+        </article>
+
+        <!-- New readers -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface border border-line rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-ink-muted">New readers</span>
+            <span class="w-7 h-7 rounded bg-info-soft text-info flex items-center justify-center shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+              </svg>
+            </span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink tabular-nums">1,284</span>
+            <span data-design-text-token="label-sm" class="inline-flex self-start px-gutter-sm py-0.5 rounded-full bg-info-soft text-info font-label text-label-sm tabular-nums">+18% mo</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Pending Review Queue -->
+      <section class="bg-surface border border-line rounded-md p-gutter-md flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between pb-gutter-sm border-b border-line">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ink">Pending review</h2>
+          <a href="#queue" class="font-label text-label-sm text-accent">
+            <span data-design-text-token="label-sm">View all (18)</span>
+          </a>
+        </header>
+
+        <div class="divide-y divide-line">
+          <div class="py-gutter-sm flex flex-col gap-gutter-xs">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Designing Calm Interfaces for Long-Form Reading</span>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Clara Vance · 2h ago</span>
+              <button type="button" class="px-gutter-sm py-1 rounded border border-line text-ink hover:bg-accent-soft cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Review</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-gutter-sm flex flex-col gap-gutter-xs">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Why Independent Newsletters Are Returning to RSS</span>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Marcus Thorne · 5h ago</span>
+              <button type="button" class="px-gutter-sm py-1 rounded border border-line text-ink hover:bg-accent-soft cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Review</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Weekly Publishing Cadence -->
+      <section class="bg-surface border border-line rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <header class="flex items-center justify-between">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ink">Weekly publishing</h2>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-accent tabular-nums">42 total</span>
+        </header>
+        <svg viewBox="0 0 280 96" class="w-full h-24" role="img" aria-label="Weekly published posts bar chart">
+          <line x1="8" y1="74" x2="272" y2="74" stroke="#cfe0d6" stroke-width="1"></line>
+          <rect x="16" y="38" width="22" height="36" rx="4" fill="#d9f3e4"></rect>
+          <text x="27" y="90" text-anchor="middle" fill="#4a675b" font-size="11" font-family="Instrument Sans, sans-serif">Mon</text>
+          <rect x="54" y="26" width="22" height="48" rx="4" fill="#d9f3e4"></rect>
+          <text x="65" y="90" text-anchor="middle" fill="#4a675b" font-size="11" font-family="Instrument Sans, sans-serif">Tue</text>
+          <rect x="92" y="32" width="22" height="42" rx="4" fill="#d9f3e4"></rect>
+          <text x="103" y="90" text-anchor="middle" fill="#4a675b" font-size="11" font-family="Instrument Sans, sans-serif">Wed</text>
+          <rect x="130" y="12" width="22" height="62" rx="4" fill="#1b7a4a"></rect>
+          <text x="141" y="90" text-anchor="middle" fill="#10261d" font-size="11" font-weight="600" font-family="Instrument Sans, sans-serif">Thu</text>
+          <rect x="168" y="18" width="22" height="56" rx="4" fill="#1b7a4a"></rect>
+          <text x="179" y="90" text-anchor="middle" fill="#10261d" font-size="11" font-weight="600" font-family="Instrument Sans, sans-serif">Fri</text>
+          <rect x="206" y="46" width="22" height="28" rx="4" fill="#d9f3e4"></rect>
+          <text x="217" y="90" text-anchor="middle" fill="#4a675b" font-size="11" font-family="Instrument Sans, sans-serif">Sat</text>
+          <rect x="244" y="52" width="22" height="22" rx="4" fill="#d9f3e4"></rect>
+          <text x="255" y="90" text-anchor="middle" fill="#4a675b" font-size="11" font-family="Instrument Sans, sans-serif">Sun</text>
+        </svg>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('mobile-menu-toggle');
+      var drawer = document.getElementById('mobile-nav-drawer');
+      if (toggle && drawer) {
+        toggle.addEventListener('click', function () {
+          var isHidden = drawer.classList.contains('hidden');
+          drawer.classList.toggle('hidden', !isHidden);
+          toggle.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

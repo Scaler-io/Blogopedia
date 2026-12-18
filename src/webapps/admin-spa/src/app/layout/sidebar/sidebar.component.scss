@@ -1,0 +1,220 @@
+@use "variables" as *;
+
+$sidenav-width: 16rem;
+$sidenav-rail-width: 4.5rem;
+$mobile-header-height: 3.5rem;
+
+:host {
+  display: block;
+  flex: none;
+}
+
+.sidenav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: $sidenav-width;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bp-color-nav);
+  color: var(--bp-color-nav-ink);
+  transition: width 0.2s ease;
+}
+
+.sidenav--collapsed {
+  width: $sidenav-rail-width;
+}
+
+.sidenav__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 4rem;
+  padding: 0 var(--bp-space-4);
+  border-bottom: 1px solid var(--bp-color-accent-strong);
+}
+
+.sidenav__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bp-space-3);
+  color: inherit;
+  font-size: var(--bp-font-lg);
+  font-weight: $bp-weight-semibold;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sidenav__brand-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--bp-radius-sm);
+  background: var(--bp-color-accent-soft);
+  color: var(--bp-color-nav);
+
+  mat-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+.sidenav__account {
+  display: flex;
+  align-items: center;
+  gap: var(--bp-space-3);
+  margin: var(--bp-space-4) var(--bp-space-3);
+  padding: var(--bp-space-3);
+  border: 1px solid var(--bp-color-accent-strong);
+  border-radius: var(--bp-radius-sm);
+  background: color-mix(in srgb, var(--bp-color-accent-strong) 40%, transparent);
+}
+
+.sidenav__avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--bp-radius-pill);
+  background: var(--bp-color-accent);
+  font-size: var(--bp-font-sm);
+  font-weight: $bp-weight-semibold;
+}
+
+.sidenav__account-text {
+  display: grid;
+  gap: var(--bp-space-1);
+  min-width: 0;
+}
+
+.sidenav__name {
+  overflow: hidden;
+  font-weight: $bp-weight-semibold;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidenav__roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bp-space-1);
+}
+
+.sidenav__role {
+  padding: 0.125rem var(--bp-space-2);
+  border-radius: var(--bp-radius-sm);
+  background: var(--bp-color-accent-soft);
+  color: var(--bp-color-ink);
+  font-size: var(--bp-font-xs);
+  font-weight: $bp-weight-semibold;
+}
+
+.sidenav__nav {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--bp-space-1);
+  padding: 0 var(--bp-space-3) var(--bp-space-3);
+  overflow-y: auto;
+}
+
+.sidenav__footer {
+  flex: none;
+  padding: var(--bp-space-3);
+  border-top: 1px solid var(--bp-color-accent-strong);
+}
+
+.sidenav__signout {
+  display: flex;
+  align-items: center;
+  gap: var(--bp-space-3);
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 var(--bp-space-3);
+  border: 0;
+  border-radius: var(--bp-radius-sm);
+  background: transparent;
+  color: var(--bp-color-accent-soft);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+
+  mat-icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+.sidenav__signout:hover,
+.sidenav__signout:focus-visible {
+  background: color-mix(in srgb, var(--bp-color-accent-strong) 50%, transparent);
+  color: var(--bp-color-nav-ink);
+  outline: none;
+}
+
+.sidenav--collapsed {
+  .sidenav__brand-name,
+  .sidenav__account-text,
+  .sidenav__signout-label {
+    display: none;
+  }
+
+  .sidenav__account {
+    justify-content: center;
+    padding: var(--bp-space-2) 0;
+  }
+}
+
+.backdrop {
+  display: none;
+}
+
+// Phones: the menu drops down under the green top bar instead of a side rail.
+@media (max-width: #{$bp-breakpoint-md - 1px}) {
+  .sidenav {
+    position: fixed;
+    inset: $mobile-header-height 0 auto;
+    display: none;
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - #{$mobile-header-height});
+    border-top: 1px solid var(--bp-color-accent-strong);
+    overflow-y: auto;
+  }
+
+  .sidenav--mobile-open {
+    display: flex;
+  }
+
+  .sidenav__header {
+    display: none;
+  }
+
+  .sidenav__account {
+    margin: var(--bp-space-3) var(--bp-space-5) var(--bp-space-2);
+  }
+
+  .sidenav__nav {
+    padding: 0 var(--bp-space-5) var(--bp-space-3);
+  }
+
+  .sidenav__footer {
+    padding: var(--bp-space-3) var(--bp-space-5);
+  }
+
+  .backdrop--show {
+    position: fixed;
+    inset: $mobile-header-height 0 0;
+    z-index: 10;
+    display: block;
+    background: color-mix(in srgb, var(--bp-color-ink) 45%, transparent);
+  }
+}

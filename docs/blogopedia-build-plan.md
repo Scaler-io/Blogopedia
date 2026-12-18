@@ -9,6 +9,27 @@ The present solution already splits **Identity Server** (`src/backend/identity-s
 This document is the architecture and contract source. Slice status, completed work, next todos, and deferred items live in the delivery trackers below. Update the matching tracker when a slice changes.
 
 - Identity Server: [`identity-server-implementation-plan.md`](identity-server-implementation-plan.md) — admin tenant, auth UX, email delivery, Admin Account Center, user tenant, account write APIs, Gateway and SPA OIDC
+- Admin SPA (`src/webapps/admin-spa`): dashboard shell, tracked below
+
+### Admin SPA
+
+Dashboard shell with dummy data. No backend or Gateway calls yet.
+
+Completed:
+
+- [x] OIDC login and logout through Identity Server (`blogopedia-admin-spa`, authorization code with PKCE, refresh tokens). Unauthenticated visits redirect to `/admin/account/login`; the SPA has no login form.
+- [x] Account center link to Identity Server `/admin/account/manage`, opened from the topbar account menu
+- [x] Dashboard shell in `src/app/layout` (sidebar, topbar) on the shared green design-system tokens
+- [x] Shell and dashboard restyled to the Stitch "Dashboard — Desktop/Mobile" screens (`screens/dashboard-*`): profile card sidebar, hairline KPI cards, pending review list, weekly publishing chart, moderation queue, `bp:*` stroke icons, phone drop-down drawer. Reference: `.cursor/skills/blogopedia-design-system/admin-dashboard.md`
+- [x] NgRx root state (`auth`, `sidenav`, `mobileView`) and the `dashboard` feature state, with the dashboard fed by a mock service behind `DASHBOARD_SERVICE_TOKEN`
+- [x] Permission-gated menu and placeholder routes for the planned screens: review queue, posts, categories and tags, comment moderation, users, staff directory, settings, audit log, notifications
+- [x] Unit tests for the claim mapper, permission filtering, and sidebar; `ng build` passes
+
+Deferred:
+
+- Gateway-backed data replacing the mock dashboard service
+- The real screens behind each placeholder route
+- Checking the role-based menu against live tokens for each admin role (login with 2FA was not exercised in this slice)
 
 ## Product boundaries
 

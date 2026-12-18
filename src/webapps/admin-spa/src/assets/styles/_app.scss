@@ -1,3 +1,22 @@
+// Admin SPA layout. Colors and type come from the design system.
+// Spacing follows the Stitch dashboard screens (screens/dashboard-desktop|mobile).
 :root {
   --bp-page-pad: var(--bp-space-5);
+  --bp-page-gap: var(--bp-space-5);
+}
+
+@media (min-width: $bp-breakpoint-md) {
+  :root {
+    --bp-page-pad: var(--bp-space-6);
+    --bp-page-gap: var(--bp-space-6);
+  }
+}
+
+// Root of every routed screen: page header, then sections, stacked with one gap.
+.admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bp-page-gap);
+  max-width: $bp-content-width;
+  margin: 0 auto;
 }

@@ -1,6 +1,6 @@
 ---
 name: blogopedia-design-system
-description: Applies the shared Blogopedia green theme and minimal CSS framework across Admin SPA, User SPA, and Identity Server pages. Use when creating or changing UI, layout, CSS, SCSS, Angular Material styling, assets, visual components, or Identity Server login, register, forgot-password, and reset-password screens.
+description: Applies the shared Blogopedia green theme and minimal CSS framework across Admin SPA, User SPA, and Identity Server pages. Use when creating or changing UI, layout, CSS, SCSS, Angular Material styling, assets, visual components, the Admin SPA shell and dashboard, or Identity Server login, register, forgot-password, and reset-password screens.
 ---
 
 # Blogopedia design system
@@ -14,8 +14,9 @@ description: Applies the shared Blogopedia green theme and minimal CSS framework
 - Identity Server entry: `wwwroot/css/blogopedia.css` plus `wwwroot/css/site.css`
 - Images: `src/assets/images`
 - Auth portal screens: `screens/` HTML from Stitch project `10102410297112134564`. Details: [auth-portal.md](auth-portal.md)
+- Admin dashboard and shell screens: `screens/dashboard-desktop` and `screens/dashboard-mobile` from the same project. Details: [admin-dashboard.md](admin-dashboard.md)
 
-Read those files before adding UI styles. For login, register, forgot password, or reset password, read the matching desktop and mobile Stitch screens first.
+Read those files before adding UI styles. For login, register, forgot password, or reset password, read the matching desktop and mobile Stitch screens first. For the Admin SPA shell, dashboard, or a new admin screen, read [admin-dashboard.md](admin-dashboard.md) and both dashboard screens first.
 
 ## How to style a screen
 
@@ -50,6 +51,15 @@ Read those files before adding UI styles. For login, register, forgot password, 
 - Success and informational messages may still use `bp-alert`. Field mistakes stay under the input.
 - Use inline SVG marks with a 1.5px stroke. Keep sentence-case headings and plain action labels.
 
+## Admin dashboard rules
+
+- Admin screens sit inside the shared shell: `nav` sidebar (rail on desktop, drop-down drawer on phones) and the top bar. Do not build a second shell per feature.
+- Every routed admin screen starts with `<div class="admin-page">` and `<admin-page-header>`. Put page buttons in `[page-actions]`.
+- Dashboard cards and panels are hairline: `surface`, `line` border, `--bp-radius-md`, no shadow. Reuse `admin-metric-card`, `admin-section-panel`, `admin-bar-chart`, and `admin-empty-state` before writing a new card.
+- Status color comes from tone tokens (`accent`, `warn`, `info` and their `-soft` pair), never from a local palette.
+- Admin icons are `bp:*` stroke SVGs from `core/icons/admin-icons.ts`. Register new icons there.
+- Material buttons get 8px corners and the accent fill from the Admin `_theme.scss` overrides. Do not reshape buttons in component CSS.
+
 ## Done when
 
 - [ ] No new one-off color or spacing system
@@ -57,3 +67,4 @@ Read those files before adding UI styles. For login, register, forgot password, 
 - [ ] Identity Server still loads the shared host stylesheet
 - [ ] Material overrides stay in SPA `_theme.scss` and `design-system/styles/_material.scss`
 - [ ] Auth or form screens match the corresponding Stitch desktop and mobile references
+- [ ] Admin shell and dashboard screens match `screens/dashboard-desktop` and `screens/dashboard-mobile` at 1280px and 390px

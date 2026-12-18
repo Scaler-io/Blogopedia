@@ -1,0 +1,78 @@
+<div class="admin-page">
+  <admin-page-header [heading]="page.title ?? ''" [description]="page.description" [icon]="page.icon">
+    <a page-actions mat-flat-button routerLink="/posts">
+      <mat-icon svgIcon="bp:plus" aria-hidden="true" />
+      <span class="dashboard__action-long">New post</span>
+      <span class="dashboard__action-short">New</span>
+    </a>
+  </admin-page-header>
+
+  @if (error(); as message) {
+    <div class="bp-alert bp-alert-danger" role="alert">{{ message }}</div>
+  }
+
+  <admin-loader [enabled]="isLoading() && !summary()" />
+
+  @if (summary(); as data) {
+    <section class="dashboard__metrics" aria-label="Key metrics">
+      @for (metric of data.metrics; track metric.id) {
+        <admin-metric-card
+          [label]="metric.label"
+          [value]="metric.value"
+          [icon]="metric.icon"
+          [delta]="metric.delta"
+          [tone]="metric.tone"
+          [hint]="metric.hint"
+        />
+      }
+    </section>
+
+    <div class="dashboard__grid">
+      <admin-section-panel
+        heading="Pending editorial review"
+        description="{{ data.reviewQueue.length }} of {{ data.reviewQueueTotal }} submissions awaiting sign-off"
+      >
+        <a panel-actions class="bp-button-link dashboard__link" routerLink="/review-queue">View all</a>
+
+        <ul class="review-list">
+          @for (post of data.reviewQueue; track post.id) {
+            <li class="review-list__item">
+              <div class="review-list__main">
+                <span class="review-list__title">{{ post.title }}</span>
+                <span class="review-list__meta">
+                  <span>{{ post.author }}</span>
+                  <span class="bp-badge">{{ post.category }}</span>
+                  <span>{{ post.submittedAt }}</span>
+                </span>
+              </div>
+              <a mat-stroked-button routerLink="/review-queue">Review</a>
+            </li>
+          }
+        </ul>
+      </admin-section-panel>
+
+      <div class="dashboard__side">
+        <admin-section-panel heading="Weekly publishing">
+          <span panel-actions class="dashboard__total">{{ weeklyTotal() }} total</span>
+          <admin-bar-chart [bars]="data.weeklyPublishing" ariaLabel="Posts published per day this week" />
+        </admin-section-panel>
+
+        <admin-section-panel heading="Moderation queue">
+          <span panel-actions class="bp-badge bp-badge--warn">{{ data.moderationQueueTotal }} flagged</span>
+
+          <ul class="flag-list">
+            @for (comment of data.moderationQueue; track comment.id) {
+              <li class="flag-list__item">
+                <div class="flag-list__head">
+                  <span class="flag-list__handle">{{ comment.handle }}</span>
+                  <span class="flag-list__reason">{{ comment.reason }}</span>
+                </div>
+                <p class="flag-list__excerpt">{{ comment.excerpt }}</p>
+              </li>
+            }
+          </ul>
+        </admin-section-panel>
+      </div>
+    </div>
+  }
+</div>
