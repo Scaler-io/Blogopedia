@@ -29,11 +29,28 @@ public static class AdminPermissionCatalog
         (Blogopedia.Contracts.Constants.Permissions.Admin.AuditRead, "audit", "Query audit records"),
         (Blogopedia.Contracts.Constants.Permissions.Admin.ProfileReadOwn, "profile", "Read staff profile"),
         (Blogopedia.Contracts.Constants.Permissions.Admin.ProfileUpdateOwn, "profile", "Update staff profile"),
-        (Blogopedia.Contracts.Constants.Permissions.Admin.NotificationReadOwn, "notifications", "Staff inbox")
+        (Blogopedia.Contracts.Constants.Permissions.Admin.NotificationReadOwn, "notifications", "Staff inbox"),
+        (Blogopedia.Contracts.Constants.Permissions.Admin.IdentityConfigRead, "identity", "Read Identity Server clients, API resources, API scopes, and identity resources"),
+        (Blogopedia.Contracts.Constants.Permissions.Admin.IdentityResourceManage, "identity", "Create, update, and delete API scopes, API resources, and identity resources"),
+        (Blogopedia.Contracts.Constants.Permissions.Admin.IdentityClientManage, "identity", "Create, update, and delete clients, grants, scopes, and redirect URIs"),
+        (Blogopedia.Contracts.Constants.Permissions.Admin.IdentitySecretManage, "identity", "Generate and revoke client secrets")
     ];
 
+    public static readonly IReadOnlyList<string> IdentityConsolePermissions =
+    [
+        Blogopedia.Contracts.Constants.Permissions.Admin.IdentityConfigRead,
+        Blogopedia.Contracts.Constants.Permissions.Admin.IdentityResourceManage,
+        Blogopedia.Contracts.Constants.Permissions.Admin.IdentityClientManage,
+        Blogopedia.Contracts.Constants.Permissions.Admin.IdentitySecretManage
+    ];
+
+    public static readonly IReadOnlyList<string> AdminPermissions =
+        All.Select(permission => permission.Name)
+            .Where(name => !IdentityConsolePermissions.Contains(name))
+            .ToArray();
+
     public static readonly IReadOnlyList<string> ContentManagerPermissions =
-        All.Where(permission => permission.Name is not (
+        AdminPermissions.Where(name => name is not (
             Blogopedia.Contracts.Constants.Permissions.Admin.StaffList or
             Blogopedia.Contracts.Constants.Permissions.Admin.StaffManage or
             Blogopedia.Contracts.Constants.Permissions.Admin.AccountAssignRoles or
@@ -42,9 +59,13 @@ public static class AdminPermissionCatalog
             Blogopedia.Contracts.Constants.Permissions.Admin.SettingsRead or
             Blogopedia.Contracts.Constants.Permissions.Admin.SettingsUpdate or
             Blogopedia.Contracts.Constants.Permissions.Admin.AuditRead))
-            .Select(permission => permission.Name)
             .ToArray();
 
-    public static readonly IReadOnlyList<string> AdminPermissions =
-        All.Select(permission => permission.Name).ToArray();
+    public static readonly IReadOnlyList<string> IdentityAdminPermissions =
+    [
+        .. IdentityConsolePermissions,
+        Blogopedia.Contracts.Constants.Permissions.Admin.ProfileReadOwn,
+        Blogopedia.Contracts.Constants.Permissions.Admin.ProfileUpdateOwn,
+        Blogopedia.Contracts.Constants.Permissions.Admin.NotificationReadOwn
+    ];
 }

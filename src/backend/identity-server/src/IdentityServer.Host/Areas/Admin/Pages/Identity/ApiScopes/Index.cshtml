@@ -1,0 +1,97 @@
+@page "/admin/identity/api-scopes"
+@model IdentityServer.Host.Areas.Admin.Pages.Identity.ApiScopes.IndexModel
+@{
+    ViewData["Title"] = "API scopes";
+    ViewData["ConsoleTab"] = "api-scopes";
+    ViewData["ConsoleHeading"] = "API scopes";
+    ViewData["ConsoleSummary"] = "A scope is a permission a client requests for an API, for example content.internal for service-to-service calls or blogopedia.api for user calls through Gateway.";
+}
+
+<section class="bp-console">
+    <partial name="/Areas/Admin/Pages/Identity/_ConsoleHeader.cshtml" model="Model" />
+
+    <div class="bp-console-grid">
+        <article class="bp-card bp-console-card">
+            <div class="bp-console-card-head">
+                <h2>Registered scopes</h2>
+                <p class="bp-muted">@Model.Scopes.Count scope(s). Seeded scopes can be edited but not deleted.</p>
+            </div>
+            <div class="bp-table-wrap">
+                <table class="bp-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Scope</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Claims</th>
+                            <th scope="col">Clients</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var scope in Model.Scopes)
+                        {
+                            <tr>
+                                <td>
+                                    <a class="bp-console-link" href="~/admin/identity/api-scopes/@scope.Id"><code>@scope.Name</code></a>
+                                    @if (!string.IsNullOrWhiteSpace(scope.DisplayName))
+                                    {
+                                        <span class="bp-hint">@scope.DisplayName</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="bp-badge @(scope.Enabled ? "bp-badge--success" : "bp-badge--warn")">@(scope.Enabled ? "Enabled" : "Disabled")</span>
+                                    @if (scope.IsSystem)
+                                    {
+                                        <span class="bp-badge">Seeded</span>
+                                    }
+                                </td>
+                                <td>@scope.UserClaimCount</td>
+                                <td>@scope.ClientCount</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        @if (Model.CanManageResources)
+        {
+            <article class="bp-card bp-console-card" data-form-card>
+                <div class="bp-console-card-head">
+                    <h2>New API scope</h2>
+                    <p class="bp-muted">Use <code>service.internal</code> for machine-only scopes. Public clients can never request <code>*.internal</code> scopes.</p>
+                </div>
+                <form method="post" asp-page-handler="Create">
+                    <p class="bp-field-error" data-form-error role="alert" hidden="@(Model.FormError is null)">@Model.FormError</p>
+                    <div class="bp-field">
+                        <label asp-for="Input.Name">Scope name</label>
+                        <input class="bp-input" asp-for="Input.Name" placeholder="reports.internal" autocomplete="off" data-required-message="Enter a scope name." />
+                        <span class="bp-field-error" asp-validation-for="Input.Name" data-field-error="Input.Name"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Input.DisplayName">Display name</label>
+                        <input class="bp-input" asp-for="Input.DisplayName" placeholder="Reports internal" />
+                        <span class="bp-field-error" asp-validation-for="Input.DisplayName" data-field-error="Input.DisplayName"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Input.Description">Description</label>
+                        <input class="bp-input" asp-for="Input.Description" />
+                        <span class="bp-field-error" asp-validation-for="Input.Description" data-field-error="Input.Description"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Input.UserClaims">User claims</label>
+                        <textarea class="bp-input bp-textarea" asp-for="Input.UserClaims" placeholder="One claim type per line, for example role"></textarea>
+                        <span class="bp-hint">Claims added to access tokens that carry this scope. Leave empty for machine scopes.</span>
+                        <span class="bp-field-error" asp-validation-for="Input.UserClaims" data-field-error="Input.UserClaims"></span>
+                    </div>
+                    <div class="bp-toggle-row">
+                        <label class="bp-check"><input asp-for="Input.Enabled" /> Enabled</label>
+                        <label class="bp-check"><input asp-for="Input.ShowInDiscoveryDocument" /> Show in discovery</label>
+                        <label class="bp-check"><input asp-for="Input.Required" /> Required</label>
+                        <label class="bp-check"><input asp-for="Input.Emphasize" /> Emphasize</label>
+                    </div>
+                    <button class="bp-button bp-button-block" type="submit">Create API scope</button>
+                </form>
+            </article>
+        }
+    </div>
+</section>

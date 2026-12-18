@@ -48,5 +48,9 @@ public static class Permissions
         public const string ProfileReadOwn = "profile:read-own";
         public const string ProfileUpdateOwn = "profile:update-own";
         public const string NotificationReadOwn = "notification:read-own";
+        public const string IdentityConfigRead = "identity-config:read";
+        public const string IdentityResourceManage = "identity-resource:manage";
+        public const string IdentityClientManage = "identity-client:manage";
+        public const string IdentitySecretManage = "identity-secret:manage";
     }
 }

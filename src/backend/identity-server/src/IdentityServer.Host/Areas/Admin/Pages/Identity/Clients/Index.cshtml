@@ -1,0 +1,72 @@
+@page "/admin/identity/clients"
+@model IdentityServer.Host.Areas.Admin.Pages.Identity.Clients.IndexModel
+@{
+    ViewData["Title"] = "Clients";
+    ViewData["ConsoleTab"] = "clients";
+    ViewData["ConsoleHeading"] = "Clients";
+    ViewData["ConsoleSummary"] = "Every application that asks Identity Server for tokens is a client: the SPAs, mobile apps, server-rendered web apps, and the services and workers that call each other.";
+}
+
+<section class="bp-console">
+    <partial name="/Areas/Admin/Pages/Identity/_ConsoleHeader.cshtml" model="Model" />
+
+    <article class="bp-card bp-console-card">
+        <div class="bp-console-card-head bp-console-card-head--row">
+            <div>
+                <h2>Registered clients</h2>
+                <p class="bp-muted">@Model.Clients.Count client(s). Seeded clients can be edited but not deleted or disabled.</p>
+            </div>
+            @if (Model.CanManageClients)
+            {
+                <a class="bp-button" href="~/admin/identity/clients/new">New client</a>
+            }
+        </div>
+        <div class="bp-table-wrap">
+            <table class="bp-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Client</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Grant types</th>
+                        <th scope="col">Tenant</th>
+                        <th scope="col">Scopes</th>
+                        <th scope="col">Secrets</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var client in Model.Clients)
+                    {
+                        <tr>
+                            <td>
+                                <a class="bp-console-link" href="~/admin/identity/clients/@client.Id"><code>@client.ClientId</code></a>
+                                <span class="bp-hint">@client.ClientName</span>
+                            </td>
+                            <td>
+                                <span class="bp-badge">@(client.IsConfidential ? "Confidential" : "Public")</span>
+                                @if (!client.Enabled)
+                                {
+                                    <span class="bp-badge bp-badge--warn">Disabled</span>
+                                }
+                                @if (client.IsSystem)
+                                {
+                                    <span class="bp-badge">Seeded</span>
+                                }
+                            </td>
+                            <td>
+                                <ul class="bp-scope-list">
+                                    @foreach (var grant in client.GrantTypes)
+                                    {
+                                        <li>@IdentityGrantTypes.Label(grant)</li>
+                                    }
+                                </ul>
+                            </td>
+                            <td>@(client.Tenant ?? "None")</td>
+                            <td>@client.ScopeCount</td>
+                            <td>@client.SecretCount</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>

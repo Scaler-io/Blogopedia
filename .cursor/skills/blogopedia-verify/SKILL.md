@@ -13,6 +13,7 @@ description: Verifies Blogopedia backend and frontend changes before finishing. 
 4. After host or shared-library work, confirm `Program.cs` calls shared Hosting helpers and does not copy Serilog, Swagger, or middleware
 5. After HTTP host work, confirm `/health` responds. For Gateway and domain APIs, confirm Development Swagger at `/swagger`
 6. After Identity Server form work, confirm field errors render under the inputs, AJAX validation does not require a full refresh, antiforgery is still posted, and 2FA resend stays blocked for 60 seconds
+7. When the work needed a client, scope, audience, or secret, confirm it was created in the Identity console with `blogopedia-identity-config`, verify the client (client-credentials token or saved client page), and confirm the diff has no `IdentityCatalog`, seeder, `ids_config_db` migration, or secret value
 
 ## Frontend
 
@@ -33,3 +34,4 @@ description: Verifies Blogopedia backend and frontend changes before finishing. 
 - A host copies a shared logger, Swagger, or middleware helper
 - A screen introduces a local color or spacing system
 - Compose, Dockerfiles, or workflows were changed and the matching skill checks were skipped
+- Identity Server clients, scopes, resources, or secrets were added through code, seed data, migrations, or SQL instead of the Identity console, or a client secret appears in the diff

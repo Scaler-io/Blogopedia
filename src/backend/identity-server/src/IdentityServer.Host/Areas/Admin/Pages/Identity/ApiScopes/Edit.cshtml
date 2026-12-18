@@ -1,0 +1,86 @@
+@page "/admin/identity/api-scopes/{id:int}"
+@model IdentityServer.Host.Areas.Admin.Pages.Identity.ApiScopes.EditModel
+@{
+    ViewData["Title"] = $"API scope {Model.ScopeName}";
+    ViewData["ConsoleTab"] = "api-scopes";
+    ViewData["ConsoleHeading"] = Model.ScopeName;
+    ViewData["ConsoleSummary"] = "Edit how this API scope is shown and which user claims its access tokens carry. The scope name cannot change after it is created.";
+}
+
+<section class="bp-console">
+    <partial name="/Areas/Admin/Pages/Identity/_ConsoleHeader.cshtml" model="Model" />
+
+    <div class="bp-console-grid">
+        <article class="bp-card bp-console-card" data-form-card>
+            <div class="bp-console-card-head">
+                <div class="bp-manage-title">
+                    <h2>Scope settings</h2>
+                    @if (Model.IsSystem)
+                    {
+                        <span class="bp-badge">Seeded</span>
+                    }
+                </div>
+            </div>
+            <form method="post" asp-page-handler="Save" asp-route-id="@Model.Id">
+                <p class="bp-field-error" data-form-error role="alert" hidden="@(Model.FormError is null)">@Model.FormError</p>
+                <div class="bp-field">
+                    <label for="ScopeName">Scope name</label>
+                    <input class="bp-input" id="ScopeName" value="@Model.ScopeName" readonly />
+                </div>
+                <div class="bp-field">
+                    <label asp-for="Input.DisplayName">Display name</label>
+                    <input class="bp-input" asp-for="Input.DisplayName" disabled="@(!Model.CanManageResources)" />
+                    <span class="bp-field-error" asp-validation-for="Input.DisplayName" data-field-error="Input.DisplayName"></span>
+                </div>
+                <div class="bp-field">
+                    <label asp-for="Input.Description">Description</label>
+                    <input class="bp-input" asp-for="Input.Description" disabled="@(!Model.CanManageResources)" />
+                    <span class="bp-field-error" asp-validation-for="Input.Description" data-field-error="Input.Description"></span>
+                </div>
+                <div class="bp-field">
+                    <label asp-for="Input.UserClaims">User claims</label>
+                    <textarea class="bp-input bp-textarea" asp-for="Input.UserClaims" disabled="@(!Model.CanManageResources)"></textarea>
+                    <span class="bp-hint">One claim type per line.</span>
+                    <span class="bp-field-error" asp-validation-for="Input.UserClaims" data-field-error="Input.UserClaims"></span>
+                </div>
+                <div class="bp-toggle-row">
+                    <label class="bp-check"><input asp-for="Input.Enabled" disabled="@(!Model.CanManageResources)" /> Enabled</label>
+                    <label class="bp-check"><input asp-for="Input.ShowInDiscoveryDocument" disabled="@(!Model.CanManageResources)" /> Show in discovery</label>
+                    <label class="bp-check"><input asp-for="Input.Required" disabled="@(!Model.CanManageResources)" /> Required</label>
+                    <label class="bp-check"><input asp-for="Input.Emphasize" disabled="@(!Model.CanManageResources)" /> Emphasize</label>
+                </div>
+                <span class="bp-field-error" data-field-error="Input.Enabled"></span>
+                @if (Model.CanManageResources)
+                {
+                    <button class="bp-button bp-button-block" type="submit">Save scope</button>
+                }
+            </form>
+        </article>
+
+        <div class="bp-stack">
+            <article class="bp-card bp-console-card">
+                <div class="bp-console-card-head">
+                    <h2>Used by</h2>
+                </div>
+                @if (Model.UsedBy.Count == 0)
+                {
+                    <p class="bp-muted">No client or API resource uses this scope yet.</p>
+                }
+                else
+                {
+                    <ul class="bp-console-list">
+                        @foreach (var usage in Model.UsedBy)
+                        {
+                            <li>@usage</li>
+                        }
+                    </ul>
+                }
+            </article>
+
+            @if (Model.CanManageResources && !Model.IsSystem)
+            {
+                <partial name="/Areas/Admin/Pages/Identity/_DeleteCard.cshtml" model="@(new DeleteCardModel(Model.ScopeName, "API scope", Model.Id))" />
+            }
+        </div>
+    </div>
+</section>

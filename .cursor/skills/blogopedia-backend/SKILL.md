@@ -35,6 +35,7 @@ Read [reference.md](reference.md) for host, DI, pipeline, shared placement, and 
 - Add or update tests in the owning `*.Tests` project.
 - Identity Server account forms keep antiforgery tokens, server-side validation, and parameterized Identity or EF calls. Browser AJAX may skip a full page refresh, but it must not replace those server checks.
 - Identity Server 2FA resend stays disabled for 60 seconds after a code is issued. Enforce that cooldown on the server, not only in the page script.
+- When a service, worker, or Gateway needs a `client_id`, scope, audience, or client secret, register it in the Identity console through the Chrome DevTools MCP with `.cursor/skills/blogopedia-identity-config/SKILL.md`. Do not edit `IdentityCatalog`, the seeder, Identity Server appsettings, or `ids_config_db` for it, and never hardcode the secret. The service reads its client id and secret from configuration supplied by gitignored `deploy/.env` or user-secrets.
 
 ## Host workflow
 

@@ -15,6 +15,7 @@ This tracker sits beside [`blogopedia-build-plan.md`](blogopedia-build-plan.md) 
 - Login 2FA, password change, phone verification, and 2FA enable/disable all use the same generated six-digit code pipeline (hashed, stored, published, and delivered by email or SMS). Authenticator apps, TOTP, and ASP.NET Identity token-provider codes are not used.
 - Account Center pages require a signed-in admin-tenant session. Sensitive changes re-verify with the current password or a fresh code.
 - SMS delivery goes through a pluggable `ISmsSender` in Notification Service. Mailtrap is the first provider. Identity Server never calls an SMS or email provider directly.
+- `ids_config_db` is managed by the `Identity-Admin` role through the Identity console (`/admin/identity/**`), never by `ADMIN`. `IdentityCatalog` stays the code baseline; the seeder only adds missing rows, so console edits are not overwritten.
 
 ## Status
 
@@ -24,11 +25,12 @@ This tracker sits beside [`blogopedia-build-plan.md`](blogopedia-build-plan.md) 
 | Admin auth UX: shared design system, field errors, AJAX forms, 60-second resend cooldown | Done |
 | Admin email delivery through Notification Service (Mailtrap SMTP) | Done |
 | Admin Account Center: change password, phone verification, 2FA settings, SMS delivery | Done |
+| Identity console: `Identity-Admin` role, clients, grant types, scopes, API and identity resources, secrets | Done |
 | User tenant login, register, and user 2FA | Pending (next) |
 | Account-management write APIs | Pending |
 | Gateway JWT validation and SPA OIDC | Pending |
 
-Progress: 4 of 7 slices done.
+Progress: 5 of 8 slices done.
 
 ## Done
 
@@ -49,6 +51,8 @@ Progress: 4 of 7 slices done.
 - ~~Admin Account Center pages: `/admin/account/manage`, `/admin/account/manage/change-password`, `/admin/account/manage/phone`, `/admin/account/manage/two-factor`~~
 - ~~`AdminSecurityCodeService` unified 6-digit SHA-256 code pipeline (`Login`, `PasswordChange`, `PhoneVerify`, `TwoFactorToggle`) over `Email` and `Sms` with 5-minute expiry, 60-second cooldown, and 5-attempt invalidation~~
 - ~~`AdminSecurityCodeIssued` and `AdminAccountSecurityChanged` events; Notification Service `ISmsSender` (`MailtrapSmsSender` + Development fallback), channel history, and templates~~
+- ~~Identity console at `/admin/identity/**` for the `Identity-Admin` role: clients from templates, grant types, scopes, redirect/CORS URIs, token lifetimes, API scopes, API resources, identity resources, and show-once hashed secrets~~
+- ~~DB-backed `identity-*` permission policies, 10-minute session-bound step-up unlock, `IdentityAdmin:Enabled` 404 switch, and `IdentityConfigurationChanged` audit events~~
 
 ## Admin tenant slice
 
@@ -183,11 +187,94 @@ Additive events in `Blogopedia.Contracts/Events`:
 - [x] ~~Tests: each page's validation and AJAX errors, code expiry, cooldown, attempt limit, unauthorized access, login with 2FA disabled, SMS channel~~
 - [x] ~~Rebuild the container and check desktop and mobile layouts in the browser~~
 
+## Identity console slice
+
+Goal: manage the Duende configuration store (`ids_config_db`) from the browser while other services and SPAs are built, instead of editing `IdentityCatalog` for every new client or scope.
+
+### Authorization model
+
+Managing the token authority is platform administration, not blog administration. A compromised content admin must not be able to register a client with a hostile redirect URI or mint `*.internal` machine tokens. This follows the separation used by Entra ID (Application Administrator), Okta (Super Admin vs app admin), Keycloak (realm-management), and Duende AdminUI.
+
+- New admin-tenant role `Identity-Admin`. `ADMIN` does not include it, and it does not include `ADMIN`. One account may hold both.
+- New admin-tenant permissions:
+
+| Permission | Allows |
+|---|---|
+| `identity-config:read` | Open the console and read clients, API resources, API scopes, identity resources |
+| `identity-resource:manage` | Create, update, delete API scopes, API resources, identity resources |
+| `identity-client:manage` | Create, update, delete clients: grant types, scopes, redirect/post-logout/CORS URIs, token lifetimes |
+| `identity-secret:manage` | Generate and revoke client secrets |
+
+- `Identity-Admin` receives the four `identity-*` permissions plus `profile:read-own`, `profile:update-own`, `notification:read-own`.
+- The seeder creates a separate bootstrap account `identity-admin` (`identity-admin@blogopedia.dev`) holding only `Identity-Admin`.
+- Console pages authorize against the current role-permission tables on every request (not the cookie snapshot), so revoking the role takes effect immediately.
+
+### Pages
+
+Razor Pages in `Areas/Admin/Pages/Identity/` on the shared `_Layout` and `bp-*` classes, with field errors under inputs and AJAX posts through `auth-portal.js`.
+
+| Route | Purpose | Write permission |
+|---|---|---|
+| `/admin/identity` | Overview counts, step-up unlock | — |
+| `/admin/identity/api-scopes` and `/{id}` | List, create, edit, delete API scopes and their user claims | `identity-resource:manage` |
+| `/admin/identity/api-resources` and `/{id}` | List, create, edit, delete API resources (audiences), their scopes and user claims | `identity-resource:manage` |
+| `/admin/identity/identity-resources` and `/{id}` | List, create, edit, delete OIDC identity resources | `identity-resource:manage` |
+| `/admin/identity/clients` | List clients with type, tenant, grants, and scope counts | — |
+| `/admin/identity/clients/new` | Register a client from a template: SPA, native/mobile, confidential web app, or machine (client credentials) | `identity-client:manage` (+ `identity-secret:manage` for templates that need a secret) |
+| `/admin/identity/clients/{id}` | Edit settings, grants, scopes, URIs, lifetimes; generate and revoke secrets; delete | `identity-client:manage`, `identity-secret:manage` |
+
+### Guardrails
+
+- Step-up: every write requires a fresh `IdentityConfigChange` code (same six-digit pipeline, 5-minute code, 60-second cooldown, 5 attempts) verified within the last 10 minutes on the current session. Codes go to the account's 2FA channel (SMS when verified, otherwise email).
+- Secrets: generated server-side (256-bit), shown once, stored as SHA-256 (`SharedSecret`), optional expiry. A confidential client keeps at least one secret, so rotation is generate → deploy → revoke.
+- Client rules:
+  - Allowed grant types: `authorization_code`, `client_credentials`, `urn:ietf:params:oauth:grant-type:device_code`. Implicit, hybrid, and Resource Owner Password are never offered.
+  - `authorization_code` always requires PKCE (S256), at least one exact redirect URI, and a `tenant` client property (`admin` or `user`).
+  - Public clients (no secret): no `client_credentials`, no secrets, no `*.internal` scopes, one-time refresh tokens.
+  - `client_credentials`-only clients: no identity scopes, no `blogopedia.api`, no `offline_access`, no redirect URIs.
+  - Redirect URIs: absolute, no wildcards or fragments, `https`, `http` only for loopback hosts, or a reverse-domain private-use scheme for native apps. CORS origins are bare origins.
+- Seeded (`IdentityCatalog`) clients, scopes, API resources, and identity resources can be edited but cannot be deleted or disabled. Names and client ids are immutable after create. Scopes in use by a client or API resource cannot be deleted.
+- Audit: every write logs with `Here()` and publishes `IdentityConfigurationChanged`.
+- Exposure: `IdentityAdmin:Enabled` switch. On in Development; in production keep it on only behind an internal network. When off, every console route returns 404.
+
+### Contracts
+
+Additive:
+
+- `Roles.IdentityAdmin = "Identity-Admin"`
+- `Permissions.Admin.IdentityConfigRead`, `IdentityResourceManage`, `IdentityClientManage`, `IdentitySecretManage`
+- `AdminSecurityPurposes.IdentityConfigChange`
+- `IdentityConfigurationChanged { EventId, OccurredAt, CorrelationId, AccountId, Tenant, EntityType, EntityKey, Action }` with `IdentityConfigEntityTypes` and `IdentityConfigActions`, plus `EventNames.IdentityConfigurationChanged`
+- `IdentityClientProperties.Tenant = "tenant"` client property key
+
+Notification Service describes the `IdentityConfigChange` purpose in code emails and SMS.
+
+### Todos
+
+- [x] ~~Plan and build-plan updates: `Identity-Admin` role, `identity-*` permissions, console routes~~
+- [x] ~~Contracts: role, permissions, step-up purpose, `IdentityConfigurationChanged` event, entity/action constants, tenant client property~~
+- [x] ~~Seeder: `identity-*` permissions, `Identity-Admin` role map, `identity-admin` bootstrap account; `ADMIN` and `Content-Manager` exclude `identity-*`~~
+- [x] ~~Authorization: DB-backed permission requirement, console policies, `IdentityAdmin` options and 404 switch~~
+- [x] ~~`IdentityConfigStepUpService`: issue and verify `IdentityConfigChange` codes, 10-minute session-bound unlock~~
+- [x] ~~`IdentityConfigurationService` and rules: CRUD for API scopes, API resources, identity resources, clients, and secrets with validation, system-entry protection, and audit events~~
+- [x] ~~Console pages: overview and unlock, API scopes, API resources, identity resources, client list, client create templates, client edit with secrets~~
+- [x] ~~Header link for `identity-config:read`, console styles in host CSS, `auth-portal.js` typed-name delete confirmation (the CSP sandbox blocks `confirm()`), `data-form-card` and `data-ajax-form` support~~
+- [x] ~~Notification Service purpose copy for `IdentityConfigChange`~~
+- [x] ~~Tests: authorization (anonymous, Content-Manager, ADMIN, revoked role), feature switch, step-up, validation rules, system protection, secret show-once and hashing, end-to-end client-credentials token from a console-created client~~
+- [x] ~~Build, test, rebuild containers, and check desktop and mobile layouts in the browser~~
+
+Notes:
+
+- Deletes require typing the entry name; the page CSP sandbox has no `allow-modals`, so browser confirm dialogs are not used.
+- `IdentityCatalog` SPA clients now declare one-time (rotating) refresh tokens to match the public-client rule. Databases seeded earlier keep Duende's `ReUse` default until the client is saved once in the console with "One-time use (rotate)".
+
 ## Deferred
 
 - User tenant store, `/user/account/**`, register, and user 2FA
 - Account-event publishing beyond admin security-code, password-reset, and security-change events
-- Full machine-client secret catalog
+- Seeded secrets for every `svc-*` and `worker-*` client (the Identity console can register them during development)
+- Identity console: CIBA, token exchange, DPoP, PAR, client claims, external identity providers, and export of console changes back into `IdentityCatalog`
+- Assigning `Identity-Admin` from the Admin SPA (waits for account-management write APIs)
 - Account-management write APIs, including ADMIN-initiated reset
 - Gateway JWT validation and forwarded identity headers
 - Admin SPA and User SPA OIDC wiring

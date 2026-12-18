@@ -1,0 +1,91 @@
+@model IdentityConsolePageModel
+@{
+    var returnUrl = Context.Request.Path.Value ?? "/admin/identity";
+}
+
+<header class="bp-console-head">
+    <div class="bp-console-intro">
+        <p class="bp-kicker">Identity console</p>
+        <h1>@ViewData["ConsoleHeading"]</h1>
+        <p class="bp-muted">@ViewData["ConsoleSummary"]</p>
+    </div>
+    @if (Model.CanWriteAnything)
+    {
+        <div class="bp-actions">
+            @if (Model.IsUnlocked)
+            {
+                <span class="bp-badge bp-badge--success" data-console-unlocked>Editing unlocked until @Model.UnlockedUntil!.Value.ToString("HH:mm") UTC</span>
+                <form method="post" asp-area="Admin" asp-page="/Identity/Index" asp-page-handler="Lock" asp-route-returnUrl="@returnUrl">
+                    <button class="bp-button-link" type="submit">Lock now</button>
+                </form>
+            }
+            else
+            {
+                <span class="bp-badge bp-badge--warn" data-console-locked>Editing locked</span>
+            }
+        </div>
+    }
+    else
+    {
+        <span class="bp-badge">Read only</span>
+    }
+</header>
+
+<partial name="/Areas/Admin/Pages/Identity/_IdentityNav.cshtml" />
+
+@if (Model.CanWriteAnything && !Model.IsUnlocked)
+{
+    <article class="bp-card bp-console-card bp-console-lock" data-form-card>
+        <div class="bp-console-card-head">
+            <h2>Unlock editing</h2>
+            <p class="bp-muted">Changes to clients, scopes, resources, and secrets need a fresh 6-digit code sent to <strong>@Model.StepUpDestination</strong>. Editing stays unlocked for @Model.StepUpMinutes minutes on this session.</p>
+        </div>
+
+        <div class="bp-alert bp-alert-info" role="status" data-auth-status hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 11v5"></path>
+                <path d="M12 8h.01"></path>
+            </svg>
+            <span data-auth-status-text></span>
+        </div>
+
+        <form method="post" asp-area="Admin" asp-page="/Identity/Index" asp-page-handler="Unlock" asp-route-returnUrl="@returnUrl">
+            <p class="bp-field-error" data-form-error role="alert" hidden></p>
+            <div class="bp-console-unlock">
+                <div class="bp-field">
+                    <label for="UnlockInput_Code">6-digit verification code</label>
+                    <input class="bp-input" id="UnlockInput_Code" name="UnlockInput.Code" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" required data-required-message="Enter the verification code." />
+                    <span class="bp-field-error" data-field-error="UnlockInput.Code"></span>
+                </div>
+                <div class="bp-actions" data-resend-scope>
+                    <button class="bp-button-secondary" type="submit" asp-area="Admin" asp-page="/Identity/Index" asp-page-handler="SendUnlockCode" asp-route-returnUrl="@returnUrl" formnovalidate data-resend data-resend-label="Send code" data-resend-wait="@Model.StepUpResendWaitSeconds">Send code</button>
+                    <button class="bp-button" type="submit">Unlock editing</button>
+                </div>
+                <span class="bp-hint" data-resend-status aria-live="polite" hidden></span>
+            </div>
+        </form>
+    </article>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="bp-alert bp-alert-success" role="status" data-console-status>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="m8.5 12.5 2.25 2.25L15.5 10"></path>
+        </svg>
+        <span>@Model.StatusMessage</span>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.GeneratedSecret))
+{
+    <article class="bp-card bp-console-card bp-console-secret" data-generated-secret>
+        <div class="bp-console-card-head">
+            <h2>Copy this secret now</h2>
+            <p class="bp-muted">This is the only time the secret for <strong>@Model.GeneratedSecretClient</strong> is shown. Identity Server stores only its SHA-256 hash. Put it in the calling service's secret store, never in source control.</p>
+        </div>
+        <code class="bp-secret-value">@Model.GeneratedSecret</code>
+    </article>
+}

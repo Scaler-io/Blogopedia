@@ -7,6 +7,7 @@ using IdentityServer.Host.Seed;
 using IdentityServer.Host.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -57,11 +58,23 @@ public static class IdentityServerServiceCollectionExtensions
     public static IServiceCollection AddIdentityServerServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddIdentityPersistence(configuration);
+        var identityAdmin = configuration.GetSection(IdentityAdminOptions.SectionName).Get<IdentityAdminOptions>() ?? new IdentityAdminOptions();
+        services.Configure<IdentityAdminOptions>(configuration.GetSection(IdentityAdminOptions.SectionName));
         services.AddAuthorizationBuilder()
             .AddPolicy(AdminAuthorizationPolicies.AdminTenant, policy =>
                 policy.RequireAuthenticatedUser()
-                    .RequireClaim(ClaimNames.Tenant, Tenants.Admin));
-        services.AddRazorPages();
+                    .RequireClaim(ClaimNames.Tenant, Tenants.Admin))
+            .AddPolicy(AdminAuthorizationPolicies.IdentityConfigRead, policy =>
+                AdminPermissionPolicy(policy, Permissions.Admin.IdentityConfigRead))
+            .AddPolicy(AdminAuthorizationPolicies.IdentityResourceManage, policy =>
+                AdminPermissionPolicy(policy, Permissions.Admin.IdentityResourceManage))
+            .AddPolicy(AdminAuthorizationPolicies.IdentityClientManage, policy =>
+                AdminPermissionPolicy(policy, Permissions.Admin.IdentityClientManage))
+            .AddPolicy(AdminAuthorizationPolicies.IdentitySecretManage, policy =>
+                AdminPermissionPolicy(policy, Permissions.Admin.IdentitySecretManage));
+        services.AddScoped<IAuthorizationHandler, AdminPermissionAuthorizationHandler>();
+        services.AddRazorPages(options =>
+            options.Conventions.Add(new IdentityConsoleRouteConvention(identityAdmin.Enabled)));
         services.AddHttpContextAccessor();
 
         var stores = ConnectionStringResolver.Resolve(configuration);
@@ -101,6 +114,9 @@ public static class IdentityServerServiceCollectionExtensions
         services.AddScoped<AdminSignInService>();
         services.AddScoped<AdminSecurityCodeService>();
         services.AddScoped<AdminTwoFactorCodeService>();
+        services.AddScoped<IdentityConfigStepUpService>();
+        services.AddScoped<IdentityConfigurationService>();
+        services.AddScoped<IdentityConsoleContext>();
         services.AddScoped<IIdentityEmailEventPublisher, MassTransitIdentityEmailEventPublisher>();
         services.AddSingleton<AdminTwoFactorCodeInbox>();
         services.AddTransient<IProfileService, AdminProfileService>();
@@ -114,6 +130,11 @@ public static class IdentityServerServiceCollectionExtensions
         });
         return services;
     }
+
+    private static void AdminPermissionPolicy(AuthorizationPolicyBuilder policy, string permission) =>
+        policy.RequireAuthenticatedUser()
+            .RequireClaim(ClaimNames.Tenant, Tenants.Admin)
+            .AddRequirements(new AdminPermissionRequirement(permission));
 
     private static void ConfigureAdminCookie(CookieAuthenticationOptions options)
     {

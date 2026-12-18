@@ -15,8 +15,12 @@
     }
   }
 
+  function formCard(form) {
+    return form.closest(".bp-auth-card, [data-form-card]") || form.parentElement;
+  }
+
   function setFormError(form, message) {
-    var scope = form.closest(".bp-auth-card") || form.parentElement;
+    var scope = formCard(form);
     var node = form.querySelector("[data-form-error]") || (scope ? scope.querySelector("[data-form-error]") : null);
     if (!node) {
       return;
@@ -41,6 +45,10 @@
   }
 
   function requiredMessage(input) {
+    var explicit = input.getAttribute("data-required-message");
+    if (explicit) {
+      return explicit;
+    }
     var name = input.name || "";
     var label = input.id ? formLabel(input) : "";
     if (hasFieldSuffix(name, "Username")) {
@@ -172,7 +180,7 @@
   }
 
   function showCompleted(form, message) {
-    var card = form.closest(".bp-auth-card") || form.parentElement;
+    var card = formCard(form);
     var status = card ? card.querySelector("[data-auth-status]") : null;
     if (status) {
       status.hidden = true;
@@ -200,7 +208,7 @@
   }
 
   function showStatus(form, message) {
-    var card = form.closest(".bp-auth-card") || form.parentElement;
+    var card = formCard(form);
     var status = card ? card.querySelector("[data-auth-status]") : null;
     if (!status) {
       return;
@@ -282,7 +290,8 @@
       if (method !== "post") {
         return;
       }
-      if (!form.querySelector("[data-field-error], [data-auth-success], [data-resend]")) {
+      if (!form.hasAttribute("data-ajax-form")
+          && !form.querySelector("[data-field-error], [data-auth-success], [data-resend]")) {
         return;
       }
 

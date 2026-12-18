@@ -17,7 +17,8 @@ Read `Docs/blogopedia-build-plan.md` before changing architecture, contracts, au
 ## Always follow
 
 - `.cursor/rules/` guardrails
-- `.cursor/skills/` workflows for backend, shared libraries, frontend, design, change safety, verification, compose, and CI/CD
+- `.cursor/skills/` workflows for backend, shared libraries, frontend, design, change safety, verification, compose, CI/CD, and Identity Server configuration
+- New Identity Server clients, scopes, resources, and secrets are created in the Identity console (`/admin/identity`) through the Chrome DevTools MCP with `blogopedia-identity-config`, never through code, seed data, or SQL
 
 ## Backend host shape
 

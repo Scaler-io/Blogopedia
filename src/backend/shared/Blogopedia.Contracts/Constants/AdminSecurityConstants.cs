@@ -6,6 +6,7 @@ public static class AdminSecurityPurposes
     public const string PasswordChange = "PasswordChange";
     public const string PhoneVerify = "PhoneVerify";
     public const string TwoFactorToggle = "TwoFactorToggle";
+    public const string IdentityConfigChange = "IdentityConfigChange";
 }
 
 public static class AdminSecurityChannels

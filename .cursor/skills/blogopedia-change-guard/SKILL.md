@@ -25,3 +25,5 @@ description: Protects Blogopedia from silent breaking changes and contextless ed
 - Copying Serilog, Swagger, health, correlation, request logging, or exception middleware into a service
 - Adding `Blogopedia.Shared` or `Blogopedia.Infrastructure` instead of using the existing shared projects
 - Replacing the Blogopedia error envelope or `/api/v1` routes with Groceteria `ApiResponse` or `api/v{version}` routes
+- Adding Identity Server clients, scopes, API resources, identity resources, redirect URIs, or secrets in `IdentityCatalog`, the seeder, appsettings, migrations, or SQL. Use the Identity console through `blogopedia-identity-config` unless the user explicitly asks to change the seeded baseline
+- Editing or deleting a seeded identity entry in the console without first finding the services, workers, Gateway settings, and SPAs that use it

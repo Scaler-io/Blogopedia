@@ -1,0 +1,10 @@
+@{
+    var active = ViewData["ConsoleTab"] as string ?? "overview";
+}
+<nav class="bp-manage-nav" aria-label="Identity console sections">
+    <a href="~/admin/identity" aria-current="@(active == "overview" ? "page" : null)">Overview</a>
+    <a href="~/admin/identity/clients" aria-current="@(active == "clients" ? "page" : null)">Clients</a>
+    <a href="~/admin/identity/api-resources" aria-current="@(active == "api-resources" ? "page" : null)">API resources</a>
+    <a href="~/admin/identity/api-scopes" aria-current="@(active == "api-scopes" ? "page" : null)">API scopes</a>
+    <a href="~/admin/identity/identity-resources" aria-current="@(active == "identity-resources" ? "page" : null)">Identity resources</a>
+</nav>

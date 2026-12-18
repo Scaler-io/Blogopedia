@@ -1,0 +1,17 @@
+@model DeleteCardModel
+
+<article class="bp-card bp-console-card bp-console-danger" data-form-card>
+    <div class="bp-console-card-head">
+        <h2>Delete @Model.Kind</h2>
+        <p class="bp-muted">Deleting <strong>@Model.Name</strong> cannot be undone. Tokens that depend on it stop working immediately.</p>
+    </div>
+    <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Id">
+        <p class="bp-field-error" data-form-error role="alert" hidden></p>
+        <div class="bp-field">
+            <label for="DeleteInput_ConfirmName">Type <code>@Model.Name</code> to confirm</label>
+            <input class="bp-input" id="DeleteInput_ConfirmName" name="DeleteInput.ConfirmName" autocomplete="off" required data-required-message="Type the name to confirm." />
+            <span class="bp-field-error" data-field-error="DeleteInput.ConfirmName"></span>
+        </div>
+        <button class="bp-button bp-button-danger bp-button-block" type="submit">Delete @Model.Kind</button>
+    </form>
+</article>

@@ -138,7 +138,15 @@ public sealed class IdentitySeeder(
         var hasManagerRole = await roleManager.RoleExistsAsync(Roles.ContentManager);
         var hasAdminAccount = await userManager.FindByEmailAsync(seedOptions.Admin.Email) is not null;
         var hasManagerAccount = await userManager.FindByEmailAsync(seedOptions.ContentManager.Email) is not null;
-        return hasAdminClient && hasAdminRole && hasManagerRole && hasAdminAccount && hasManagerAccount;
+        var hasIdentityAdminRole = await roleManager.RoleExistsAsync(Roles.IdentityAdmin);
+        var hasIdentityAdminAccount = await userManager.FindByEmailAsync(seedOptions.IdentityAdmin.Email) is not null;
+        return hasAdminClient
+            && hasAdminRole
+            && hasManagerRole
+            && hasIdentityAdminRole
+            && hasAdminAccount
+            && hasManagerAccount
+            && hasIdentityAdminAccount;
     }
 
     private async Task<int> RemoveInvalidRoleAndPermissionApiScopesAsync(CancellationToken cancellationToken)
@@ -192,6 +200,7 @@ public sealed class IdentitySeeder(
 
         changes += await EnsureRoleAsync(Roles.ContentManager, "Content Manager", AdminPermissionCatalog.ContentManagerPermissions, cancellationToken);
         changes += await EnsureRoleAsync(Roles.Admin, "Administrator", AdminPermissionCatalog.AdminPermissions, cancellationToken);
+        changes += await EnsureRoleAsync(Roles.IdentityAdmin, "Identity platform administrator", AdminPermissionCatalog.IdentityAdminPermissions, cancellationToken);
         logger.Here().Information("Admin role and permission seed applied {ChangeCount} changes", changes);
         return changes;
     }
@@ -248,6 +257,7 @@ public sealed class IdentitySeeder(
         var changes = 0;
         changes += await EnsureAccountAsync(seedOptions.Admin, Roles.Admin, cancellationToken);
         changes += await EnsureAccountAsync(seedOptions.ContentManager, Roles.ContentManager, cancellationToken);
+        changes += await EnsureAccountAsync(seedOptions.IdentityAdmin, Roles.IdentityAdmin, cancellationToken);
         logger.Here().Information("Admin bootstrap accounts seed applied {ChangeCount} changes", changes);
         return changes;
     }

@@ -1,0 +1,112 @@
+@page "/admin/identity/clients/new"
+@using Blogopedia.Contracts.Constants
+@model IdentityServer.Host.Areas.Admin.Pages.Identity.Clients.CreateModel
+@{
+    ViewData["Title"] = "New client";
+    ViewData["ConsoleTab"] = "clients";
+    ViewData["ConsoleHeading"] = "Register a client";
+    ViewData["ConsoleSummary"] = "Pick the kind of application first. Identity Server chooses the safe grant type and secret rules for it; you can fine-tune lifetimes, CORS, and consent on the client page afterwards.";
+    var templates = new[]
+    {
+        (Value: IdentityClientTemplates.Spa, Title: "Single-page app", Detail: "Angular SPA in the browser. Authorization code + PKCE, no secret, CORS derived from the redirect URIs."),
+        (Value: IdentityClientTemplates.Native, Title: "Mobile or desktop app", Detail: "Native app. Authorization code + PKCE, no secret, loopback or reverse-domain redirect URIs."),
+        (Value: IdentityClientTemplates.Web, Title: "Server-rendered web app", Detail: "Confidential web app. Authorization code + PKCE with a client secret kept on the server."),
+        (Value: IdentityClientTemplates.Machine, Title: "Service or worker", Detail: "Machine-to-machine caller. Client credentials with a secret and *.internal API scopes only.")
+    };
+}
+
+<section class="bp-console">
+    <partial name="/Areas/Admin/Pages/Identity/_ConsoleHeader.cshtml" model="Model" />
+
+    <article class="bp-card bp-console-card" data-form-card>
+        <form method="post">
+            <p class="bp-field-error" data-form-error role="alert" hidden="@(Model.FormError is null)">@Model.FormError</p>
+
+            <fieldset class="bp-field bp-check-fieldset">
+                <legend>Client type</legend>
+                <div class="bp-radio-group bp-console-templates">
+                    @foreach (var template in templates)
+                    {
+                        var locked = IdentityClientTemplates.NeedsSecret(template.Value) && !Model.CanManageSecrets;
+                        <label class="bp-radio-option @(locked ? "bp-radio-option-disabled" : null)" for="Template_@template.Value">
+                            <input type="radio" id="Template_@template.Value" name="Input.Template" value="@template.Value"
+                                   checked="@(Model.Input.Template == template.Value)"
+                                   disabled="@locked" />
+                            <span class="bp-radio-copy">
+                                <strong>@template.Title</strong>
+                                <span>@template.Detail</span>
+                                @if (locked)
+                                {
+                                    <span>Needs identity-secret:manage.</span>
+                                }
+                            </span>
+                        </label>
+                    }
+                </div>
+                <span class="bp-field-error" data-field-error="Input.Template"></span>
+            </fieldset>
+
+            <div class="bp-form-grid">
+                <div class="bp-field">
+                    <label asp-for="Input.ClientId">Client id</label>
+                    <input class="bp-input" asp-for="Input.ClientId" placeholder="reports-spa" autocomplete="off" data-required-message="Enter a client id." />
+                    <span class="bp-hint">Lowercase, permanent, sent by the app on every request.</span>
+                    <span class="bp-field-error" asp-validation-for="Input.ClientId" data-field-error="Input.ClientId"></span>
+                </div>
+                <div class="bp-field">
+                    <label asp-for="Input.ClientName">Display name</label>
+                    <input class="bp-input" asp-for="Input.ClientName" placeholder="Blogopedia Reports" data-required-message="Enter a client name." />
+                    <span class="bp-field-error" asp-validation-for="Input.ClientName" data-field-error="Input.ClientName"></span>
+                </div>
+                <div class="bp-field">
+                    <label asp-for="Input.Tenant">Tenant</label>
+                    <select class="bp-input" asp-for="Input.Tenant">
+                        <option value="">None (machine client)</option>
+                        <option value="@Tenants.Admin">Admin</option>
+                        <option value="@Tenants.User">User</option>
+                    </select>
+                    <span class="bp-hint">Which accounts sign in through this client.</span>
+                    <span class="bp-field-error" data-field-error="Input.Tenant">@(ViewData.ModelState.TryGetValue("Input.Tenant", out var tenantEntry) && tenantEntry.Errors.Count > 0 ? tenantEntry.Errors[0].ErrorMessage : null)</span>
+                </div>
+                <div class="bp-field">
+                    <label asp-for="Input.Description">Description</label>
+                    <input class="bp-input" asp-for="Input.Description" />
+                    <span class="bp-field-error" asp-validation-for="Input.Description" data-field-error="Input.Description"></span>
+                </div>
+                <div class="bp-field">
+                    <label asp-for="Input.RedirectUris">Redirect URIs</label>
+                    <textarea class="bp-input bp-textarea" asp-for="Input.RedirectUris" placeholder="http://localhost:4300/auth/callback"></textarea>
+                    <span class="bp-hint">One exact URI per line. HTTPS, or HTTP on localhost. Ignored for machine clients.</span>
+                    <span class="bp-field-error" asp-validation-for="Input.RedirectUris" data-field-error="Input.RedirectUris"></span>
+                </div>
+                <div class="bp-field">
+                    <label asp-for="Input.PostLogoutRedirectUris">Post-logout redirect URIs</label>
+                    <textarea class="bp-input bp-textarea" asp-for="Input.PostLogoutRedirectUris" placeholder="http://localhost:4300/"></textarea>
+                    <span class="bp-hint">One exact URI per line. Ignored for machine clients.</span>
+                    <span class="bp-field-error" asp-validation-for="Input.PostLogoutRedirectUris" data-field-error="Input.PostLogoutRedirectUris"></span>
+                </div>
+            </div>
+
+            <div class="bp-form-grid">
+                <partial name="/Areas/Admin/Pages/Identity/_ScopeChecks.cshtml" model="@(new ScopeChecksModel("Input.AllowedScopes", "Identity scopes", Model.IdentityScopes, Model.Input.AllowedScopes, true, "User claims for interactive clients. Machine clients must leave these empty.", IdPrefix: "IdentityScope", ShowError: false))" />
+                <partial name="/Areas/Admin/Pages/Identity/_ScopeChecks.cshtml" model="@(new ScopeChecksModel("Input.AllowedScopes", "API scopes", Model.ApiScopes, Model.Input.AllowedScopes, true, "*.internal scopes are for machine clients only.", IdPrefix: "ApiScope"))" />
+            </div>
+
+            <div class="bp-toggle-row">
+                <label class="bp-check"><input asp-for="Input.AllowOfflineAccess" /> Issue refresh tokens (offline_access)</label>
+            </div>
+            <span class="bp-field-error" data-field-error="Input.AllowOfflineAccess"></span>
+
+            @if (Model.CanManageSecrets)
+            {
+                <div class="bp-field">
+                    <label asp-for="Input.SecretDescription">Initial secret label</label>
+                    <input class="bp-input" asp-for="Input.SecretDescription" placeholder="Local development" />
+                    <span class="bp-hint">Web and machine clients get a generated secret. It is shown once after you register the client.</span>
+                </div>
+            }
+
+            <button class="bp-button bp-button-block" type="submit">Register client</button>
+        </form>
+    </article>
+</section>

@@ -1,4 +1,8 @@
+@using Blogopedia.Contracts.Constants
 @using Duende.IdentityServer.Extensions
+@using IdentityServer.Host.Configuration
+@using Microsoft.Extensions.Options
+@inject IOptions<IdentityAdminOptions> IdentityAdminOptions
 @{
     #nullable enable
     string? name = null;
@@ -23,8 +27,13 @@
         @if (!string.IsNullOrWhiteSpace(name))
         {
             <span class="bp-badge">@name</span>
-            @if (Context.User?.HasClaim(Blogopedia.Contracts.Constants.ClaimNames.Tenant, Blogopedia.Contracts.Constants.Tenants.Admin) == true)
+            @if (Context.User?.HasClaim(ClaimNames.Tenant, Tenants.Admin) == true)
             {
+                @if (IdentityAdminOptions.Value.Enabled
+                     && Context.User.HasClaim(ClaimNames.Permission, Permissions.Admin.IdentityConfigRead))
+                {
+                    <a class="bp-nav-action" href="~/admin/identity">Identity console</a>
+                }
                 <a class="bp-nav-action" href="~/admin/account/manage">Account center</a>
             }
             <a class="bp-nav-action" asp-page="/Account/Logout/Index">Logout</a>

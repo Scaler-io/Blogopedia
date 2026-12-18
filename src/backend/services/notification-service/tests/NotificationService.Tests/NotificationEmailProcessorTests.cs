@@ -167,6 +167,32 @@ public sealed class NotificationEmailProcessorTests
     }
 
     [Fact]
+    public async Task Handle_AdminSecurityCodeIssued_IdentityConfigChangeUsesConsoleCopy()
+    {
+        var harness = CreateHarness();
+
+        await harness.Processor.HandleAsync(new AdminSecurityCodeIssued
+        {
+            EventId = Guid.NewGuid(),
+            OccurredAt = DateTimeOffset.UtcNow,
+            CorrelationId = "corr-identity-console",
+            AccountId = "identity-admin-1",
+            Tenant = Tenants.Admin,
+            Purpose = AdminSecurityPurposes.IdentityConfigChange,
+            Channel = AdminSecurityChannels.Email,
+            Email = "identity-admin@blogopedia.dev",
+            DisplayName = "Blogopedia Identity Admin",
+            Code = "445566",
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5)
+        });
+
+        var email = Assert.Single(harness.EmailSender.Sent);
+        Assert.Equal("identity-admin@blogopedia.dev", email.To);
+        Assert.Contains("445566", email.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("Confirm identity configuration changes", email.HtmlBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Handle_AdminAccountSecurityChanged_SendsSecurityNoticeEmail()
     {
         var harness = CreateHarness();

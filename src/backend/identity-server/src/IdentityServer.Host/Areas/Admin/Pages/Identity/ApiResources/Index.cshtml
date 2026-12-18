@@ -1,0 +1,101 @@
+@page "/admin/identity/api-resources"
+@model IdentityServer.Host.Areas.Admin.Pages.Identity.ApiResources.IndexModel
+@{
+    ViewData["Title"] = "API resources";
+    ViewData["ConsoleTab"] = "api-resources";
+    ViewData["ConsoleHeading"] = "API resources";
+    ViewData["ConsoleSummary"] = "An API resource is a token audience. Access tokens that carry any of its scopes list the resource name in the aud claim, which is what the receiving API validates.";
+}
+
+<section class="bp-console">
+    <partial name="/Areas/Admin/Pages/Identity/_ConsoleHeader.cshtml" model="Model" />
+
+    <div class="bp-console-grid">
+        <article class="bp-card bp-console-card">
+            <div class="bp-console-card-head">
+                <h2>Registered API resources</h2>
+                <p class="bp-muted">@Model.Resources.Count resource(s). Seeded resources can be edited but not deleted.</p>
+            </div>
+            <div class="bp-table-wrap">
+                <table class="bp-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Resource</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Scopes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var resource in Model.Resources)
+                        {
+                            <tr>
+                                <td>
+                                    <a class="bp-console-link" href="~/admin/identity/api-resources/@resource.Id"><code>@resource.Name</code></a>
+                                    @if (!string.IsNullOrWhiteSpace(resource.DisplayName))
+                                    {
+                                        <span class="bp-hint">@resource.DisplayName</span>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="bp-badge @(resource.Enabled ? "bp-badge--success" : "bp-badge--warn")">@(resource.Enabled ? "Enabled" : "Disabled")</span>
+                                    @if (resource.IsSystem)
+                                    {
+                                        <span class="bp-badge">Seeded</span>
+                                    }
+                                </td>
+                                <td>
+                                    <ul class="bp-scope-list">
+                                        @foreach (var scope in resource.Scopes)
+                                        {
+                                            <li><code>@scope</code></li>
+                                        }
+                                    </ul>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        @if (Model.CanManageResources)
+        {
+            <article class="bp-card bp-console-card" data-form-card>
+                <div class="bp-console-card-head">
+                    <h2>New API resource</h2>
+                    <p class="bp-muted">Create the scopes first, then group them under the API that accepts them.</p>
+                </div>
+                <form method="post" asp-page-handler="Create">
+                    <p class="bp-field-error" data-form-error role="alert" hidden="@(Model.FormError is null)">@Model.FormError</p>
+                    <div class="bp-field">
+                        <label asp-for="Input.Name">Resource name (audience)</label>
+                        <input class="bp-input" asp-for="Input.Name" placeholder="blogopedia-reports" autocomplete="off" data-required-message="Enter an API resource name." />
+                        <span class="bp-field-error" asp-validation-for="Input.Name" data-field-error="Input.Name"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Input.DisplayName">Display name</label>
+                        <input class="bp-input" asp-for="Input.DisplayName" />
+                        <span class="bp-field-error" asp-validation-for="Input.DisplayName" data-field-error="Input.DisplayName"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Input.Description">Description</label>
+                        <input class="bp-input" asp-for="Input.Description" />
+                        <span class="bp-field-error" asp-validation-for="Input.Description" data-field-error="Input.Description"></span>
+                    </div>
+                    <partial name="/Areas/Admin/Pages/Identity/_ScopeChecks.cshtml" model="@(new ScopeChecksModel("Input.Scopes", "API scopes", Model.ApiScopes, Model.Input.Scopes, true))" />
+                    <div class="bp-field">
+                        <label asp-for="Input.UserClaims">User claims</label>
+                        <textarea class="bp-input bp-textarea" asp-for="Input.UserClaims" placeholder="One claim type per line"></textarea>
+                        <span class="bp-field-error" asp-validation-for="Input.UserClaims" data-field-error="Input.UserClaims"></span>
+                    </div>
+                    <div class="bp-toggle-row">
+                        <label class="bp-check"><input asp-for="Input.Enabled" /> Enabled</label>
+                        <label class="bp-check"><input asp-for="Input.ShowInDiscoveryDocument" /> Show in discovery</label>
+                        <label class="bp-check"><input asp-for="Input.RequireResourceIndicator" /> Require resource indicator</label>
+                    </div>
+                    <button class="bp-button bp-button-block" type="submit">Create API resource</button>
+                </form>
+            </article>
+        }
+    </div>
+</section>

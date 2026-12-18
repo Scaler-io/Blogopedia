@@ -1,0 +1,34 @@
+@model ScopeChecksModel
+@{
+    var idPrefix = Model.IdPrefix ?? Model.FieldName.Replace('.', '_');
+}
+
+<fieldset class="bp-field bp-check-fieldset">
+    <legend>@Model.Legend</legend>
+    @if (Model.Choices.Count == 0)
+    {
+        <p class="bp-muted">Nothing to choose yet.</p>
+    }
+    else
+    {
+        <div class="bp-check-grid">
+            @for (var index = 0; index < Model.Choices.Count; index++)
+            {
+                var choice = Model.Choices[index];
+                var id = $"{idPrefix}_{index}";
+                <label class="bp-check-option" for="@id">
+                    <input type="checkbox" id="@id" name="@Model.FieldName" value="@choice" checked="@Model.Selected.Contains(choice)" disabled="@(!Model.Enabled)" />
+                    <code>@choice</code>
+                </label>
+            }
+        </div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.Hint))
+    {
+        <span class="bp-hint">@Model.Hint</span>
+    }
+    @if (Model.ShowError)
+    {
+        <span class="bp-field-error" data-field-error="@Model.FieldName">@(ViewData.ModelState.TryGetValue(Model.FieldName, out var entry) && entry.Errors.Count > 0 ? entry.Errors[0].ErrorMessage : null)</span>
+    }
+</fieldset>

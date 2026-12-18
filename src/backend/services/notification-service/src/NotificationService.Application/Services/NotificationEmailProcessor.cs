@@ -331,6 +331,12 @@ public sealed class NotificationEmailProcessor(
                 "Enter this 6-digit verification code in Blogopedia Account Center to update your two-factor verification settings.",
                 "two-factor verification",
                 "two-factor verification"),
+            AdminSecurityPurposes.IdentityConfigChange => (
+                "Identity console security",
+                "Confirm identity configuration changes",
+                "Someone asked to unlock editing in the Blogopedia Identity console. Enter this 6-digit verification code to change clients, scopes, resources, or secrets. If this was not you, change your password now.",
+                "identity console unlock",
+                "identity console verification"),
             _ => (
                 "Sign-in verification",
                 "Confirm your admin sign-in",

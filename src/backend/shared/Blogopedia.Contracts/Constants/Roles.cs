@@ -6,4 +6,5 @@ public static class Roles
     public const string ContentCreator = "Content-Creator";
     public const string ContentManager = "Content-Manager";
     public const string Admin = "ADMIN";
+    public const string IdentityAdmin = "Identity-Admin";
 }

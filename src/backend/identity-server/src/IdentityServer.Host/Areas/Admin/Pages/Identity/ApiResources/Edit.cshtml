@@ -1,0 +1,76 @@
+@page "/admin/identity/api-resources/{id:int}"
+@model IdentityServer.Host.Areas.Admin.Pages.Identity.ApiResources.EditModel
+@{
+    ViewData["Title"] = $"API resource {Model.ResourceName}";
+    ViewData["ConsoleTab"] = "api-resources";
+    ViewData["ConsoleHeading"] = Model.ResourceName;
+    ViewData["ConsoleSummary"] = "Choose which API scopes this audience accepts. The resource name cannot change because APIs validate it as the token audience.";
+}
+
+<section class="bp-console">
+    <partial name="/Areas/Admin/Pages/Identity/_ConsoleHeader.cshtml" model="Model" />
+
+    <div class="bp-console-grid">
+        <article class="bp-card bp-console-card" data-form-card>
+            <div class="bp-console-card-head">
+                <div class="bp-manage-title">
+                    <h2>Resource settings</h2>
+                    @if (Model.IsSystem)
+                    {
+                        <span class="bp-badge">Seeded</span>
+                    }
+                </div>
+            </div>
+            <form method="post" asp-page-handler="Save" asp-route-id="@Model.Id">
+                <p class="bp-field-error" data-form-error role="alert" hidden="@(Model.FormError is null)">@Model.FormError</p>
+                <div class="bp-field">
+                    <label for="ResourceName">Resource name (audience)</label>
+                    <input class="bp-input" id="ResourceName" value="@Model.ResourceName" readonly />
+                </div>
+                <div class="bp-field">
+                    <label asp-for="Input.DisplayName">Display name</label>
+                    <input class="bp-input" asp-for="Input.DisplayName" disabled="@(!Model.CanManageResources)" />
+                    <span class="bp-field-error" asp-validation-for="Input.DisplayName" data-field-error="Input.DisplayName"></span>
+                </div>
+                <div class="bp-field">
+                    <label asp-for="Input.Description">Description</label>
+                    <input class="bp-input" asp-for="Input.Description" disabled="@(!Model.CanManageResources)" />
+                    <span class="bp-field-error" asp-validation-for="Input.Description" data-field-error="Input.Description"></span>
+                </div>
+                <partial name="/Areas/Admin/Pages/Identity/_ScopeChecks.cshtml" model="@(new ScopeChecksModel("Input.Scopes", "API scopes", Model.ApiScopes, Model.Input.Scopes, Model.CanManageResources))" />
+                <div class="bp-field">
+                    <label asp-for="Input.UserClaims">User claims</label>
+                    <textarea class="bp-input bp-textarea" asp-for="Input.UserClaims" disabled="@(!Model.CanManageResources)"></textarea>
+                    <span class="bp-hint">One claim type per line.</span>
+                    <span class="bp-field-error" asp-validation-for="Input.UserClaims" data-field-error="Input.UserClaims"></span>
+                </div>
+                <div class="bp-toggle-row">
+                    <label class="bp-check"><input asp-for="Input.Enabled" disabled="@(!Model.CanManageResources)" /> Enabled</label>
+                    <label class="bp-check"><input asp-for="Input.ShowInDiscoveryDocument" disabled="@(!Model.CanManageResources)" /> Show in discovery</label>
+                    <label class="bp-check"><input asp-for="Input.RequireResourceIndicator" disabled="@(!Model.CanManageResources)" /> Require resource indicator</label>
+                </div>
+                <span class="bp-field-error" data-field-error="Input.Enabled"></span>
+                @if (Model.CanManageResources)
+                {
+                    <button class="bp-button bp-button-block" type="submit">Save resource</button>
+                }
+            </form>
+        </article>
+
+        <div class="bp-stack">
+            @if (Model.CanManageResources && !Model.IsSystem)
+            {
+                <partial name="/Areas/Admin/Pages/Identity/_DeleteCard.cshtml" model="@(new DeleteCardModel(Model.ResourceName, "API resource", Model.Id))" />
+            }
+            else
+            {
+                <article class="bp-card bp-console-card">
+                    <div class="bp-console-card-head">
+                        <h2>Audience</h2>
+                    </div>
+                    <p class="bp-muted">APIs that accept this resource validate <code>aud = @Model.ResourceName</code> on incoming access tokens.</p>
+                </article>
+            }
+        </div>
+    </div>
+</section>

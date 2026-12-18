@@ -53,10 +53,22 @@ public static class IdentityCatalog
         }
     ];
 
+    public static readonly IReadOnlySet<string> SystemIdentityResourceNames =
+        IdentityResources.Select(resource => resource.Name).ToHashSet(StringComparer.Ordinal);
+
+    public static readonly IReadOnlySet<string> SystemApiScopeNames =
+        ApiScopes.Select(scope => scope.Name).ToHashSet(StringComparer.Ordinal);
+
+    public static readonly IReadOnlySet<string> SystemApiResourceNames =
+        ApiResources.Select(resource => resource.Name).ToHashSet(StringComparer.Ordinal);
+
+    public static readonly IReadOnlySet<string> SystemClientIds =
+        CreateClients(new IdentityClientOptions()).Select(client => client.ClientId).ToHashSet(StringComparer.Ordinal);
+
     public static IEnumerable<Client> CreateClients(IdentityClientOptions options) =>
     [
-        CreateSpaClient(Blogopedia.Contracts.Constants.Clients.AdminSpa, "Blogopedia Admin SPA", options.AdminSpaRedirectUris, options.AdminSpaPostLogoutRedirectUris),
-        CreateSpaClient(Blogopedia.Contracts.Constants.Clients.UserSpa, "Blogopedia User SPA", options.UserSpaRedirectUris, options.UserSpaPostLogoutRedirectUris),
+        CreateSpaClient(Blogopedia.Contracts.Constants.Clients.AdminSpa, "Blogopedia Admin SPA", Tenants.Admin, options.AdminSpaRedirectUris, options.AdminSpaPostLogoutRedirectUris),
+        CreateSpaClient(Blogopedia.Contracts.Constants.Clients.UserSpa, "Blogopedia User SPA", Tenants.User, options.UserSpaRedirectUris, options.UserSpaPostLogoutRedirectUris),
         new Client
         {
             ClientId = Blogopedia.Contracts.Constants.Clients.Content,
@@ -67,16 +79,18 @@ public static class IdentityCatalog
         }
     ];
 
-    private static Client CreateSpaClient(string clientId, string name, IEnumerable<string> redirects, IEnumerable<string> postLogout)
+    private static Client CreateSpaClient(string clientId, string name, string tenant, IEnumerable<string> redirects, IEnumerable<string> postLogout)
     {
         return new Client
         {
             ClientId = clientId,
             ClientName = name,
+            Properties = { [IdentityClientProperties.Tenant] = tenant },
             AllowedGrantTypes = GrantTypes.Code,
             RequireClientSecret = false,
             RequirePkce = true,
             AllowOfflineAccess = true,
+            RefreshTokenUsage = TokenUsage.OneTimeOnly,
             RedirectUris = redirects.Distinct().ToList(),
             PostLogoutRedirectUris = postLogout.Distinct().ToList(),
             AllowedCorsOrigins = postLogout

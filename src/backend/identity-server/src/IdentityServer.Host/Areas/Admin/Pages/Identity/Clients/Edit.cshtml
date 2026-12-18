@@ -1,0 +1,260 @@
+@page "/admin/identity/clients/{id:int}"
+@using Blogopedia.Contracts.Constants
+@using Duende.IdentityServer.Models
+@model IdentityServer.Host.Areas.Admin.Pages.Identity.Clients.EditModel
+@{
+    ViewData["Title"] = $"Client {Model.ClientId}";
+    ViewData["ConsoleTab"] = "clients";
+    ViewData["ConsoleHeading"] = Model.ClientId;
+    ViewData["ConsoleSummary"] = "Choose how this client signs in, which grant types and scopes it may use, where tokens may be returned, and how long they live.";
+    var canEdit = Model.CanManageClients;
+}
+
+<section class="bp-console">
+    <partial name="/Areas/Admin/Pages/Identity/_ConsoleHeader.cshtml" model="Model" />
+
+    <div class="bp-console-grid bp-console-grid--wide">
+        <article class="bp-card bp-console-card" data-form-card>
+            <div class="bp-console-card-head">
+                <div class="bp-manage-title">
+                    <h2>Client settings</h2>
+                    <span class="bp-badge">@(Model.Settings.RequireClientSecret ? "Confidential" : "Public")</span>
+                    @if (Model.IsSystem)
+                    {
+                        <span class="bp-badge">Seeded</span>
+                    }
+                </div>
+            </div>
+            <form method="post" asp-page-handler="Save" asp-route-id="@Model.Id">
+                <p class="bp-field-error" data-form-error role="alert" hidden="@(Model.FormError is null)">@Model.FormError</p>
+
+                <h3 class="bp-console-section">General</h3>
+                <div class="bp-form-grid">
+                    <div class="bp-field">
+                        <label for="ClientIdValue">Client id</label>
+                        <input class="bp-input" id="ClientIdValue" value="@Model.ClientId" readonly />
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Settings.ClientName">Display name</label>
+                        <input class="bp-input" asp-for="Settings.ClientName" disabled="@(!canEdit)" data-required-message="Enter a client name." />
+                        <span class="bp-field-error" asp-validation-for="Settings.ClientName" data-field-error="Settings.ClientName"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Settings.Tenant">Tenant</label>
+                        <select class="bp-input" asp-for="Settings.Tenant" disabled="@(!canEdit)">
+                            <option value="">None (machine client)</option>
+                            <option value="@Tenants.Admin">Admin</option>
+                            <option value="@Tenants.User">User</option>
+                        </select>
+                        <span class="bp-field-error" asp-validation-for="Settings.Tenant" data-field-error="Settings.Tenant"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Settings.Description">Description</label>
+                        <input class="bp-input" asp-for="Settings.Description" disabled="@(!canEdit)" />
+                        <span class="bp-field-error" asp-validation-for="Settings.Description" data-field-error="Settings.Description"></span>
+                    </div>
+                </div>
+                <div class="bp-toggle-row">
+                    <label class="bp-check"><input asp-for="Settings.Enabled" disabled="@(!canEdit)" /> Enabled</label>
+                    <label class="bp-check"><input asp-for="Settings.RequireClientSecret" disabled="@(!canEdit)" /> Confidential (requires a secret)</label>
+                    <label class="bp-check"><input asp-for="Settings.RequireConsent" disabled="@(!canEdit)" /> Ask for consent</label>
+                </div>
+                <span class="bp-field-error" asp-validation-for="Settings.Enabled" data-field-error="Settings.Enabled"></span>
+                <span class="bp-field-error" asp-validation-for="Settings.RequireClientSecret" data-field-error="Settings.RequireClientSecret"></span>
+
+                <h3 class="bp-console-section">Grant types</h3>
+                <fieldset class="bp-field bp-check-fieldset" aria-label="Grant types">
+                    <div class="bp-check-grid">
+                        @for (var index = 0; index < IdentityGrantTypes.Allowed.Count; index++)
+                        {
+                            var grant = IdentityGrantTypes.Allowed[index];
+                            <label class="bp-check-option" for="Grant_@index">
+                                <input type="checkbox" id="Grant_@index" name="Settings.GrantTypes" value="@grant" checked="@Model.Settings.GrantTypes.Contains(grant)" disabled="@(!canEdit)" />
+                                <span>@IdentityGrantTypes.Label(grant)</span>
+                            </label>
+                        }
+                    </div>
+                    <span class="bp-hint">Implicit, hybrid, and password grants are never offered. Every authorization code client uses PKCE.</span>
+                    <span class="bp-field-error" asp-validation-for="Settings.GrantTypes" data-field-error="Settings.GrantTypes"></span>
+                </fieldset>
+
+                <h3 class="bp-console-section">Scopes</h3>
+                <div class="bp-form-grid">
+                    <partial name="/Areas/Admin/Pages/Identity/_ScopeChecks.cshtml" model="@(new ScopeChecksModel("Settings.AllowedScopes", "Identity scopes", Model.IdentityScopes, Model.Settings.AllowedScopes, canEdit, "Machine clients must leave these empty.", IdPrefix: "IdentityScope", ShowError: false))" />
+                    <partial name="/Areas/Admin/Pages/Identity/_ScopeChecks.cshtml" model="@(new ScopeChecksModel("Settings.AllowedScopes", "API scopes", Model.ApiScopes, Model.Settings.AllowedScopes, canEdit, "*.internal scopes are for confidential machine clients only.", IdPrefix: "ApiScope"))" />
+                </div>
+
+                <h3 class="bp-console-section">URLs</h3>
+                <div class="bp-form-grid">
+                    <div class="bp-field">
+                        <label asp-for="Settings.RedirectUris">Redirect URIs</label>
+                        <textarea class="bp-input bp-textarea" asp-for="Settings.RedirectUris" disabled="@(!canEdit)"></textarea>
+                        <span class="bp-hint">One exact URI per line. No wildcards or fragments.</span>
+                        <span class="bp-field-error" asp-validation-for="Settings.RedirectUris" data-field-error="Settings.RedirectUris"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Settings.PostLogoutRedirectUris">Post-logout redirect URIs</label>
+                        <textarea class="bp-input bp-textarea" asp-for="Settings.PostLogoutRedirectUris" disabled="@(!canEdit)"></textarea>
+                        <span class="bp-field-error" asp-validation-for="Settings.PostLogoutRedirectUris" data-field-error="Settings.PostLogoutRedirectUris"></span>
+                    </div>
+                    <div class="bp-field bp-form-grid-full">
+                        <label asp-for="Settings.AllowedCorsOrigins">Allowed CORS origins</label>
+                        <textarea class="bp-input bp-textarea" asp-for="Settings.AllowedCorsOrigins" disabled="@(!canEdit)"></textarea>
+                        <span class="bp-hint">Bare origins such as http://localhost:4300. Needed by browser clients that call the token endpoint.</span>
+                        <span class="bp-field-error" asp-validation-for="Settings.AllowedCorsOrigins" data-field-error="Settings.AllowedCorsOrigins"></span>
+                    </div>
+                </div>
+
+                <h3 class="bp-console-section">Tokens</h3>
+                <div class="bp-toggle-row">
+                    <label class="bp-check"><input asp-for="Settings.AllowOfflineAccess" disabled="@(!canEdit)" /> Issue refresh tokens (offline_access)</label>
+                </div>
+                <span class="bp-field-error" asp-validation-for="Settings.AllowOfflineAccess" data-field-error="Settings.AllowOfflineAccess"></span>
+                <div class="bp-form-grid">
+                    <div class="bp-field">
+                        <label asp-for="Settings.AccessTokenType">Access token type</label>
+                        <select class="bp-input" asp-for="Settings.AccessTokenType" disabled="@(!canEdit)">
+                            <option value="@nameof(AccessTokenType.Jwt)">JWT</option>
+                            <option value="@nameof(AccessTokenType.Reference)">Reference</option>
+                        </select>
+                        <span class="bp-field-error" asp-validation-for="Settings.AccessTokenType" data-field-error="Settings.AccessTokenType"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Settings.AccessTokenLifetime">Access token lifetime (seconds)</label>
+                        <input class="bp-input" asp-for="Settings.AccessTokenLifetime" min="60" max="86400" disabled="@(!canEdit)" />
+                        <span class="bp-field-error" asp-validation-for="Settings.AccessTokenLifetime" data-field-error="Settings.AccessTokenLifetime"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Settings.IdentityTokenLifetime">Identity token lifetime (seconds)</label>
+                        <input class="bp-input" asp-for="Settings.IdentityTokenLifetime" min="60" max="3600" disabled="@(!canEdit)" />
+                        <span class="bp-field-error" asp-validation-for="Settings.IdentityTokenLifetime" data-field-error="Settings.IdentityTokenLifetime"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Settings.AuthorizationCodeLifetime">Authorization code lifetime (seconds)</label>
+                        <input class="bp-input" asp-for="Settings.AuthorizationCodeLifetime" min="30" max="600" disabled="@(!canEdit)" />
+                        <span class="bp-field-error" asp-validation-for="Settings.AuthorizationCodeLifetime" data-field-error="Settings.AuthorizationCodeLifetime"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Settings.RefreshTokenUsage">Refresh token usage</label>
+                        <select class="bp-input" asp-for="Settings.RefreshTokenUsage" disabled="@(!canEdit)">
+                            <option value="@nameof(TokenUsage.OneTimeOnly)">One-time use (rotate)</option>
+                            <option value="@nameof(TokenUsage.ReUse)">Reusable</option>
+                        </select>
+                        <span class="bp-field-error" asp-validation-for="Settings.RefreshTokenUsage" data-field-error="Settings.RefreshTokenUsage"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Settings.RefreshTokenExpiration">Refresh token expiration</label>
+                        <select class="bp-input" asp-for="Settings.RefreshTokenExpiration" disabled="@(!canEdit)">
+                            <option value="@nameof(TokenExpiration.Absolute)">Absolute</option>
+                            <option value="@nameof(TokenExpiration.Sliding)">Sliding</option>
+                        </select>
+                        <span class="bp-field-error" asp-validation-for="Settings.RefreshTokenExpiration" data-field-error="Settings.RefreshTokenExpiration"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Settings.AbsoluteRefreshTokenLifetime">Absolute refresh lifetime (seconds)</label>
+                        <input class="bp-input" asp-for="Settings.AbsoluteRefreshTokenLifetime" min="0" max="7776000" disabled="@(!canEdit)" />
+                        <span class="bp-field-error" asp-validation-for="Settings.AbsoluteRefreshTokenLifetime" data-field-error="Settings.AbsoluteRefreshTokenLifetime"></span>
+                    </div>
+                    <div class="bp-field">
+                        <label asp-for="Settings.SlidingRefreshTokenLifetime">Sliding refresh lifetime (seconds)</label>
+                        <input class="bp-input" asp-for="Settings.SlidingRefreshTokenLifetime" min="0" max="7776000" disabled="@(!canEdit)" />
+                        <span class="bp-field-error" asp-validation-for="Settings.SlidingRefreshTokenLifetime" data-field-error="Settings.SlidingRefreshTokenLifetime"></span>
+                    </div>
+                </div>
+
+                @if (canEdit)
+                {
+                    <button class="bp-button bp-button-block" type="submit">Save client</button>
+                }
+            </form>
+        </article>
+
+        <div class="bp-stack">
+            <article class="bp-card bp-console-card" data-form-card>
+                <div class="bp-console-card-head">
+                    <h2>Client secrets</h2>
+                    <p class="bp-muted">
+                        @if (Model.Settings.RequireClientSecret)
+                        {
+                            <text>Rotate by generating a new secret, deploying it to the caller, then revoking the old one.</text>
+                        }
+                        else
+                        {
+                            <text>Public clients cannot hold a secret. They prove possession with PKCE instead.</text>
+                        }
+                    </p>
+                </div>
+
+                @if (Model.Secrets.Count > 0)
+                {
+                    <ul class="bp-manage-list">
+                        @foreach (var secret in Model.Secrets)
+                        {
+                            <li class="bp-manage-row">
+                                <div class="bp-manage-meta">
+                                    <span class="bp-manage-title">
+                                        @(secret.Description ?? "Unnamed secret")
+                                        @if (secret.IsExpired)
+                                        {
+                                            <span class="bp-badge bp-badge--warn">Expired</span>
+                                        }
+                                    </span>
+                                    <p class="bp-manage-value">
+                                        Created @secret.Created.ToString("yyyy-MM-dd") UTC,
+                                        @(secret.Expiration is { } expiration ? $"expires {expiration:yyyy-MM-dd} UTC" : "no expiry")
+                                    </p>
+                                </div>
+                                @if (Model.CanManageSecrets)
+                                {
+                                    <form method="post" asp-page-handler="RevokeSecret" asp-route-id="@Model.Id" asp-route-secretId="@secret.Id" data-ajax-form>
+                                        <p class="bp-field-error" data-form-error role="alert" hidden></p>
+                                        <button class="bp-button-secondary" type="submit">Revoke</button>
+                                    </form>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="bp-muted">No secrets.</p>
+                }
+
+                @if (Model.CanManageSecrets && Model.Settings.RequireClientSecret)
+                {
+                    <form method="post" asp-page-handler="CreateSecret" asp-route-id="@Model.Id">
+                        <p class="bp-field-error" data-form-error role="alert" hidden></p>
+                        <div class="bp-field">
+                            <label asp-for="SecretInput.Description">Secret label</label>
+                            <input class="bp-input" asp-for="SecretInput.Description" placeholder="Local development" data-required-message="Describe where this secret is used." />
+                            <span class="bp-field-error" asp-validation-for="SecretInput.Description" data-field-error="SecretInput.Description"></span>
+                        </div>
+                        <div class="bp-field">
+                            <label asp-for="SecretInput.ExpiresInDays">Expires in (days)</label>
+                            <input class="bp-input" asp-for="SecretInput.ExpiresInDays" min="1" max="730" placeholder="Leave empty for no expiry" />
+                            <span class="bp-field-error" asp-validation-for="SecretInput.ExpiresInDays" data-field-error="SecretInput.ExpiresInDays"></span>
+                        </div>
+                        <button class="bp-button bp-button-block" type="submit">Generate secret</button>
+                    </form>
+                }
+            </article>
+
+            <article class="bp-card bp-console-card">
+                <div class="bp-console-card-head">
+                    <h2>Record</h2>
+                </div>
+                <dl class="bp-console-facts">
+                    <dt>Created</dt>
+                    <dd>@Model.Created.ToString("yyyy-MM-dd HH:mm") UTC</dd>
+                    <dt>Updated</dt>
+                    <dd>@(Model.Updated is { } updated ? $"{updated:yyyy-MM-dd HH:mm} UTC" : "Never")</dd>
+                </dl>
+            </article>
+
+            @if (Model.CanManageClients && !Model.IsSystem)
+            {
+                <partial name="/Areas/Admin/Pages/Identity/_DeleteCard.cshtml" model="@(new DeleteCardModel(Model.ClientId, "client", Model.Id))" />
+            }
+        </div>
+    </div>
+</section>

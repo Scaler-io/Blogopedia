@@ -19,6 +19,14 @@ public sealed class IdentitySeedOptions
         DisplayName = "Blogopedia Content Manager",
         Password = "Blogopedia-Manager-1!"
     };
+
+    public SeedAccount IdentityAdmin { get; set; } = new()
+    {
+        Email = "identity-admin@blogopedia.dev",
+        UserName = "identity-admin",
+        DisplayName = "Blogopedia Identity Admin",
+        Password = "Blogopedia-Identity-1!"
+    };
 }
 
 public sealed class SeedAccount

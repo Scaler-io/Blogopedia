@@ -30,6 +30,7 @@ Mirror Ecoeden-style structure:
 - Use the shared design system for look and spacing.
 - Admin and User may differ in density and navigation. They share theme tokens.
 - Unauthenticated visits redirect to Identity Server. Do not rebuild login, register, forgot password, or reset password inside either SPA.
+- SPA and mobile OIDC clients, redirect URIs, post-logout URIs, CORS origins, and scopes are configured in the Identity console through the Chrome DevTools MCP with `.cursor/skills/blogopedia-identity-config/SKILL.md`. Do not change `IdentityCatalog` or Identity Server appsettings to add a new SPA port or callback. The SPA environment only holds the authority URL, `client_id`, and scopes; never a secret.
 - SPA headers, cards, fields, alerts, and empty states follow the same green editorial language as the Stitch auth screens: `paper` canvas, `surface` cards, hairline `line` borders, `nav` header, accent actions, sentence-case copy.
 - Keep Blogopedia product names. Do not ship Leafline branding or Tailwind from the Stitch HTML.
 - Build the touched SPA after the change.

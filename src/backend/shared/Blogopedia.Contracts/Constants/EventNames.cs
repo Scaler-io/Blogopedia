@@ -11,6 +11,7 @@ public static class EventNames
     public const string AdminPasswordResetRequested = "AdminPasswordResetRequested";
     public const string AdminSecurityCodeIssued = "AdminSecurityCodeIssued";
     public const string AdminAccountSecurityChanged = "AdminAccountSecurityChanged";
+    public const string IdentityConfigurationChanged = "IdentityConfigurationChanged";
 
     public const string UserProfileUpserted = "UserProfileUpserted";
     public const string UserDeactivated = "UserDeactivated";

@@ -32,6 +32,7 @@ This document is the architecture and contract source. Slice status, completed w
 
 - Role `Content-Manager` → Content Manager
 - Role `ADMIN` → Admin; ADMIN can perform Content Manager actions and site administration
+- Role `Identity-Admin` → Identity platform administrator; manages Identity Server clients, API resources, API scopes, identity resources, and client secrets through the Identity Server console. `ADMIN` does not include `Identity-Admin`, and `Identity-Admin` does not include `ADMIN` (separation of duties). One staff account may hold both roles
 - Staff accounts are created by ADMIN. Admin SPA has no public self-registration
 
 A person may hold more than one role **inside one tenant**. The effective role set is the union of that account’s roles. The effective permission set is the union of the permissions mapped to those roles. A user-tenant account cannot sign in to Admin SPA. An admin-tenant account cannot sign in to User SPA or Mobile. The same email may exist in both tenants as two separate accounts with separate ids.
@@ -57,6 +58,7 @@ v1 does not assign permissions directly to a user. ADMIN assigns roles. Permissi
 - **Content Creator**: Reader capabilities plus create/edit own drafts, upload media for own posts, submit for review, see own unpublished posts, receive review outcomes
 - **Content Manager**: review queue, approve/publish/reject/unpublish any post, moderate comments, manage categories/tags, view engagement summaries, **view the normal (user-tenant) user list**
 - **ADMIN**: Content Manager capabilities plus site settings, maintenance flags, featured posts, staff directory, role assignment, account activate/deactivate, audit access
+- **Identity-Admin**: Identity Server console only — read the OIDC configuration, manage API scopes, API resources, and identity resources, register clients with grant types, scopes, and redirect URIs, and generate or revoke client secrets. No content, settings, or staff capabilities
 
 ### Permission catalog
 
@@ -107,6 +109,12 @@ Permission names use `resource:action`. Each tenant has its own catalog. A permi
 - `profile:read-own` — read staff `/me`
 - `profile:update-own` — update staff profile
 - `notification:read-own` — staff inbox
+- `identity-config:read` — view Identity Server clients, API resources, API scopes, and identity resources
+- `identity-resource:manage` — create, update, and delete API scopes, API resources, and identity resources
+- `identity-client:manage` — create, update, and delete clients, grant types, allowed scopes, redirect URIs, CORS origins, and token lifetimes
+- `identity-secret:manage` — generate and revoke client secrets
+
+The four `identity-*` permissions authorize the Identity Server console (Razor Pages on the admin-tenant cookie). Gateway and domain APIs never consume them.
 
 ### Role to permission maps
 
@@ -138,6 +146,11 @@ Permission names use `resource:action`. Each tenant has its own catalog. A permi
 - `account:assign-roles`, `account:activate`, `account:reset-password`
 - `settings:read`, `settings:update`
 - `audit:read`
+
+**`Identity-Admin`**
+
+- `identity-config:read`, `identity-resource:manage`, `identity-client:manage`, `identity-secret:manage`
+- `profile:read-own`, `profile:update-own`, `notification:read-own`
 
 Anonymous browse still works without a token for published content, search, public settings, and ready media on published posts. Authenticated writes require the matching tenant token **and** the permission for that action.
 
@@ -262,6 +275,7 @@ MassTransit tracing joins this shared setup when the broker is wired.
   - User login page: `/user/account/login` (also register, forgot password, logout)
   - Admin login page: `/admin/account/login` (login, 2FA, forgot/reset password, and logout; no public register)
   - Admin Account Center: `/admin/account/manage/**` for a signed-in admin to change password, add and verify a phone number, and manage 2FA over email or SMS
+  - Identity console: `/admin/identity/**` for `Identity-Admin` staff to manage `ids_config_db` (clients, grant types, scopes, API resources, identity resources, secrets). Writes need a fresh step-up code, behind the `IdentityAdmin:Enabled` switch
 - Issues user access tokens after Authorization Code + PKCE
 - Issues machine access tokens after Client Credentials
 - Owns credentials, lockout, roles, permissions, role-permission maps, and tenant membership
