@@ -1,16 +1,27 @@
 @page
 @model IdentityServer.Host.Pages.Ciba.IndexModel
+@{
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
+    ViewData["Title"] = "Confirm login — Blogopedia";
+    ViewData["AuthEmblem"] = "lock";
+}
 
-<section class="bp-auth">
-    <div class="bp-card bp-auth-card bp-auth-card-wide">
-        <p class="bp-kicker">Identity Server</p>
+<section class="bp-auth-split">
+    <div class="bp-auth-intro">
+        <partial name="_AuthEmblem" />
+        <h1>@Model.LoginRequest.Client.ClientName</h1>
+        <p class="bp-muted">Verify that this identifier matches what the client is displaying: <em>@Model.LoginRequest.BindingMessage</em></p>
+    </div>
+
+    <article class="bp-card bp-auth-card">
         @if (Model.LoginRequest.Client.LogoUri != null)
         {
             <div class="bp-client-logo"><img src="@Model.LoginRequest.Client.LogoUri" alt="" /></div>
         }
-        <h1>@Model.LoginRequest.Client.ClientName</h1>
-        <p class="bp-muted">Verify that this identifier matches what the client is displaying: <em>@Model.LoginRequest.BindingMessage</em></p>
-        <p class="bp-muted">Do you wish to continue?</p>
-        <a class="bp-button" asp-page="/Ciba/Consent" asp-route-id="@Model.LoginRequest.InternalId">Yes, continue</a>
-    </div>
+        <header class="bp-auth-card-head">
+            <h2>Continue?</h2>
+            <p class="bp-muted">Do you wish to continue with this backchannel login?</p>
+        </header>
+        <a class="bp-button bp-button-block" asp-page="/Ciba/Consent" asp-route-id="@Model.LoginRequest.InternalId">Yes, continue</a>
+    </article>
 </section>

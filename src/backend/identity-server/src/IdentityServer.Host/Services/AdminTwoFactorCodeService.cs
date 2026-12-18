@@ -20,7 +20,9 @@ public sealed class AdminTwoFactorCodeService(
 {
     public const string TokenProvider = "Blogopedia.AdminTwoFactor";
     public const string TokenName = "Code";
+    public const string IssuedAtTokenName = "IssuedAt";
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan ResendCooldown = TimeSpan.FromMinutes(1);
 
     public async Task IssueAndShareAsync(AdminUser user, CancellationToken cancellationToken = default)
     {
@@ -35,6 +37,16 @@ public sealed class AdminTwoFactorCodeService(
             if (!result.Succeeded)
             {
                 throw new InvalidOperationException($"Failed to store admin 2FA code for {user.Id}: {string.Join(", ", result.Errors.Select(error => error.Description))}");
+            }
+
+            var issuedAt = await userManager.SetAuthenticationTokenAsync(
+                user,
+                TokenProvider,
+                IssuedAtTokenName,
+                DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
+            if (!issuedAt.Succeeded)
+            {
+                throw new InvalidOperationException($"Failed to store admin 2FA issue time for {user.Id}: {string.Join(", ", issuedAt.Errors.Select(error => error.Description))}");
             }
 
             logger.Here().Information("Admin 2FA code issued for {AccountId}", user.Id);
@@ -112,8 +124,31 @@ public sealed class AdminTwoFactorCodeService(
             }
 
             await userManager.RemoveAuthenticationTokenAsync(user, TokenProvider, TokenName);
+            await userManager.RemoveAuthenticationTokenAsync(user, TokenProvider, IssuedAtTokenName);
             codeInbox.Forget(user.Id);
             return true;
+        }
+        finally
+        {
+            logger.Here().MethodExited();
+        }
+    }
+
+    public async Task<int> GetResendWaitSecondsAsync(AdminUser user, CancellationToken cancellationToken = default)
+    {
+        logger.Here().MethodEntered();
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var stored = await userManager.GetAuthenticationTokenAsync(user, TokenProvider, IssuedAtTokenName);
+            if (!long.TryParse(stored, NumberStyles.None, CultureInfo.InvariantCulture, out var issuedUnix))
+            {
+                return 0;
+            }
+
+            var elapsed = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - issuedUnix;
+            var remaining = (int)ResendCooldown.TotalSeconds - (int)elapsed;
+            return remaining > 0 ? remaining : 0;
         }
         finally
         {

@@ -35,7 +35,7 @@
 .bp-home-hero .bp-button-secondary {
   background: transparent;
   color: var(--bp-color-nav-ink);
-  border-color: rgba(244, 251, 247, 0.4);
+  border-color: var(--bp-color-accent-soft);
 }
 
 .bp-home-links {
@@ -54,15 +54,6 @@
 .bp-auth {
   display: grid;
   place-items: start center;
-}
-
-.bp-auth-card {
-  width: min(100%, var(--bp-auth-width));
-  box-shadow: var(--bp-shadow-md);
-}
-
-.bp-auth-card-wide {
-  width: min(100%, 40rem);
 }
 
 .bp-host {
@@ -165,10 +156,6 @@
 }
 
 @media (max-width: 767px) {
-  .bp-nav {
-    padding-inline: var(--bp-space-4);
-  }
-
   .bp-home-hero {
     padding: var(--bp-space-5);
   }

@@ -7,6 +7,7 @@ using Duende.IdentityServer.Validation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using IdentityServer.Host.Pages;
 
 namespace IdentityServer.Host.Pages.Ciba;
 
@@ -55,7 +56,7 @@ public class Consent : PageModel
         if (request == null || request.Subject.GetSubjectId() != User.GetSubjectId())
         {
             _logger.Here().InvalidId(Input.Id);
-            return RedirectToPage("/Home/Error/Index");
+            return this.Complete(RedirectToPage("/Home/Error/Index"));
         }
 
         CompleteBackchannelLoginRequest? result = null;
@@ -108,15 +109,15 @@ public class Consent : PageModel
             // communicate outcome of consent back to identityserver
             await _interaction.CompleteLoginRequestAsync(result, ct);
 
-            return RedirectToPage("/Ciba/All");
+            return this.Complete(RedirectToPage("/Ciba/All"));
         }
 
         // we need to redisplay the consent UI
         if (!await SetViewModelAsync(Input.Id, ct))
         {
-            return RedirectToPage("/Home/Error/Index");
+            return this.Complete(RedirectToPage("/Home/Error/Index"));
         }
-        return Page();
+        return this.Complete(Page());
     }
 
     private async Task<bool> SetViewModelAsync(string? id, CancellationToken ct)

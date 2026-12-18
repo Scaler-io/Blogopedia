@@ -1,11 +1,23 @@
 @page
 @model IdentityServer.Host.Pages.Device.SuccessModel
+@{
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
+    ViewData["Title"] = "Device authorized — Blogopedia";
+    ViewData["AuthEmblem"] = "login";
+}
 
-<section class="bp-auth">
-    <div class="bp-card bp-auth-card">
-        <p class="bp-kicker">Identity Server</p>
-        <h1>Success</h1>
+<section class="bp-auth-split">
+    <div class="bp-auth-intro">
+        <partial name="_AuthEmblem" />
+        <h1>The device is authorized.</h1>
         <p class="bp-muted">You have successfully authorized the device.</p>
-        <a class="bp-button" href="~/">Back to home</a>
     </div>
+
+    <article class="bp-card bp-auth-card">
+        <header class="bp-auth-card-head">
+            <h2>Success</h2>
+            <p class="bp-muted">You can return to the device or go back home.</p>
+        </header>
+        <a class="bp-button bp-button-block" href="~/">Back to home</a>
+    </article>
 </section>

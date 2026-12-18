@@ -1,12 +1,24 @@
 @page
 @model IdentityServer.Host.Pages.Redirect.IndexModel
+@{
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
+    ViewData["Title"] = "Returning — Blogopedia";
+    ViewData["AuthEmblem"] = "login";
+}
 
-<section class="bp-auth">
-    <div class="bp-card bp-auth-card">
-        <p class="bp-kicker">Identity Server</p>
-        <h1>Returning to the application</h1>
+<section class="bp-auth-split">
+    <div class="bp-auth-intro">
+        <partial name="_AuthEmblem" />
+        <h1>Returning to the application.</h1>
         <p class="bp-muted">Once complete, you may close this tab.</p>
     </div>
+
+    <article class="bp-card bp-auth-card">
+        <header class="bp-auth-card-head">
+            <h2>Continuing</h2>
+            <p class="bp-muted">You are being sent back to the application.</p>
+        </header>
+    </article>
 </section>
 
 <meta http-equiv="refresh" content="0;url=@Model.RedirectUri" data-url="@Model.RedirectUri">

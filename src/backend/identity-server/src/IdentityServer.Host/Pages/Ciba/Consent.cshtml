@@ -11,7 +11,7 @@
     <p class="bp-muted">Verify that this identifier matches what the client is displaying: <em>@Model.View.BindingMessage</em></p>
     <p class="bp-muted">Uncheck the permissions you do not wish to grant.</p>
 
-    <partial name="_ValidationSummary" />
+    <partial name="_FormErrors" />
 
     <form asp-page="/Ciba/Consent">
         <input type="hidden" asp-for="Input.Id" />

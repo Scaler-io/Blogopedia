@@ -59,6 +59,12 @@ public sealed class IdentitySeeder(
         await adminDb.Database.MigrateAsync(cancellationToken);
         logger.Here().Information("Identity stores migrated");
 
+        if (await IsAlreadySeededAsync(cancellationToken))
+        {
+            logger.Here().Information("Identity seed skipped because stores are already seeded");
+            return new IdentitySeedResult(0, 0, 0);
+        }
+
         var resources = await SeedConfigurationAsync(cancellationToken);
         var roles = await SeedRolesAndPermissionsAsync(cancellationToken);
         var accounts = await SeedAccountsAsync(cancellationToken);
@@ -121,6 +127,18 @@ public sealed class IdentitySeeder(
         await configurationDb.SaveChangesAsync(cancellationToken);
         logger.Here().Information("Identity configuration seed applied {ChangeCount} missing catalog rows", changes);
         return changes;
+    }
+
+    private async Task<bool> IsAlreadySeededAsync(CancellationToken cancellationToken)
+    {
+        var hasAdminClient = await configurationDb.Clients.AnyAsync(
+            client => client.ClientId == Clients.AdminSpa,
+            cancellationToken);
+        var hasAdminRole = await roleManager.RoleExistsAsync(Roles.Admin);
+        var hasManagerRole = await roleManager.RoleExistsAsync(Roles.ContentManager);
+        var hasAdminAccount = await userManager.FindByEmailAsync(seedOptions.Admin.Email) is not null;
+        var hasManagerAccount = await userManager.FindByEmailAsync(seedOptions.ContentManager.Email) is not null;
+        return hasAdminClient && hasAdminRole && hasManagerRole && hasAdminAccount && hasManagerAccount;
     }
 
     private async Task<int> RemoveInvalidRoleAndPermissionApiScopesAsync(CancellationToken cancellationToken)

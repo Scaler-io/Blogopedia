@@ -8,6 +8,7 @@ using IdentityServer.Host.Pages.Consent;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using IdentityServer.Host.Pages;
 using Microsoft.Extensions.Options;
 
 namespace IdentityServer.Host.Pages.Device;
@@ -47,7 +48,7 @@ public class Index : PageModel
 
         if (!await SetViewModelAsync(userCode, ct))
         {
-            ModelState.AddModelError("", DeviceOptions.InvalidUserCode);
+            ModelState.AddModelError("userCode", DeviceOptions.InvalidUserCode);
             return Page();
         }
 
@@ -62,7 +63,7 @@ public class Index : PageModel
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
         var request = await _interaction.GetAuthorizationContextAsync(Input.UserCode ?? throw new ArgumentNullException(nameof(Input.UserCode)), ct);
-        if (request == null) return RedirectToPage("/Home/Error/Index");
+        if (request == null) return this.Complete(RedirectToPage("/Home/Error/Index"));
 
         ConsentResponse? grantedConsent = null;
 
@@ -119,15 +120,15 @@ public class Index : PageModel
             await _interaction.HandleRequestAsync(Input.UserCode, grantedConsent, ct);
 
             // indicate that's it ok to redirect back to authorization endpoint
-            return RedirectToPage("/Device/Success");
+            return this.Complete(RedirectToPage("/Device/Success"));
         }
 
         // we need to redisplay the consent UI
         if (!await SetViewModelAsync(Input.UserCode, ct))
         {
-            return RedirectToPage("/Home/Error/Index");
+            return this.Complete(RedirectToPage("/Home/Error/Index"));
         }
-        return Page();
+        return this.Complete(Page());
     }
 
 

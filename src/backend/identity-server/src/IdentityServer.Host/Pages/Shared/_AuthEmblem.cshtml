@@ -1,0 +1,44 @@
+@{
+    var emblem = ViewData["AuthEmblem"] as string ?? "login";
+}
+<div class="bp-auth-emblem" aria-hidden="true">
+    @if (emblem == "register")
+    {
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 8h18l8 8v24a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2Z"></path>
+            <path d="M30 8v8h8"></path>
+            <path d="M17 22h14"></path>
+            <path d="M17 28h10"></path>
+            <path d="M24 37c0-4 2.5-6.5 6.5-6.5 0 4-2.5 6.5-6.5 6.5Z"></path>
+        </svg>
+    }
+    else if (emblem == "forgot")
+    {
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="11" width="36" height="26" rx="3"></rect>
+            <path d="m6 14 18 12 18-12"></path>
+            <circle cx="24" cy="26" r="4.5"></circle>
+            <path d="M22.5 26c1.5-1.5 3-1.5 3.5 0-.5 1.5-2 1.5-3.5 0Z"></path>
+        </svg>
+    }
+    else if (emblem == "reset" || emblem == "lock")
+    {
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="11" y="21" width="26" height="19" rx="3"></rect>
+            <path d="M16 21v-5a8 8 0 1 1 16 0v5"></path>
+            <circle cx="24" cy="30" r="2.25"></circle>
+            <path d="M24 32.25V35"></path>
+        </svg>
+    }
+    else
+    {
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 12c6-2 12-1 18 3 6-4 12-5 18-3v24c-6-2-12-1-18 3-6-4-12-5-18-3V12Z"></path>
+            <path d="M24 15v24"></path>
+            <path d="M11 20h7"></path>
+            <path d="M11 25h6"></path>
+            <path d="M30 20c2.5-2.5 5.5-2.5 7 0-1.5 2.5-4.5 2.5-7 0Z"></path>
+            <path d="M30 26h7"></path>
+        </svg>
+    }
+</div>

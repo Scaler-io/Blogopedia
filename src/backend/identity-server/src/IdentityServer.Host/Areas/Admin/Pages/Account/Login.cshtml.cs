@@ -41,19 +41,19 @@ public sealed class LoginModel(
             using var activity = IdentityTelemetry.Source.StartActivity("admin.page.login");
             if (!ModelState.IsValid)
             {
-                return Page();
+                return this.Complete(Page());
             }
 
             var result = await signInService.CheckPasswordAsync(Input.Username, Input.Password, cancellationToken);
             if (!result.Succeeded || result.User is null)
             {
-                ModelState.AddModelError(string.Empty, result.Error ?? "Invalid username or password");
-                return Page();
+                ModelState.AddModelError("Input.Password", result.Error ?? "Invalid username or password");
+                return this.Complete(Page());
             }
 
             logger.Here().Information("Admin login requires 2FA for {AccountId}", result.User.Id);
             await twoFactorCodes.IssueAndShareAsync(result.User, cancellationToken);
-            return RedirectToPage("/Account/LoginWith2fa", new { returnUrl = Input.ReturnUrl, rememberLogin = Input.RememberLogin });
+            return this.Complete(RedirectToPage("/Account/LoginWith2fa", new { returnUrl = Input.ReturnUrl, rememberLogin = Input.RememberLogin }));
         }
         finally
         {

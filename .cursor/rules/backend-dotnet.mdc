@@ -18,3 +18,6 @@ alwaysApply: false
 - User access tokens and machine tokens stay separate. Internal endpoints do not accept user tokens.
 - Keep `/api/v1` path versioning and the Blogopedia error envelope. Do not switch to Groceteria `ApiResponse` or `api/v{version}` routes.
 - Build `src/backend/Blogopedia.Backend.sln` after backend changes.
+- Identity Server login, register, forgot password, reset password, and 2FA pages post with antiforgery and validate on the server. AJAX form posts must send the antiforgery token and the `X-Requested-With: XMLHttpRequest` header. Keep field names and routes unchanged.
+- Never build Identity Server queries by concatenating user input. Use ASP.NET Identity, Duende stores, or EF parameters.
+- Admin 2FA resend is allowed only after 60 seconds. The page timer is a convenience; the server rejects earlier resend requests.

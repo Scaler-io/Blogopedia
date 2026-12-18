@@ -6,23 +6,44 @@
     {
         name = Context.User?.GetDisplayName();
     }
+
+    var prompt = ViewData["AuthHeaderPrompt"] as string;
+    var actionText = ViewData["AuthHeaderActionText"] as string;
+    var actionHref = ViewData["AuthHeaderActionHref"] as string;
+    var showBack = true.Equals(ViewData["AuthHeaderShowBack"]);
 }
 
 <header class="bp-nav">
     <a href="~/" class="bp-brand">
-        <span class="bp-brand-mark" aria-hidden="true"></span>
+        <partial name="_BrandMark" />
         Blogopedia
     </a>
 
-    <div class="bp-actions">
+    <div class="bp-nav-actions">
         @if (!string.IsNullOrWhiteSpace(name))
         {
             <span class="bp-badge">@name</span>
-            <a class="bp-button-secondary" asp-page="/Account/Logout/Index">Logout</a>
+            <a class="bp-nav-action" asp-page="/Account/Logout/Index">Logout</a>
+        }
+        else if (!string.IsNullOrWhiteSpace(actionText) && !string.IsNullOrWhiteSpace(actionHref))
+        {
+            @if (!string.IsNullOrWhiteSpace(prompt))
+            {
+                <span class="bp-nav-prompt">@prompt</span>
+            }
+            <a class="bp-nav-action" href="@actionHref">
+                @if (showBack)
+                {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m15 18-6-6 6-6"></path>
+                    </svg>
+                }
+                @actionText
+            </a>
         }
         else
         {
-            <a class="bp-button" href="~/admin/account/login">Admin login</a>
+            <a class="bp-nav-action" href="~/admin/account/login">Admin login</a>
         }
     </div>
 </header>

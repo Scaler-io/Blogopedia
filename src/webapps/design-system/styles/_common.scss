@@ -181,6 +181,28 @@ img {
   font: inherit;
 }
 
+.bp-input[aria-invalid="true"] {
+  border-color: var(--bp-color-warn);
+}
+
+.bp-field-error {
+  margin: 0;
+  color: var(--bp-color-warn);
+  font-size: var(--bp-font-sm);
+}
+
+.bp-field-error:empty,
+.bp-field-error[hidden] {
+  display: none;
+}
+
+.bp-button:disabled,
+.bp-button-secondary:disabled,
+.bp-button-link:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .bp-check {
   display: flex;
   align-items: center;

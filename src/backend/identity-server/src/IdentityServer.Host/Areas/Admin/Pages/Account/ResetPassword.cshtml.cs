@@ -50,7 +50,7 @@ public sealed class ResetPasswordModel(
             using var activity = IdentityTelemetry.Source.StartActivity("admin.page.reset-password");
             if (!ModelState.IsValid)
             {
-                return Page();
+                return this.Complete(Page());
             }
 
             var user = await userManager.FindByIdAsync(Input.UserId);
@@ -58,7 +58,7 @@ public sealed class ResetPasswordModel(
             {
                 logger.Here().Information("Admin password reset rejected because the account is missing or inactive");
                 ModelState.AddModelError(string.Empty, "The reset link is invalid or expired");
-                return Page();
+                return this.Complete(Page());
             }
 
             string decodedToken;
@@ -69,7 +69,7 @@ public sealed class ResetPasswordModel(
             catch (FormatException)
             {
                 ModelState.AddModelError(string.Empty, "The reset link is invalid or expired");
-                return Page();
+                return this.Complete(Page());
             }
 
             var result = await userManager.ResetPasswordAsync(user, decodedToken, Input.Password);
@@ -77,16 +77,16 @@ public sealed class ResetPasswordModel(
             {
                 foreach (var error in result.Errors)
                 {
-                    ModelState.AddModelError(string.Empty, error.Description);
+                    ModelState.AddModelError("Input.Password", error.Description);
                 }
 
                 logger.Here().Information("Admin password reset failed for {AccountId}", user.Id);
-                return Page();
+                return this.Complete(Page());
             }
 
             logger.Here().Information("Admin password reset completed for {AccountId}", user.Id);
             Completed = true;
-            return Page();
+            return this.Complete(Page(), completedMessage: "Password updated. Sign in again. Two-factor verification still applies.");
         }
         finally
         {

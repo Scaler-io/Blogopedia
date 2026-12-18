@@ -33,6 +33,8 @@ Read [reference.md](reference.md) for host, DI, pipeline, shared placement, and 
 - Keep the Blogopedia error envelope. Do not switch to Groceteria `ApiResponse` or `api/v{version}` routes.
 - Shared OpenAPI filters, versioned documents, and error examples live in Hosting. A service adds its own success examples through `IOpenApiExample<T>`.
 - Add or update tests in the owning `*.Tests` project.
+- Identity Server account forms keep antiforgery tokens, server-side validation, and parameterized Identity or EF calls. Browser AJAX may skip a full page refresh, but it must not replace those server checks.
+- Identity Server 2FA resend stays disabled for 60 seconds after a code is issued. Enforce that cooldown on the server, not only in the page script.
 
 ## Host workflow
 

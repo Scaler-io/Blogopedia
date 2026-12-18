@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using IdentityServer.Host.Pages;
 
 namespace IdentityServer.Host.Pages.Login;
 
@@ -89,15 +90,15 @@ public class Index : PageModel
                 {
                     // The client is native, so this change in how to
                     // return the response is for better UX for the end user.
-                    return this.LoadingPage(Input.ReturnUrl);
+                    return this.Complete(this.LoadingPage(Input.ReturnUrl));
                 }
 
-                return Redirect(Input.ReturnUrl ?? "~/");
+                return this.Complete(Redirect(Input.ReturnUrl ?? "~/"));
             }
             else
             {
                 // since we don't have a valid context, then we just go back to the home page
-                return Redirect("~/");
+                return this.Complete(Redirect("~/"));
             }
         }
 
@@ -136,21 +137,21 @@ public class Index : PageModel
                     {
                         // The client is native, so this change in how to
                         // return the response is for better UX for the end user.
-                        return this.LoadingPage(Input.ReturnUrl);
+                        return this.Complete(this.LoadingPage(Input.ReturnUrl));
                     }
 
                     // we can trust model.ReturnUrl since GetAuthorizationContextAsync returned non-null
-                    return Redirect(Input.ReturnUrl ?? "~/");
+                    return this.Complete(Redirect(Input.ReturnUrl ?? "~/"));
                 }
 
                 // request for a local page
                 if (Url.IsLocalUrl(Input.ReturnUrl))
                 {
-                    return Redirect(Input.ReturnUrl);
+                    return this.Complete(Redirect(Input.ReturnUrl));
                 }
                 else if (string.IsNullOrEmpty(Input.ReturnUrl))
                 {
-                    return Redirect("~/");
+                    return this.Complete(Redirect("~/"));
                 }
                 else
                 {
@@ -162,12 +163,12 @@ public class Index : PageModel
             const string error = "invalid credentials";
             await _events.RaiseAsync(new UserLoginFailureEvent(Input.Username, error, clientId: context?.Client.ClientId), ct);
             Telemetry.Metrics.UserLoginFailure(context?.Client.ClientId, IdentityServerConstants.LocalIdentityProvider, error);
-            ModelState.AddModelError(string.Empty, LoginOptions.InvalidCredentialsErrorMessage);
+            ModelState.AddModelError("Input.Password", LoginOptions.InvalidCredentialsErrorMessage);
         }
 
         // something went wrong, show form with error
         await BuildModelAsync(Input.ReturnUrl, ct);
-        return Page();
+        return this.Complete(Page());
     }
 
     private async Task BuildModelAsync(string? returnUrl, CancellationToken ct)

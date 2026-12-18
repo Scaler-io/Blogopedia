@@ -1,27 +1,46 @@
 @page
 @model IdentityServer.Host.Pages.Error.Index
+@{
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
+    ViewData["Title"] = "Error — Blogopedia";
+    ViewData["AuthEmblem"] = "lock";
+}
 
-<section class="bp-auth">
-    <div class="bp-card bp-auth-card">
-        <p class="bp-kicker">Identity Server</p>
-        <h1>Error</h1>
-        <div class="bp-alert bp-alert-danger">
-            Sorry, there was an error
-            @if (Model.View.Error != null)
-            {
-                <strong>
-                    <em>: @Model.View.Error.Error</em>
-                </strong>
-                if (Model.View.Error.ErrorDescription != null)
+<section class="bp-auth-split">
+    <div class="bp-auth-intro">
+        <partial name="_AuthEmblem" />
+        <h1>Something went wrong.</h1>
+        <p class="bp-muted">The identity host could not complete this request.</p>
+    </div>
+
+    <article class="bp-card bp-auth-card">
+        <header class="bp-auth-card-head">
+            <h2>Error</h2>
+        </header>
+        <div class="bp-alert bp-alert-danger" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 8v4"></path>
+                <path d="M12 16h.01"></path>
+            </svg>
+            <div>
+                Sorry, there was an error
+                @if (Model.View.Error != null)
                 {
-                    <div>@Model.View.Error.ErrorDescription</div>
+                    <strong>
+                        <em>: @Model.View.Error.Error</em>
+                    </strong>
+                    if (Model.View.Error.ErrorDescription != null)
+                    {
+                        <div>@Model.View.Error.ErrorDescription</div>
+                    }
                 }
-            }
+            </div>
         </div>
         @if (Model?.View?.Error?.RequestId != null)
         {
             <p class="bp-muted">Request Id: @Model.View.Error.RequestId</p>
         }
-        <a class="bp-button" href="~/">Back to home</a>
-    </div>
+        <a class="bp-button bp-button-block" href="~/">Back to home</a>
+    </article>
 </section>

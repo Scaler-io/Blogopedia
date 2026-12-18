@@ -31,7 +31,7 @@ Deliver:
   - `/admin/account/forgot-password`
   - `/admin/account/reset-password`
   - `/admin/account/logout`
-- `IdentityServer.Seeder` migrates stores and seeds clients, admin roles, permission maps, and bootstrap `ADMIN` and `Content-Manager` accounts
+- `IdentityServer.Seeder` migrates stores and seeds clients, admin roles, permission maps, and bootstrap `ADMIN` and `Content-Manager` accounts. After those rows exist, later seeder runs migrate only and leave existing data unchanged
 - Admin access tokens carry `tenant`, `role`, and `permission`
 - Structured auth logs and OpenTelemetry traces to Jaeger
 - Identity Server pages use the shared green design-system theme, including the home page

@@ -28,6 +28,8 @@ public sealed class LoginWith2faModel(
 
     public string? StatusMessage { get; private set; }
 
+    public int ResendWaitSeconds { get; private set; }
+
     public async Task<IActionResult> OnGetAsync(string? returnUrl, bool rememberLogin)
     {
         logger.Here().MethodEntered();
@@ -41,6 +43,7 @@ public sealed class LoginWith2faModel(
 
             Input = new InputModel { ReturnUrl = returnUrl, RememberLogin = rememberLogin };
             StatusMessage = TempData["TwoFactorStatus"] as string;
+            ResendWaitSeconds = await twoFactorCodes.GetResendWaitSecondsAsync(user);
             return Page();
         }
         finally
@@ -58,12 +61,13 @@ public sealed class LoginWith2faModel(
             var user = await signInManager.GetTwoFactorAuthenticationUserAsync();
             if (user is null)
             {
-                return RedirectToPage("/Account/Login", new { returnUrl = Input.ReturnUrl });
+                return this.Complete(RedirectToPage("/Account/Login", new { returnUrl = Input.ReturnUrl }));
             }
 
+            ResendWaitSeconds = await twoFactorCodes.GetResendWaitSecondsAsync(user, cancellationToken);
             if (!ModelState.IsValid)
             {
-                return Page();
+                return this.Complete(Page(), retryAfterSeconds: ResendWaitSeconds);
             }
 
             var code = Input.Code.Replace(" ", string.Empty, StringComparison.Ordinal);
@@ -72,15 +76,15 @@ public sealed class LoginWith2faModel(
             {
                 await userManager.AccessFailedAsync(user);
                 logger.Here().Information("Admin 2FA challenge failed for {AccountId}", user.Id);
-                ModelState.AddModelError(string.Empty, "Invalid verification code");
-                return Page();
+                ModelState.AddModelError("Input.Code", "Invalid verification code");
+                return this.Complete(Page(), retryAfterSeconds: ResendWaitSeconds);
             }
 
             await userManager.ResetAccessFailedCountAsync(user);
             await HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
             await signInService.CompleteSignInAsync(HttpContext, user, Input.RememberLogin, cancellationToken);
             logger.Here().Information("Admin 2FA challenge succeeded for {AccountId}", user.Id);
-            return await CompleteReturnUrlAsync(Input.ReturnUrl);
+            return this.Complete(await CompleteReturnUrlAsync(Input.ReturnUrl));
         }
         finally
         {
@@ -96,12 +100,31 @@ public sealed class LoginWith2faModel(
             var user = await signInManager.GetTwoFactorAuthenticationUserAsync();
             if (user is null)
             {
-                return RedirectToPage("/Account/Login", new { returnUrl = Input.ReturnUrl });
+                return this.Complete(RedirectToPage("/Account/Login", new { returnUrl = Input.ReturnUrl }));
+            }
+
+            ModelState.Remove("Input.Code");
+            ModelState.Remove("Code");
+            ResendWaitSeconds = await twoFactorCodes.GetResendWaitSecondsAsync(user, cancellationToken);
+            if (ResendWaitSeconds > 0)
+            {
+                ModelState.AddModelError("Input.Code", $"You can resend the code in {ResendWaitSeconds} seconds.");
+                logger.Here().Information("Admin 2FA resend blocked for {AccountId} for {WaitSeconds} seconds", user.Id, ResendWaitSeconds);
+                return this.Complete(Page(), retryAfterSeconds: ResendWaitSeconds);
             }
 
             await twoFactorCodes.IssueAndShareAsync(user, cancellationToken);
             TempData["TwoFactorStatus"] = "A new verification code was issued.";
             logger.Here().Information("Admin 2FA code resent for {AccountId}", user.Id);
+            ResendWaitSeconds = (int)AdminTwoFactorCodeService.ResendCooldown.TotalSeconds;
+            if (AuthFormResults.IsAjax(Request))
+            {
+                return this.Complete(
+                    Page(),
+                    statusMessage: "A new verification code was issued.",
+                    retryAfterSeconds: ResendWaitSeconds);
+            }
+
             return RedirectToPage("/Account/LoginWith2fa", new { returnUrl = Input.ReturnUrl, rememberLogin = Input.RememberLogin });
         }
         finally

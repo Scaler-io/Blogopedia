@@ -1,22 +1,28 @@
 @page
 @model IdentityServer.Host.Pages.Device.Index
+@{
+    ViewData["Title"] = "Device authorization — Blogopedia";
+}
 
 @if (string.IsNullOrWhiteSpace(Model.Input?.UserCode))
 {
     <section class="bp-auth">
         <div class="bp-card bp-auth-card">
-            <p class="bp-kicker">Identity Server</p>
-            <h1>User code</h1>
-            <p class="bp-muted">Enter the code displayed on your device.</p>
+            <header class="bp-auth-card-head">
+                <p class="bp-kicker">Identity Server</p>
+                <h1>User code</h1>
+                <p class="bp-muted">Enter the code displayed on your device.</p>
+            </header>
 
-            <partial name="_ValidationSummary" />
+            <partial name="_FormErrors" />
 
             <form asp-page="/Device/Index" method="get">
                 <div class="bp-field">
                     <label for="userCode">User code</label>
                     <input class="bp-input" id="userCode" name="userCode" autofocus />
+                    <span class="bp-field-error" data-field-error="userCode">@(ViewContext.ModelState["userCode"]?.Errors.FirstOrDefault()?.ErrorMessage)</span>
                 </div>
-                <button class="bp-button" name="button" type="submit">Submit</button>
+                <button class="bp-button bp-button-block" name="button" type="submit">Submit</button>
             </form>
         </div>
     </section>
@@ -33,7 +39,7 @@ else
         <p class="bp-muted">Confirm that the authorization request matches the code: <strong>@Model.Input.UserCode</strong>.</p>
         <p class="bp-muted">Uncheck the permissions you do not wish to grant.</p>
 
-        <partial name="_ValidationSummary" />
+        <partial name="_FormErrors" />
 
         <form asp-page="/Device/Index">
             <input asp-for="Input.UserCode" type="hidden" />

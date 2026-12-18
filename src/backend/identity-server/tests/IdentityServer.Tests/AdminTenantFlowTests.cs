@@ -3,12 +3,14 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Blogopedia.Contracts.Constants;
+using IdentityServer.Host.Data;
 using IdentityServer.Host.Identity;
 using IdentityServer.Host.Seed;
 using Blogopedia.Contracts.Events;
 using IdentityServer.Host.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace IdentityServer.Tests;
@@ -35,6 +37,64 @@ public sealed class AdminTenantFlowTests
         Assert.Equal(0, second.RoleChanges);
         Assert.Equal(0, second.AccountChanges);
         Assert.True(first.ResourceChanges >= 0);
+    }
+
+    [Fact]
+    public async Task Seeder_DoesNotOverrideExistingData()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var seeder = scope.ServiceProvider.GetRequiredService<IdentitySeeder>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AdminUser>>();
+        var adminDb = scope.ServiceProvider.GetRequiredService<AdminIdentityDbContext>();
+
+        await seeder.SeedAsync();
+
+        var admin = await users.FindByNameAsync("admin");
+        Assert.NotNull(admin);
+        var originalDisplayName = admin.DisplayName;
+        admin.DisplayName = "Changed Admin Name";
+        var updated = await users.UpdateAsync(admin);
+        Assert.True(updated.Succeeded, string.Join(", ", updated.Errors.Select(error => error.Description)));
+
+        var adminRole = await adminDb.Roles.SingleAsync(role => role.Name == Roles.Admin);
+        var auditPermission = await adminDb.Permissions.SingleAsync(permission => permission.Name == Permissions.Admin.AuditRead);
+        var existingMap = await adminDb.RolePermissions.SingleAsync(
+            map => map.RoleId == adminRole.Id && map.PermissionId == auditPermission.Id);
+        adminDb.RolePermissions.Remove(existingMap);
+        await adminDb.SaveChangesAsync();
+
+        try
+        {
+            var result = await seeder.SeedAsync();
+            Assert.Equal(0, result.ResourceChanges);
+            Assert.Equal(0, result.RoleChanges);
+            Assert.Equal(0, result.AccountChanges);
+
+            var unchanged = await users.FindByNameAsync("admin");
+            Assert.NotNull(unchanged);
+            Assert.Equal("Changed Admin Name", unchanged.DisplayName);
+            Assert.False(await adminDb.RolePermissions.AnyAsync(
+                map => map.RoleId == adminRole.Id && map.PermissionId == auditPermission.Id));
+        }
+        finally
+        {
+            var restoreUser = await users.FindByNameAsync("admin");
+            Assert.NotNull(restoreUser);
+            restoreUser.DisplayName = originalDisplayName;
+            var restored = await users.UpdateAsync(restoreUser);
+            Assert.True(restored.Succeeded, string.Join(", ", restored.Errors.Select(error => error.Description)));
+
+            if (!await adminDb.RolePermissions.AnyAsync(
+                    map => map.RoleId == adminRole.Id && map.PermissionId == auditPermission.Id))
+            {
+                adminDb.RolePermissions.Add(new RolePermission
+                {
+                    RoleId = adminRole.Id,
+                    PermissionId = auditPermission.Id
+                });
+                await adminDb.SaveChangesAsync();
+            }
+        }
     }
 
     [Fact]
@@ -76,18 +136,55 @@ public sealed class AdminTenantFlowTests
 
         var twoFactorPage = await client.GetStringAsync(loginResponse.Headers.Location);
         Assert.Contains("verification code issued", twoFactorPage, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("data-resend-wait=", twoFactorPage, StringComparison.Ordinal);
         var firstCode = await CurrentAdminTwoFactorCodeAsync();
-        var resendResponse = await client.PostAsync("/admin/account/login-with-2fa?handler=Resend", new FormUrlEncodedContent(new Dictionary<string, string>
+        var blockedResend = await client.PostAsync("/admin/account/login-with-2fa?handler=Resend", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = HtmlForm.Token(twoFactorPage)
         }));
-        Assert.Equal(HttpStatusCode.Redirect, resendResponse.StatusCode);
-        Assert.Contains("/admin/account/login-with-2fa", resendResponse.Headers.Location?.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, blockedResend.StatusCode);
+        var blockedHtml = await blockedResend.Content.ReadAsStringAsync();
+        Assert.Contains("You can resend the code in", blockedHtml, StringComparison.Ordinal);
+        Assert.Equal(firstCode, await CurrentAdminTwoFactorCodeAsync());
+        Assert.Single(publisher.Messages.OfType<AdminTwoFactorCodeIssued>());
+
+        twoFactorPage = await client.GetStringAsync("/admin/account/login-with-2fa");
+        using var ajaxBlocked = new HttpRequestMessage(HttpMethod.Post, "/admin/account/login-with-2fa?handler=Resend")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = HtmlForm.Token(twoFactorPage)
+            })
+        };
+        ajaxBlocked.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
+        ajaxBlocked.Headers.Accept.ParseAdd("application/json");
+        using var ajaxBlockedResponse = await client.SendAsync(ajaxBlocked);
+        var ajaxBlockedJson = await ajaxBlockedResponse.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.BadRequest, ajaxBlockedResponse.StatusCode);
+        Assert.Contains("You can resend the code in", ajaxBlockedJson, StringComparison.Ordinal);
+        Assert.Equal(firstCode, await CurrentAdminTwoFactorCodeAsync());
+        Assert.Single(publisher.Messages.OfType<AdminTwoFactorCodeIssued>());
+
+        await AllowAdminTwoFactorResendAsync();
+        twoFactorPage = await client.GetStringAsync("/admin/account/login-with-2fa");
+        using var ajaxResend = new HttpRequestMessage(HttpMethod.Post, "/admin/account/login-with-2fa?handler=Resend")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = HtmlForm.Token(twoFactorPage)
+            })
+        };
+        ajaxResend.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
+        ajaxResend.Headers.Accept.ParseAdd("application/json");
+        using var resendResponse = await client.SendAsync(ajaxResend);
+        var resendJson = await resendResponse.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, resendResponse.StatusCode);
+        Assert.Contains("A new verification code was issued.", resendJson, StringComparison.Ordinal);
         var resentCode = await CurrentAdminTwoFactorCodeAsync();
         Assert.NotEqual(firstCode, resentCode);
         Assert.Equal(2, publisher.Messages.OfType<AdminTwoFactorCodeIssued>().Count());
 
-        twoFactorPage = await client.GetStringAsync(resendResponse.Headers.Location);
+        twoFactorPage = await client.GetStringAsync("/admin/account/login-with-2fa");
         Assert.Contains("A new verification code was issued.", twoFactorPage, StringComparison.Ordinal);
         var twoFactorResponse = await client.PostAsync("/admin/account/login-with-2fa", new FormUrlEncodedContent(new Dictionary<string, string>
         {
@@ -121,12 +218,21 @@ public sealed class AdminTenantFlowTests
         Assert.Contains("/admin/account/login-with-2fa", secondLogin.Headers.Location?.OriginalString);
 
         var secondTwoFactorPage = await client.GetStringAsync(secondLogin.Headers.Location);
-        var secondTwoFactorResponse = await client.PostAsync("/admin/account/login-with-2fa", new FormUrlEncodedContent(new Dictionary<string, string>
+        using var ajaxTwoFactor = new HttpRequestMessage(HttpMethod.Post, "/admin/account/login-with-2fa")
         {
-            ["Input.Code"] = await CurrentAdminTwoFactorCodeAsync(),
-            ["__RequestVerificationToken"] = HtmlForm.Token(secondTwoFactorPage)
-        }));
-        Assert.Equal(HttpStatusCode.Redirect, secondTwoFactorResponse.StatusCode);
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Input.Code"] = await CurrentAdminTwoFactorCodeAsync(),
+                ["__RequestVerificationToken"] = HtmlForm.Token(secondTwoFactorPage)
+            })
+        };
+        ajaxTwoFactor.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
+        ajaxTwoFactor.Headers.Accept.ParseAdd("application/json");
+        using var secondTwoFactorResponse = await client.SendAsync(ajaxTwoFactor);
+        var secondTwoFactorJson = await secondTwoFactorResponse.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, secondTwoFactorResponse.StatusCode);
+        Assert.Contains("\"redirectUrl\":\"/\"", secondTwoFactorJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("~/", secondTwoFactorJson, StringComparison.Ordinal);
 
         var secondToken = await CompletePkceLoginAsync(client);
         var secondPayload = DecodeJwt(secondToken);
@@ -191,6 +297,21 @@ public sealed class AdminTenantFlowTests
             var restored = await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), "Blogopedia-Admin-1!");
             Assert.True(restored.Succeeded, string.Join(", ", restored.Errors.Select(error => error.Description)));
         }
+    }
+
+    private async Task AllowAdminTwoFactorResendAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AdminUser>>();
+        var user = await users.FindByNameAsync("admin");
+        Assert.NotNull(user);
+        var issuedAt = DateTimeOffset.UtcNow.AddMinutes(-2).ToUnixTimeSeconds().ToString();
+        var stored = await users.SetAuthenticationTokenAsync(
+            user,
+            AdminTwoFactorCodeService.TokenProvider,
+            AdminTwoFactorCodeService.IssuedAtTokenName,
+            issuedAt);
+        Assert.True(stored.Succeeded, string.Join(", ", stored.Errors.Select(error => error.Description)));
     }
 
     private async Task<string> CurrentAdminTwoFactorCodeAsync()

@@ -10,7 +10,7 @@
     <h1>@Model.View.ClientName</h1>
     <p class="bp-muted">This application is requesting your permission. Uncheck the permissions you do not wish to grant.</p>
 
-    <partial name="_ValidationSummary" />
+    <partial name="_FormErrors" />
 
     <form asp-page="/Consent/Index">
         <input type="hidden" asp-for="Input.ReturnUrl" />

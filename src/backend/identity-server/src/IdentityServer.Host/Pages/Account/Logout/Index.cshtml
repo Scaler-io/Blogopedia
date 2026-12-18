@@ -1,14 +1,26 @@
 @page
 @model IdentityServer.Host.Pages.Logout.Index
+@{
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
+    ViewData["Title"] = "Sign out — Blogopedia";
+    ViewData["AuthEmblem"] = "lock";
+}
 
-<section class="bp-auth">
-    <div class="bp-card bp-auth-card">
-        <p class="bp-kicker">Identity Server</p>
-        <h1>Logout</h1>
-        <p class="bp-muted">Would you like to logout of Blogopedia Identity?</p>
+<section class="bp-auth-split">
+    <div class="bp-auth-intro">
+        <partial name="_AuthEmblem" />
+        <h1>Sign out of Blogopedia.</h1>
+        <p class="bp-muted">End this session on this device.</p>
+    </div>
+
+    <article class="bp-card bp-auth-card">
+        <header class="bp-auth-card-head">
+            <h2>Sign out</h2>
+            <p class="bp-muted">Would you like to sign out of Blogopedia Identity?</p>
+        </header>
         <form asp-page="/Account/Logout/Index">
             <input type="hidden" name="logoutId" value="@Model.LogoutId" />
-            <button class="bp-button">Yes</button>
+            <button class="bp-button bp-button-block">Sign out</button>
         </form>
-    </div>
+    </article>
 </section>

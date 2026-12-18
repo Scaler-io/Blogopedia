@@ -8,6 +8,7 @@ using Duende.IdentityServer.Validation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using IdentityServer.Host.Pages;
 
 namespace IdentityServer.Host.Pages.Consent;
 
@@ -53,7 +54,7 @@ public class Index : PageModel
     {
         // validate return url is still valid
         var request = await _interaction.GetAuthorizationContextAsync(Input.ReturnUrl, ct);
-        if (request == null) return RedirectToPage("/Home/Error/Index");
+        if (request == null) return this.Complete(RedirectToPage("/Home/Error/Index"));
 
         ConsentResponse? grantedConsent = null;
 
@@ -113,18 +114,18 @@ public class Index : PageModel
             {
                 // The client is native, so this change in how to
                 // return the response is for better UX for the end user.
-                return this.LoadingPage(Input.ReturnUrl);
+                return this.Complete(this.LoadingPage(Input.ReturnUrl));
             }
 
-            return Redirect(Input.ReturnUrl);
+            return this.Complete(Redirect(Input.ReturnUrl));
         }
 
         // we need to redisplay the consent UI
         if (!await SetViewModelAsync(Input.ReturnUrl, ct))
         {
-            return RedirectToPage("/Home/Error/Index");
+            return this.Complete(RedirectToPage("/Home/Error/Index"));
         }
-        return Page();
+        return this.Complete(Page());
     }
 
     private async Task<bool> SetViewModelAsync(string? returnUrl, CancellationToken ct)

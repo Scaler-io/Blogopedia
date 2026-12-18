@@ -30,6 +30,65 @@ public sealed class DefaultPageTests
         var html = await response.Content.ReadAsStringAsync();
         Assert.Contains("blogopedia.css", html, StringComparison.Ordinal);
         Assert.Contains("Blogopedia", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Check the form", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AdminLogin_ShowsFieldErrorsAndAcceptsAjaxValidation()
+    {
+        using var client = _factory.CreateClient(new() { AllowAutoRedirect = false, HandleCookies = true });
+        var loginPage = await client.GetStringAsync("/admin/account/login");
+        Assert.Contains("data-field-error=\"Input.Username\"", loginPage, StringComparison.Ordinal);
+        Assert.Contains("data-field-error=\"Input.Password\"", loginPage, StringComparison.Ordinal);
+        Assert.DoesNotContain("Check the form", loginPage, StringComparison.Ordinal);
+
+        using var emptyResponse = await client.PostAsync("/admin/account/login", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Input.Username"] = "",
+            ["Input.Password"] = "",
+            ["__RequestVerificationToken"] = HtmlForm.Token(loginPage)
+        }));
+        var emptyHtml = await emptyResponse.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, emptyResponse.StatusCode);
+        Assert.Contains("The Username field is required.", emptyHtml, StringComparison.Ordinal);
+        Assert.Contains("bp-field-error", emptyHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Check the form", emptyHtml, StringComparison.Ordinal);
+
+        loginPage = await client.GetStringAsync("/admin/account/login");
+        using var ajaxRequest = new HttpRequestMessage(HttpMethod.Post, "/admin/account/login")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Input.Username"] = "admin",
+                ["Input.Password"] = "wrong-password",
+                ["__RequestVerificationToken"] = HtmlForm.Token(loginPage)
+            })
+        };
+        ajaxRequest.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
+        ajaxRequest.Headers.Accept.ParseAdd("application/json");
+        using var ajaxResponse = await client.SendAsync(ajaxRequest);
+        var ajaxJson = await ajaxResponse.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.BadRequest, ajaxResponse.StatusCode);
+        Assert.Contains("Invalid username or password", ajaxJson, StringComparison.Ordinal);
+        Assert.Contains("Input.Password", ajaxJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("Check the form", ajaxJson, StringComparison.Ordinal);
+
+        loginPage = await client.GetStringAsync("/admin/account/login");
+        using var injectionRequest = new HttpRequestMessage(HttpMethod.Post, "/admin/account/login")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Input.Username"] = "admin' OR '1'='1",
+                ["Input.Password"] = "' OR 1=1 --",
+                ["__RequestVerificationToken"] = HtmlForm.Token(loginPage)
+            })
+        };
+        injectionRequest.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
+        injectionRequest.Headers.Accept.ParseAdd("application/json");
+        using var injectionResponse = await client.SendAsync(injectionRequest);
+        var injectionJson = await injectionResponse.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.BadRequest, injectionResponse.StatusCode);
+        Assert.Contains("Invalid username or password", injectionJson, StringComparison.Ordinal);
     }
 
     [Theory]

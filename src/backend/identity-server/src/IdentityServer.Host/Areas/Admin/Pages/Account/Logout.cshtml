@@ -1,35 +1,45 @@
 @page "/admin/account/logout"
 @model IdentityServer.Host.Areas.Admin.Pages.Account.LogoutModel
 @{
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
+    ViewData["Title"] = "Sign out — Blogopedia";
+    ViewData["AuthEmblem"] = "lock";
+    ViewData["AuthHeaderActionText"] = "Back to sign in";
+    ViewData["AuthHeaderActionHref"] = "/admin/account/login";
+    ViewData["AuthHeaderShowBack"] = true;
     if (!Model.ShowPrompt)
     {
         ViewData["signed-out"] = true;
     }
 }
 
-<section class="bp-auth">
-    <div class="bp-card bp-auth-card">
-        <p class="bp-kicker">Admin tenant</p>
-        <h1>Admin logout</h1>
+<section class="bp-auth-split">
+    <div class="bp-auth-intro">
+        <partial name="_AuthEmblem" />
+        <h1>@(Model.ShowPrompt ? "Sign out of Blogopedia Admin." : "You are signed out.")</h1>
+        <p class="bp-muted">@(Model.ShowPrompt ? "End this staff session on this device." : "You can sign in again whenever you need to.")</p>
+    </div>
+
+    <article class="bp-card bp-auth-card">
+        <header class="bp-auth-card-head">
+            <h2>@(Model.ShowPrompt ? "Sign out" : "Signed out")</h2>
+            <p class="bp-muted">@(Model.ShowPrompt ? "Do you want to sign out of Blogopedia Admin?" : "This staff session is closed.")</p>
+        </header>
+
         @if (Model.ShowPrompt)
         {
-            <p class="bp-muted">Do you want to sign out of Blogopedia Admin?</p>
             <form method="post">
                 <input type="hidden" asp-for="LogoutId" />
-                <button class="bp-button" type="submit">Sign out</button>
+                <button class="bp-button bp-button-block" type="submit">Sign out</button>
             </form>
+        }
+        else if (!string.IsNullOrWhiteSpace(Model.PostLogoutRedirectUri))
+        {
+            <a class="bp-button bp-button-block" href="@Model.PostLogoutRedirectUri">Continue</a>
         }
         else
         {
-            <p class="bp-muted">You are signed out.</p>
-            @if (!string.IsNullOrWhiteSpace(Model.PostLogoutRedirectUri))
-            {
-                <a class="bp-button" href="@Model.PostLogoutRedirectUri">Continue</a>
-            }
-            else
-            {
-                <a class="bp-button" href="/admin/account/login">Back to login</a>
-            }
+            <a class="bp-button bp-button-block" href="/admin/account/login">Back to sign in</a>
         }
-    </div>
+    </article>
 </section>

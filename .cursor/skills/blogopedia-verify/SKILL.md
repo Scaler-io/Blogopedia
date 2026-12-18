@@ -12,6 +12,7 @@ description: Verifies Blogopedia backend and frontend changes before finishing. 
 3. Confirm the change stayed inside the owning service unless a consumer update was required
 4. After host or shared-library work, confirm `Program.cs` calls shared Hosting helpers and does not copy Serilog, Swagger, or middleware
 5. After HTTP host work, confirm `/health` responds. For Gateway and domain APIs, confirm Development Swagger at `/swagger`
+6. After Identity Server form work, confirm field errors render under the inputs, AJAX validation does not require a full refresh, antiforgery is still posted, and 2FA resend stays blocked for 60 seconds
 
 ## Frontend
 

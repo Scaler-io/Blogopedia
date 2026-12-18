@@ -26,7 +26,10 @@ public sealed class IdentityServerFixture : WebApplicationFactory<Program>, IAsy
         await seeder.SeedAsync();
     }
 
-    Task IAsyncLifetime.DisposeAsync() => Task.CompletedTask;
+    async Task IAsyncLifetime.DisposeAsync()
+    {
+        await base.DisposeAsync();
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -47,6 +50,10 @@ public sealed class IdentityServerFixture : WebApplicationFactory<Program>, IAsy
             services.AddSingleton<RecordingIdentityEmailEventPublisher>();
             services.AddSingleton<IIdentityEmailEventPublisher>(sp => sp.GetRequiredService<RecordingIdentityEmailEventPublisher>());
             services.PostConfigure<OperationalStoreOptions>(options => options.EnableTokenCleanup = false);
+            foreach (var descriptor in services.Where(service => service.ImplementationType?.Name == "TokenCleanupHost").ToList())
+            {
+                services.Remove(descriptor);
+            }
         });
     }
 }

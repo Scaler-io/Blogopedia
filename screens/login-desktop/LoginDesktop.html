@@ -1,0 +1,242 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in — Leafline</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="8289d4e029064841===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#10261d',
+        'ink-muted': '#4a675b',
+        'paper': '#eef6f1',
+        'surface': '#fbfefc',
+        'line': '#cfe0d6',
+        'accent': '#1b7a4a',
+        'accent-strong': '#146338',
+        'accent-soft': '#d9f3e4',
+        'on-accent': '#fbfefc',
+        'nav': '#0f3b2a',
+        'nav-ink': '#f4fbf7',
+        'success': '#166534',
+        'success-soft': '#dcfce7',
+        'warn': '#b42318',
+        'warn-soft': '#fee4e2',
+        'info': '#0f766e',
+        'info-soft': '#d7f3ef',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"STIX Two Text"', 'sans-serif'],
+        'headline': ['"STIX Two Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-paper text-ink font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Minimal Editorial Header -->
+    <header class="bg-nav text-nav-ink border-b border-line">
+      <div class="max-w-6xl mx-auto px-page-margin h-16 flex items-center justify-between">
+        <a href="#top" class="inline-flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft rounded-sm">
+          <!-- Leafline Botanical Nib Mark -->
+          <svg class="w-6 h-6 text-accent-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3c4.5 2.5 7 6.8 6.2 11.2-.5 2.7-2.6 5-6.2 6.8-3.6-1.8-5.7-4.1-6.2-6.8C5 9.8 7.5 5.5 12 3Z"></path>
+            <path d="M12 3v10"></path>
+            <circle cx="12" cy="14" r="1.25" fill="currentColor"></circle>
+          </svg>
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-nav-ink tracking-tight">Leafline</span>
+        </a>
+        <div class="flex items-center gap-gutter-md">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-accent-soft">New to Leafline?</span>
+          <a href="#register" class="inline-flex items-center px-gutter-md py-gutter-xs rounded border border-accent-soft text-nav-ink hover:bg-accent-strong transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Create account</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Centered Two-Column Editorial Split -->
+    <main class="flex-1 flex items-center justify-center px-page-margin py-section">
+      <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-section items-center">
+        <!-- Left Editorial Column with Custom SVG Illustration -->
+        <section class="lg:col-span-6 flex flex-col gap-gutter-lg pr-0 lg:pr-gutter-xl">
+          <div class="w-20 h-20 rounded-md bg-accent-soft border border-line flex items-center justify-center text-accent">
+            <!-- Open Journal & Botanical Sprig SVG -->
+            <svg class="w-11 h-11" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 12c6-2 12-1 18 3 6-4 12-5 18-3v24c-6-2-12-1-18 3-6-4-12-5-18-3V12Z"></path>
+              <path d="M24 15v24"></path>
+              <path d="M11 20h7"></path>
+              <path d="M11 25h6"></path>
+              <path d="M30 20c2.5-2.5 5.5-2.5 7 0-1.5 2.5-4.5 2.5-7 0Z"></path>
+              <path d="M30 26h7"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col gap-gutter-sm">
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-ink text-balance">
+              Quiet writing for thoughtful readers.
+            </h1>
+            <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-ink-muted max-w-prose text-pretty">
+              Sign in to pick up where you left off—your saved essays, reading notes, and published drafts wait in one calm place.
+            </p>
+          </div>
+        </section>
+
+        <!-- Right Auth Card -->
+        <section class="lg:col-span-6 flex justify-center lg:justify-end">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full max-w-md bg-surface border border-line rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+            <header class="flex flex-col gap-gutter-xs">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-ink">Sign in</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-ink-muted">Enter your email and password to continue.</p>
+            </header>
+
+            <form id="login-form" class="flex flex-col gap-gutter-md" novalidate>
+              <!-- Email Field -->
+              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs w-full">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink">Email address</span>
+                <div class="relative flex items-center">
+                  <span aria-hidden="true" class="absolute left-3 text-ink-muted pointer-events-none flex items-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                      <path d="m3 7 9 6 9-6"></path>
+                    </svg>
+                  </span>
+                  <input id="login-email" type="email" autocomplete="email" inputmode="email" placeholder="clara@leafline.press" required class="w-full pl-10 pr-gutter-md py-gutter-sm min-h-[44px] rounded bg-surface border border-line text-ink font-body text-body-md placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent-soft focus:outline-none transition-colors duration-state-change ease-state-change">
+                </div>
+              </label>
+
+              <!-- Password Field with Reveal Toggle -->
+              <div class="flex flex-col gap-gutter-xs w-full">
+                <div class="flex items-center justify-between">
+                  <label for="login-password" data-design-text-token="label-lg" class="font-label text-label-lg text-ink">Password</label>
+                  <a href="#forgot-password" class="font-label text-label-sm text-accent hover:text-accent-strong underline-offset-4 hover:underline transition-colors duration-state-change ease-state-change">
+                    <span data-design-text-token="label-sm">Forgot password?</span>
+                  </a>
+                </div>
+                <div class="relative flex items-center">
+                  <span aria-hidden="true" class="absolute left-3 text-ink-muted pointer-events-none flex items-center">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                      <path d="M8 11V7a4 4 0 1 1 8 0v4"></path>
+                    </svg>
+                  </span>
+                  <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter your password" required class="w-full pl-10 pr-11 py-gutter-sm min-h-[44px] rounded bg-surface border border-line text-ink font-body text-body-md placeholder:text-ink-muted focus:border-accent focus:ring-2 focus:ring-accent-soft focus:outline-none transition-colors duration-state-change ease-state-change">
+                  <button id="toggle-login-password" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Show password" class="absolute right-1.5 inline-flex items-center justify-center w-9 h-9 rounded-sm text-ink-muted hover:text-ink hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors duration-state-change ease-state-change cursor-pointer">
+                    <svg id="eye-open" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5-9.5-6.5-9.5-6.5Z"></path>
+                      <circle cx="12" cy="12" r="2.75"></circle>
+                    </svg>
+                    <svg id="eye-closed" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 3l18 18"></path>
+                      <path d="M10.6 10.6a2.75 2.75 0 0 0 3.8 3.8"></path>
+                      <path d="M9.9 5.2A9.8 9.8 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16.7 16.7 0 0 1-3.2 4.1"></path>
+                      <path d="M6.2 7.6C3.9 9.5 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.5 0 2.9-.3 4.1-.9"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Remember Session -->
+              <label class="inline-flex items-center gap-gutter-sm cursor-pointer select-none">
+                <input type="checkbox" class="w-4 h-4 rounded-sm border-line text-accent focus:ring-accent focus:ring-offset-surface">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Keep me signed in on this device</span>
+              </label>
+
+              <!-- Primary Submit -->
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm min-h-[44px] rounded bg-accent text-on-accent hover:bg-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-colors duration-state-change ease-state-change cursor-pointer">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Sign in to Leafline</span>
+              </button>
+            </form>
+
+            <footer class="pt-gutter-md border-t border-line flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Don&#39;t have an account?</span>
+              <a href="#register" class="font-label text-label-lg text-accent hover:text-accent-strong underline-offset-4 hover:underline transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">Create one</span>
+              </a>
+            </footer>
+          </article>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('toggle-login-password');
+      var input = document.getElementById('login-password');
+      var openIcon = document.getElementById('eye-open');
+      var closedIcon = document.getElementById('eye-closed');
+      if (toggle && input) {
+        toggle.addEventListener('click', function () {
+          var isPassword = input.type === 'password';
+          input.type = isPassword ? 'text' : 'password';
+          toggle.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+          openIcon.classList.toggle('hidden', isPassword);
+          closedIcon.classList.toggle('hidden', !isPassword);
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

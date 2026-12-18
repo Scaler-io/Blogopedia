@@ -5,6 +5,7 @@ using Duende.IdentityServer.Test;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using IdentityServer.Host.Pages;
 
 namespace IdentityServer.Host.Pages.Create;
 
@@ -54,15 +55,15 @@ public class Index : PageModel
                 {
                     // The client is native, so this change in how to
                     // return the response is for better UX for the end user.
-                    return this.LoadingPage(Input.ReturnUrl);
+                    return this.Complete(this.LoadingPage(Input.ReturnUrl));
                 }
 
-                return Redirect(Input.ReturnUrl ?? "~/");
+                return this.Complete(Redirect(Input.ReturnUrl ?? "~/"));
             }
             else
             {
                 // since we don't have a valid context, then we just go back to the home page
-                return Redirect("~/");
+                return this.Complete(Redirect("~/"));
             }
         }
 
@@ -89,21 +90,21 @@ public class Index : PageModel
                 {
                     // The client is native, so this change in how to
                     // return the response is for better UX for the end user.
-                    return this.LoadingPage(Input.ReturnUrl);
+                    return this.Complete(this.LoadingPage(Input.ReturnUrl));
                 }
 
                 // we can trust Input.ReturnUrl since GetAuthorizationContextAsync returned non-null
-                return Redirect(Input.ReturnUrl ?? "~/");
+                return this.Complete(Redirect(Input.ReturnUrl ?? "~/"));
             }
 
             // request for a local page
             if (Url.IsLocalUrl(Input.ReturnUrl))
             {
-                return Redirect(Input.ReturnUrl);
+                return this.Complete(Redirect(Input.ReturnUrl));
             }
             else if (string.IsNullOrEmpty(Input.ReturnUrl))
             {
-                return Redirect("~/");
+                return this.Complete(Redirect("~/"));
             }
             else
             {
@@ -112,6 +113,6 @@ public class Index : PageModel
             }
         }
 
-        return Page();
+        return this.Complete(Page());
     }
 }

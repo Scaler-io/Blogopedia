@@ -1,6 +1,6 @@
 ---
 name: blogopedia-design-system
-description: Applies the shared Blogopedia green theme and minimal CSS framework across Admin SPA, User SPA, and Identity Server pages. Use when creating or changing UI, layout, CSS, SCSS, Angular Material styling, assets, or visual components.
+description: Applies the shared Blogopedia green theme and minimal CSS framework across Admin SPA, User SPA, and Identity Server pages. Use when creating or changing UI, layout, CSS, SCSS, Angular Material styling, assets, visual components, or Identity Server login, register, forgot-password, and reset-password screens.
 ---
 
 # Blogopedia design system
@@ -13,8 +13,9 @@ description: Applies the shared Blogopedia green theme and minimal CSS framework
 - SPA-only density: `src/assets/styles/_app.scss`
 - Identity Server entry: `wwwroot/css/blogopedia.css` plus `wwwroot/css/site.css`
 - Images: `src/assets/images`
+- Auth portal screens: `screens/` HTML from Stitch project `10102410297112134564`. Details: [auth-portal.md](auth-portal.md)
 
-Read those files before adding UI styles.
+Read those files before adding UI styles. For login, register, forgot password, or reset password, read the matching desktop and mobile Stitch screens first.
 
 ## How to style a screen
 
@@ -22,16 +23,32 @@ Read those files before adding UI styles.
 2. Use framework classes for page, grid, card, badge, nav, and spacing: `bp-page`, `bp-row`, `bp-col-*`, `bp-card`, `bp-badge`, `bp-nav`, `mt-*`.
 3. Use CSS variables from the theme: `--bp-color-*`, `--bp-space-*`, `--bp-font-*`.
 4. Keep feature CSS local and small. Do not restyle Material or Bootstrap from a local palette.
+5. Match the Stitch auth screens for header, editorial split, form card, field anatomy, alerts, and mobile stacking. Recreate that layout with `bp-*` classes. Do not copy Tailwind or Leafline branding into the product.
 
 ## Theme rules
 
 - One green Blogopedia theme for both SPAs and Identity Server pages.
 - Admin may be denser. User may be roomier. Identity Server uses the same colors and type. None of them invent a second palette.
+- Stitch color names (`ink`, `paper`, `accent`, `nav`, and the semantic set) map onto the existing `--bp-color-*` tokens.
 - Keep token names. Change token values only in `_variables.scss`, `_theme.scss`, and `blogopedia.css` together.
 - Keep quoted font family names in `--bp-font-sans` and `--bp-font-serif`. Use `meta.inspect()` when emitting those Sass lists into CSS custom properties.
 - After a token change, copy `blogopedia.css` to Identity Server `wwwroot/css/blogopedia.css`.
 - Add a global class only if multiple screens need it.
 - Do not hardcode hex values in feature files.
+- Current shipped type is Titillium Web for titles and body. Load weights 400, 600, and 700. The Stitch screens use STIX Two Text and Instrument Sans. Keep Titillium Web until a later coordinated token update is requested.
+
+## Auth portal rules
+
+- Identity Server owns login, register, forgot password, and reset password. SPAs redirect there.
+- User tenant may show register. Admin tenant has no public self-registration.
+- Desktop auth: nav header, two-column editorial split, form card on the right.
+- Mobile auth: compact nav header, stacked emblem and heading, full-width form card, 24px page margins.
+- Form cards use `surface`, a 1px `line` border, labeled 44px fields, and a full-width primary action.
+- Identity Server input errors render under the related field with `bp-field-error`. Do not put field validation in the old summary banner.
+- Identity Server forms keep the same HTML post and use `wwwroot/js/auth-portal.js` with jQuery AJAX so validation can finish without a full page refresh. Posts still send the antiforgery token.
+- After a 2FA code is issued, Resend code stays disabled for 60 seconds. The countdown is page convenience; the server still rejects an earlier resend.
+- Success and informational messages may still use `bp-alert`. Field mistakes stay under the input.
+- Use inline SVG marks with a 1.5px stroke. Keep sentence-case headings and plain action labels.
 
 ## Done when
 
@@ -39,3 +56,4 @@ Read those files before adding UI styles.
 - [ ] Both SPAs still import the same design-system entry
 - [ ] Identity Server still loads the shared host stylesheet
 - [ ] Material overrides stay in SPA `_theme.scss` and `design-system/styles/_material.scss`
+- [ ] Auth or form screens match the corresponding Stitch desktop and mobile references

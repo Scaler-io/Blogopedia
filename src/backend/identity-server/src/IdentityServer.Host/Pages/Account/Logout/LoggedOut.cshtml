@@ -1,29 +1,40 @@
 @page
 @model IdentityServer.Host.Pages.Logout.LoggedOut
 @{
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
+    ViewData["Title"] = "Signed out — Blogopedia";
+    ViewData["AuthEmblem"] = "login";
+    ViewData["AuthHeaderActionText"] = "Sign in";
+    ViewData["AuthHeaderActionHref"] = "/Account/Login";
     ViewData["signed-out"] = true;
 }
 
-<section class="bp-auth">
-    <div class="bp-card bp-auth-card logged-out-page">
-        <p class="bp-kicker">Identity Server</p>
-        <h1>You are now logged out</h1>
+<section class="bp-auth-split">
+    <div class="bp-auth-intro">
+        <partial name="_AuthEmblem" />
+        <h1>You are now signed out.</h1>
+        <p class="bp-muted">This session is closed. You can return to the application or sign in again.</p>
+    </div>
 
-        @if (Model.View.PostLogoutRedirectUri != null)
-        {
-            <p class="bp-muted">
-                Click <a class="PostLogoutRedirectUri" href="@Model.View.PostLogoutRedirectUri">here</a> to return to the
-                <span>@Model.View.ClientName</span> application.
-            </p>
-        }
+    <article class="bp-card bp-auth-card logged-out-page">
+        <header class="bp-auth-card-head">
+            <h2>Signed out</h2>
+            @if (Model.View.PostLogoutRedirectUri != null)
+            {
+                <p class="bp-muted">
+                    Click <a class="PostLogoutRedirectUri" href="@Model.View.PostLogoutRedirectUri">here</a> to return to the
+                    <span>@Model.View.ClientName</span> application.
+                </p>
+            }
+        </header>
 
         @if (Model.View.SignOutIframeUrl != null)
         {
             <iframe width="0" height="0" class="signout" src="@Model.View.SignOutIframeUrl"></iframe>
         }
 
-        <a class="bp-button" href="~/">Back to home</a>
-    </div>
+        <a class="bp-button bp-button-block" href="~/">Back to home</a>
+    </article>
 </section>
 
 @section scripts

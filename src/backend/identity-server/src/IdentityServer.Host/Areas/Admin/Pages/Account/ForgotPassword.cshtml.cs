@@ -49,7 +49,7 @@ public sealed class ForgotPasswordModel(
             using var activity = IdentityTelemetry.Source.StartActivity("admin.page.forgot-password");
             if (!ModelState.IsValid)
             {
-                return Page();
+                return this.Complete(Page());
             }
 
             var user = await userManager.FindByEmailAsync(Input.Email);
@@ -93,7 +93,9 @@ public sealed class ForgotPasswordModel(
             }
 
             Submitted = true;
-            return Page();
+            return this.Complete(
+                Page(),
+                completedMessage: "If the account exists, a reset link was issued. Check Identity Server logs in Development.");
         }
         finally
         {
