@@ -1,0 +1,9 @@
+@{
+    var active = ViewData["ManageTab"] as string ?? "overview";
+}
+<nav class="bp-manage-nav" aria-label="Account center sections">
+    <a href="~/admin/account/manage" aria-current="@(active == "overview" ? "page" : null)">Overview</a>
+    <a href="~/admin/account/manage/change-password" aria-current="@(active == "password" ? "page" : null)">Password</a>
+    <a href="~/admin/account/manage/phone" aria-current="@(active == "phone" ? "page" : null)">Phone</a>
+    <a href="~/admin/account/manage/two-factor" aria-current="@(active == "two-factor" ? "page" : null)">Two-factor</a>
+</nav>

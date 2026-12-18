@@ -12,9 +12,13 @@ public sealed class NotificationHistory
 
     public string CorrelationId { get; set; } = string.Empty;
 
+    public string Channel { get; set; } = NotificationChannels.Email;
+
     public string TemplateName { get; set; } = string.Empty;
 
     public string RecipientEmail { get; set; } = string.Empty;
+
+    public string RecipientPhone { get; set; } = string.Empty;
 
     public string Subject { get; set; } = string.Empty;
 

@@ -22,9 +22,10 @@ public sealed class AzureBlobEmailTemplateStore(
         try
         {
             await _container.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
-            foreach (var templateName in new[] { EmailTemplateNames.AdminTwoFactor, EmailTemplateNames.AdminPasswordReset })
+            foreach (var templateName in EmailTemplateNames.All)
             {
-                var blob = _container.GetBlobClient($"{templateName}.html");
+                var fileName = EmailTemplateNames.FileName(templateName);
+                var blob = _container.GetBlobClient(fileName);
                 var path = ResolveTemplatePath(templateName);
                 var source = await File.ReadAllTextAsync(path, cancellationToken);
                 if (await blob.ExistsAsync(cancellationToken))
@@ -38,7 +39,7 @@ public sealed class AzureBlobEmailTemplateStore(
 
                 await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(source));
                 await blob.UploadAsync(stream, overwrite: true, cancellationToken);
-                logger.Here().Information("Seeded email template {TemplateName}", templateName);
+                logger.Here().Information("Seeded notification template {TemplateName}", templateName);
             }
         }
         finally
@@ -52,7 +53,7 @@ public sealed class AzureBlobEmailTemplateStore(
         logger.Here().MethodEntered();
         try
         {
-            var blob = _container.GetBlobClient($"{templateName}.html");
+            var blob = _container.GetBlobClient(EmailTemplateNames.FileName(templateName));
             var response = await blob.DownloadContentAsync(cancellationToken);
             return response.Value.Content.ToString();
         }
@@ -64,7 +65,7 @@ public sealed class AzureBlobEmailTemplateStore(
 
     private string ResolveTemplatePath(string templateName)
     {
-        var fileName = $"{templateName}.html";
+        var fileName = EmailTemplateNames.FileName(templateName);
         var candidates = new[]
         {
             Path.Combine(environment.ContentRootPath, options.Value.TemplateDirectory, fileName),
@@ -72,6 +73,6 @@ public sealed class AzureBlobEmailTemplateStore(
         };
 
         return candidates.FirstOrDefault(File.Exists)
-            ?? throw new FileNotFoundException($"Email template {fileName} was not found.");
+            ?? throw new FileNotFoundException($"Notification template {fileName} was not found.");
     }
 }

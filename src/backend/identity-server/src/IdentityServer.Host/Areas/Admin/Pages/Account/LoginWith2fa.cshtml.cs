@@ -1,8 +1,9 @@
-using Blogopedia.Observability;
-using IdentityServer.Host.Pages;
 using System.ComponentModel.DataAnnotations;
+using Blogopedia.Contracts.Constants;
+using Blogopedia.Observability;
 using Duende.IdentityServer.Services;
 using IdentityServer.Host.Identity;
+using IdentityServer.Host.Pages;
 using IdentityServer.Host.Services;
 using IdentityServer.Host.Telemetry;
 using Microsoft.AspNetCore.Authentication;
@@ -20,6 +21,7 @@ public sealed class LoginWith2faModel(
     UserManager<AdminUser> userManager,
     AdminSignInService signInService,
     AdminTwoFactorCodeService twoFactorCodes,
+    AdminSecurityCodeService securityCodes,
     IIdentityServerInteractionService interaction,
     Serilog.ILogger logger) : PageModel
 {
@@ -29,6 +31,10 @@ public sealed class LoginWith2faModel(
     public string? StatusMessage { get; private set; }
 
     public int ResendWaitSeconds { get; private set; }
+
+    public string MaskedDestination { get; private set; } = string.Empty;
+
+    public string DeliveryChannel { get; private set; } = AdminSecurityChannels.Email;
 
     public async Task<IActionResult> OnGetAsync(string? returnUrl, bool rememberLogin)
     {
@@ -43,6 +49,7 @@ public sealed class LoginWith2faModel(
 
             Input = new InputModel { ReturnUrl = returnUrl, RememberLogin = rememberLogin };
             StatusMessage = TempData["TwoFactorStatus"] as string;
+            PopulateDestination(user);
             ResendWaitSeconds = await twoFactorCodes.GetResendWaitSecondsAsync(user);
             return Page();
         }
@@ -64,6 +71,7 @@ public sealed class LoginWith2faModel(
                 return this.Complete(RedirectToPage("/Account/Login", new { returnUrl = Input.ReturnUrl }));
             }
 
+            PopulateDestination(user);
             ResendWaitSeconds = await twoFactorCodes.GetResendWaitSecondsAsync(user, cancellationToken);
             if (!ModelState.IsValid)
             {
@@ -71,12 +79,16 @@ public sealed class LoginWith2faModel(
             }
 
             var code = Input.Code.Replace(" ", string.Empty, StringComparison.Ordinal);
-            var valid = await twoFactorCodes.VerifyAsync(user, code, cancellationToken);
-            if (!valid)
+            var verifyResult = await securityCodes.VerifyAsync(
+                user,
+                AdminSecurityPurposes.Login,
+                code,
+                cancellationToken: cancellationToken);
+            if (!verifyResult.IsValid)
             {
                 await userManager.AccessFailedAsync(user);
                 logger.Here().Information("Admin 2FA challenge failed for {AccountId}", user.Id);
-                ModelState.AddModelError("Input.Code", "Invalid verification code");
+                ModelState.AddModelError("Input.Code", verifyResult.Error ?? "Invalid verification code");
                 return this.Complete(Page(), retryAfterSeconds: ResendWaitSeconds);
             }
 
@@ -84,7 +96,7 @@ public sealed class LoginWith2faModel(
             await HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
             await signInService.CompleteSignInAsync(HttpContext, user, Input.RememberLogin, cancellationToken);
             logger.Here().Information("Admin 2FA challenge succeeded for {AccountId}", user.Id);
-            return this.Complete(await CompleteReturnUrlAsync(Input.ReturnUrl));
+            return this.Complete(CompleteReturnUrl(Input.ReturnUrl));
         }
         finally
         {
@@ -103,6 +115,7 @@ public sealed class LoginWith2faModel(
                 return this.Complete(RedirectToPage("/Account/Login", new { returnUrl = Input.ReturnUrl }));
             }
 
+            PopulateDestination(user);
             ModelState.Remove("Input.Code");
             ModelState.Remove("Code");
             ResendWaitSeconds = await twoFactorCodes.GetResendWaitSecondsAsync(user, cancellationToken);
@@ -133,7 +146,17 @@ public sealed class LoginWith2faModel(
         }
     }
 
-    private async Task<IActionResult> CompleteReturnUrlAsync(string? returnUrl)
+    private void PopulateDestination(AdminUser user)
+    {
+        DeliveryChannel = user.TwoFactorChannel == AdminSecurityChannels.Sms
+            && user.PhoneNumberConfirmed
+            && !string.IsNullOrWhiteSpace(user.PhoneNumber)
+                ? AdminSecurityChannels.Sms
+                : AdminSecurityChannels.Email;
+        MaskedDestination = AdminSecurityCodeService.MaskDestination(user, DeliveryChannel);
+    }
+
+    private IActionResult CompleteReturnUrl(string? returnUrl)
     {
         if (!string.IsNullOrWhiteSpace(returnUrl) && interaction.IsValidReturnUrl(returnUrl))
         {

@@ -1,0 +1,123 @@
+@page "/admin/account/manage"
+@model IdentityServer.Host.Areas.Admin.Pages.Account.Manage.IndexModel
+@{
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
+    ViewData["Title"] = "Account center";
+    ViewData["AuthEmblem"] = "shield";
+    ViewData["ManageTab"] = "overview";
+}
+
+<section class="bp-auth-split">
+    <div class="bp-auth-intro">
+        <partial name="/Pages/Shared/_AuthEmblem.cshtml" />
+        <h1>Manage your staff account.</h1>
+        <p class="bp-muted">Review your sign-in details, update your password, verify a mobile number, and control two-factor verification for Blogopedia Admin.</p>
+        <partial name="/Areas/Admin/Pages/Account/Manage/_ManageNav.cshtml" />
+    </div>
+
+    <article class="bp-card bp-auth-card bp-manage-card">
+        <header class="bp-auth-card-head">
+            <h2>Account center</h2>
+            <p class="bp-muted">Signed in as <strong>@Model.DisplayName</strong> (@Model.UserName).</p>
+        </header>
+
+        <div class="bp-manage-list">
+            <div class="bp-manage-row">
+                <div class="bp-manage-meta">
+                    <div class="bp-manage-title">
+                        <span>Email address</span>
+                        <span class="bp-badge bp-badge--success">Verified</span>
+                    </div>
+                    <p class="bp-manage-value">@Model.Email</p>
+                </div>
+                <div class="bp-actions">
+                    @foreach (var role in Model.Roles)
+                    {
+                        <span class="bp-badge">@role</span>
+                    }
+                </div>
+            </div>
+
+            <div class="bp-manage-row">
+                <div class="bp-manage-meta">
+                    <div class="bp-manage-title">
+                        <span>Mobile phone</span>
+                        @if (Model.PhoneNumberConfirmed)
+                        {
+                            <span class="bp-badge bp-badge--success">Verified</span>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(Model.PendingPhone))
+                        {
+                            <span class="bp-badge">Pending verification</span>
+                        }
+                        else
+                        {
+                            <span class="bp-badge bp-badge--warn">Unverified</span>
+                        }
+                    </div>
+                    @if (Model.PhoneNumberConfirmed)
+                    {
+                        <p class="bp-manage-value">@Model.PhoneNumber</p>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(Model.PendingPhone))
+                    {
+                        <p class="bp-manage-value">Pending confirmation for @Model.PendingPhone</p>
+                    }
+                    else
+                    {
+                        <p class="bp-manage-value">Add a verified mobile number to receive SMS security codes.</p>
+                    }
+                </div>
+                <a class="bp-button-secondary" href="~/admin/account/manage/phone">
+                    @(Model.PhoneNumberConfirmed ? "Update" : "Verify phone")
+                </a>
+            </div>
+
+            <div class="bp-manage-row">
+                <div class="bp-manage-meta">
+                    <div class="bp-manage-title">
+                        <span>Two-factor verification</span>
+                        @if (Model.TwoFactorEnabled)
+                        {
+                            <span class="bp-badge bp-badge--success">Enabled · @Model.TwoFactorChannelLabel</span>
+                        }
+                        else
+                        {
+                            <span class="bp-badge bp-badge--warn">Disabled</span>
+                        }
+                    </div>
+                    @if (Model.TwoFactorEnabled)
+                    {
+                        <p class="bp-manage-value">Sign-in codes are sent via @Model.TwoFactorChannelLabel to @Model.TwoFactorDestination.</p>
+                    }
+                    else
+                    {
+                        <p class="bp-manage-value">Password-only sign-in is active. Enable email or SMS codes for extra protection.</p>
+                    }
+                </div>
+                <a class="bp-button-secondary" href="~/admin/account/manage/two-factor">
+                    @(Model.TwoFactorEnabled ? "Manage" : "Enable")
+                </a>
+            </div>
+
+            <div class="bp-manage-row">
+                <div class="bp-manage-meta">
+                    <div class="bp-manage-title">
+                        <span>Password</span>
+                    </div>
+                    <p class="bp-manage-value">Last changed: @Model.PasswordChangedText</p>
+                </div>
+                <a class="bp-button-secondary" href="~/admin/account/manage/change-password">Change password</a>
+            </div>
+
+            <div class="bp-manage-row">
+                <div class="bp-manage-meta">
+                    <div class="bp-manage-title">
+                        <span>Last sign-in</span>
+                    </div>
+                    <p class="bp-manage-value">@Model.LastLoginText</p>
+                </div>
+            </div>
+        </div>
+    </article>
+</section>

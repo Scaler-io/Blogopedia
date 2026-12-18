@@ -1,3 +1,4 @@
+using Blogopedia.Contracts.Constants;
 using Blogopedia.Hosting;
 using Duende.IdentityServer.Services;
 using IdentityServer.Host.Data;
@@ -56,6 +57,10 @@ public static class IdentityServerServiceCollectionExtensions
     public static IServiceCollection AddIdentityServerServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddIdentityPersistence(configuration);
+        services.AddAuthorizationBuilder()
+            .AddPolicy(AdminAuthorizationPolicies.AdminTenant, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireClaim(ClaimNames.Tenant, Tenants.Admin));
         services.AddRazorPages();
         services.AddHttpContextAccessor();
 
@@ -94,6 +99,7 @@ public static class IdentityServerServiceCollectionExtensions
         services.AddBlogopediaRabbitMq(configuration);
         services.AddScoped<AdminProfileService>();
         services.AddScoped<AdminSignInService>();
+        services.AddScoped<AdminSecurityCodeService>();
         services.AddScoped<AdminTwoFactorCodeService>();
         services.AddScoped<IIdentityEmailEventPublisher, MassTransitIdentityEmailEventPublisher>();
         services.AddSingleton<AdminTwoFactorCodeInbox>();

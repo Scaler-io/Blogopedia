@@ -292,6 +292,13 @@ public sealed class AdminTenantFlowTests
         Assert.NotNull(user);
         await users.SetLockoutEndDateAsync(user, null);
         await users.ResetAccessFailedCountAsync(user);
+        user.TwoFactorEnabled = true;
+        user.TwoFactorChannel = AdminSecurityChannels.Email;
+        user.PhoneNumber = null;
+        user.PhoneNumberConfirmed = false;
+        await users.UpdateAsync(user);
+        await users.RemoveAuthenticationTokenAsync(user, AdminTwoFactorCodeService.TokenProvider, AdminTwoFactorCodeService.TokenName);
+        await users.RemoveAuthenticationTokenAsync(user, AdminTwoFactorCodeService.TokenProvider, AdminTwoFactorCodeService.IssuedAtTokenName);
         if (!await users.CheckPasswordAsync(user, "Blogopedia-Admin-1!"))
         {
             var restored = await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), "Blogopedia-Admin-1!");

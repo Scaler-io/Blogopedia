@@ -14,7 +14,7 @@ public sealed class InMemoryEmailTemplateStore(
 
     public Task EnsureSeededAsync(CancellationToken cancellationToken = default)
     {
-        foreach (var templateName in new[] { EmailTemplateNames.AdminTwoFactor, EmailTemplateNames.AdminPasswordReset })
+        foreach (var templateName in EmailTemplateNames.All)
         {
             if (_templates.ContainsKey(templateName))
             {
@@ -45,7 +45,7 @@ public sealed class InMemoryEmailTemplateStore(
 
     private string ResolveTemplatePath(string templateName)
     {
-        var fileName = $"{templateName}.html";
+        var fileName = EmailTemplateNames.FileName(templateName);
         var candidates = new[]
         {
             Path.Combine(environment.ContentRootPath, options.Value.TemplateDirectory, fileName),
@@ -53,6 +53,6 @@ public sealed class InMemoryEmailTemplateStore(
         };
 
         return candidates.FirstOrDefault(File.Exists)
-            ?? throw new FileNotFoundException($"Email template {fileName} was not found.");
+            ?? throw new FileNotFoundException($"Notification template {fileName} was not found.");
     }
 }

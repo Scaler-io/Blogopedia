@@ -1,3 +1,4 @@
+using Blogopedia.Contracts.Constants;
 using IdentityServer.Host.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,13 @@ public sealed class AdminIdentityDbContext(DbContextOptions<AdminIdentityDbConte
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<AdminUser>(entity =>
+        {
+            entity.Property(user => user.TwoFactorChannel)
+                .HasMaxLength(32)
+                .HasDefaultValue(AdminSecurityChannels.Email);
+        });
 
         builder.Entity<Permission>(entity =>
         {

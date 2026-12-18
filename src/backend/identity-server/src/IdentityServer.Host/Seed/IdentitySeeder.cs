@@ -273,7 +273,9 @@ public sealed class IdentitySeeder(
             EmailConfirmed = true,
             DisplayName = account.DisplayName,
             IsActive = true,
-            TwoFactorEnabled = false,
+            TwoFactorEnabled = true,
+            TwoFactorChannel = AdminSecurityChannels.Email,
+            PasswordChangedAt = DateTimeOffset.UtcNow,
             CreatedAt = DateTimeOffset.UtcNow
         };
 

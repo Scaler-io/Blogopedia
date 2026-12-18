@@ -16,7 +16,8 @@
   }
 
   function setFormError(form, message) {
-    var node = form.querySelector("[data-form-error]") || form.parentElement.querySelector("[data-form-error]");
+    var scope = form.closest(".bp-auth-card") || form.parentElement;
+    var node = form.querySelector("[data-form-error]") || (scope ? scope.querySelector("[data-form-error]") : null);
     if (!node) {
       return;
     }
@@ -35,24 +36,38 @@
     setFormError(form, "");
   }
 
+  function hasFieldSuffix(name, suffix) {
+    return name === suffix || name.slice(-(suffix.length + 1)) === "." + suffix;
+  }
+
   function requiredMessage(input) {
+    var name = input.name || "";
     var label = input.id ? formLabel(input) : "";
-    if (input.name === "Input.Username") {
+    if (hasFieldSuffix(name, "Username")) {
       return "Enter your username.";
     }
-    if (input.name === "Input.Password") {
+    if (hasFieldSuffix(name, "CurrentPassword")) {
+      return "Enter your current password.";
+    }
+    if (hasFieldSuffix(name, "NewPassword")) {
+      return "Enter a new password.";
+    }
+    if (hasFieldSuffix(name, "Password")) {
       return "Enter your password.";
     }
-    if (input.name === "Input.ConfirmPassword") {
+    if (hasFieldSuffix(name, "ConfirmPassword")) {
       return "Confirm your password.";
     }
-    if (input.name === "Input.Email") {
+    if (hasFieldSuffix(name, "Email")) {
       return "Enter your email address.";
     }
-    if (input.name === "Input.Code") {
+    if (hasFieldSuffix(name, "PhoneNumber")) {
+      return "Enter your mobile phone number.";
+    }
+    if (hasFieldSuffix(name, "Code")) {
       return "Enter the verification code.";
     }
-    if (input.name === "Input.Name") {
+    if (hasFieldSuffix(name, "Name")) {
       return "Enter your full name.";
     }
     return label ? "Enter " + label.toLowerCase() + "." : "This field is required.";
@@ -63,12 +78,21 @@
     return label ? label.textContent.trim() : "";
   }
 
-  function validateForm(form) {
+  function validateForm(form, submitter) {
     var valid = true;
+    var validateOnly = submitter ? submitter.getAttribute("data-validate-fields") : null;
+    var allowedFields = validateOnly
+      ? validateOnly.split(",").map(function (item) { return item.trim(); }).filter(Boolean)
+      : null;
+
     form.querySelectorAll("input, textarea, select").forEach(function (input) {
-      if (!input.name || input.type === "hidden" || input.disabled) {
+      if (!input.name || input.type === "hidden" || input.type === "radio" || input.type === "checkbox" || input.disabled) {
         return;
       }
+      if (allowedFields && allowedFields.indexOf(input.name) === -1) {
+        return;
+      }
+
       var value = (input.value || "").trim();
       var isRequired = input.required || input.hasAttribute("data-val-required");
       if (isRequired && !value) {
@@ -76,21 +100,29 @@
         valid = false;
         return;
       }
-      if (input.name === "Input.Email" && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      if (hasFieldSuffix(input.name, "Email") && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
         setFieldError(form, input.name, "Enter a valid email address.");
         valid = false;
       }
-      if (input.name === "Input.Password" && input.autocomplete === "new-password" && value && value.length < 8) {
+      if ((input.hasAttribute("data-phone-e164") || hasFieldSuffix(input.name, "PhoneNumber"))
+          && value
+          && !/^\+[1-9][0-9]{7,14}$/.test(value.replace(/[\s\-\(\)]/g, ""))) {
+        setFieldError(form, input.name, "Enter a mobile number in E.164 format, for example +61412345678.");
+        valid = false;
+      }
+      if (input.autocomplete === "new-password" && !hasFieldSuffix(input.name, "ConfirmPassword") && value && value.length < 8) {
         setFieldError(form, input.name, "Use at least 8 characters.");
         valid = false;
       }
     });
 
-    var password = form.querySelector('[name="Input.Password"]');
-    var confirm = form.querySelector('[name="Input.ConfirmPassword"]');
-    if (password && confirm && confirm.value && password.value !== confirm.value) {
-      setFieldError(form, "Input.ConfirmPassword", "Passwords do not match.");
-      valid = false;
+    if (!allowedFields) {
+      var password = form.querySelector('[name$=".NewPassword"], [name="Input.Password"]');
+      var confirm = form.querySelector('[name$=".ConfirmPassword"], [name="Input.ConfirmPassword"]');
+      if (password && confirm && confirm.value && password.value !== confirm.value) {
+        setFieldError(form, confirm.name, "Passwords do not match.");
+        valid = false;
+      }
     }
 
     return valid;
@@ -118,11 +150,22 @@
   function applyErrors(form, payload) {
     clearErrors(form);
     var errors = payload && payload.errors ? payload.errors : {};
+    var unhandled = [];
     Object.keys(errors).forEach(function (key) {
       var messages = errors[key] || [];
-      setFieldError(form, key, messages[0] || "");
+      if (!messages.length) {
+        return;
+      }
+      if (fieldErrorNode(form, key)) {
+        setFieldError(form, key, messages[0]);
+      } else {
+        unhandled.push(messages[0]);
+      }
     });
-    var formErrors = payload && payload.formErrors ? payload.formErrors : [];
+    var formErrors = payload && payload.formErrors ? payload.formErrors.slice() : [];
+    unhandled.forEach(function (msg) {
+      formErrors.push(msg);
+    });
     if (formErrors.length) {
       setFormError(form, formErrors.join(" "));
     }
@@ -130,6 +173,10 @@
 
   function showCompleted(form, message) {
     var card = form.closest(".bp-auth-card") || form.parentElement;
+    var status = card ? card.querySelector("[data-auth-status]") : null;
+    if (status) {
+      status.hidden = true;
+    }
     var success = card ? card.querySelector("[data-auth-success]") : null;
     if (success) {
       success.hidden = false;
@@ -138,7 +185,18 @@
         text.textContent = message || "";
       }
     }
-    form.hidden = true;
+    var completedActions = card ? card.querySelector("[data-auth-completed-actions]") : null;
+    if (completedActions) {
+      completedActions.hidden = false;
+    }
+    var hideNodes = card ? card.querySelectorAll("[data-hide-on-complete]") : [];
+    if (hideNodes.length) {
+      hideNodes.forEach(function (node) {
+        node.hidden = true;
+      });
+    } else {
+      form.hidden = true;
+    }
   }
 
   function showStatus(form, message) {
@@ -158,17 +216,26 @@
     if (!button) {
       return;
     }
+    if (button._resendTimer) {
+      window.clearTimeout(button._resendTimer);
+      button._resendTimer = null;
+    }
+    var defaultLabel = button.getAttribute("data-resend-label") || "Resend code";
     var remaining = Math.max(0, seconds | 0);
-    var status = button.parentElement ? button.parentElement.querySelector("[data-resend-status]") : null;
+    button.setAttribute("data-resend-remaining", String(remaining));
+    var container = button.closest("[data-resend-scope]") || button.parentElement;
+    var status = container ? container.querySelector("[data-resend-status]") : null;
 
     function render() {
+      button.setAttribute("data-resend-remaining", String(remaining));
       if (remaining <= 0) {
         button.disabled = false;
-        button.textContent = "Resend code";
+        button.textContent = defaultLabel;
         if (status) {
           status.hidden = true;
           status.textContent = "";
         }
+        button._resendTimer = null;
         return;
       }
       button.disabled = true;
@@ -178,7 +245,7 @@
         status.textContent = "You can request another code in " + remaining + " seconds.";
       }
       remaining -= 1;
-      window.setTimeout(render, 1000);
+      button._resendTimer = window.setTimeout(render, 1000);
     }
 
     render();
@@ -233,12 +300,21 @@
         clearErrors(form);
 
         var isResend = submitter && submitter.hasAttribute("data-resend");
-        if (!isResend && !validateForm(form)) {
-          return;
-        }
         if (isResend && submitter.disabled) {
           return;
         }
+
+        if (isResend) {
+          if (submitter.hasAttribute("data-validate-fields") && !validateForm(form, submitter)) {
+            return;
+          }
+        } else if (!validateForm(form, submitter)) {
+          return;
+        }
+
+        var resendTarget = (submitter && submitter.hasAttribute("data-resend"))
+          ? submitter
+          : form.querySelector("[data-resend]");
 
         var buttons = form.querySelectorAll("button");
         buttons.forEach(function (button) {
@@ -257,15 +333,22 @@
               safeNavigate(payload.redirectUrl);
               return;
             }
-            if (payload && payload.completed) {
+            if (payload.completed) {
               showCompleted(form, payload.message);
               return;
             }
-            if (payload && payload.statusMessage) {
+            if (payload.statusMessage) {
               showStatus(form, payload.statusMessage);
             }
-            if (payload && typeof payload.retryAfterSeconds === "number") {
-              startResendTimer(form.querySelector("[data-resend]"), payload.retryAfterSeconds);
+            var revealTarget = submitter ? submitter.getAttribute("data-reveal-target") : null;
+            if (revealTarget) {
+              var section = document.getElementById(revealTarget);
+              if (section) {
+                section.hidden = false;
+              }
+            }
+            if (typeof payload.retryAfterSeconds === "number") {
+              startResendTimer(resendTarget, payload.retryAfterSeconds);
             }
           })
           .fail(function (xhr) {
@@ -273,7 +356,7 @@
             if (payload) {
               applyErrors(form, payload);
               if (typeof payload.retryAfterSeconds === "number") {
-                startResendTimer(form.querySelector("[data-resend]"), payload.retryAfterSeconds);
+                startResendTimer(resendTarget, payload.retryAfterSeconds);
               }
               return;
             }
@@ -281,15 +364,32 @@
           })
           .always(function () {
             buttons.forEach(function (button) {
-              if (!button.hasAttribute("data-resend") || !button.disabled) {
+              if (button.hasAttribute("data-resend")) {
+                var waitLeft = parseInt(button.getAttribute("data-resend-remaining") || "0", 10);
+                button.disabled = waitLeft > 0;
+              } else {
                 button.disabled = false;
               }
             });
-            var resend = form.querySelector("[data-resend]");
-            if (resend && resend.textContent.indexOf("Resend code in ") === 0) {
-              resend.disabled = true;
-            }
           });
+      });
+    });
+  }
+
+  function bindTabs() {
+    document.querySelectorAll("[data-tab-group]").forEach(function (group) {
+      var tabs = group.querySelectorAll("[data-tab-target]");
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var targetId = tab.getAttribute("data-tab-target");
+          tabs.forEach(function (item) {
+            var selected = item === tab;
+            item.setAttribute("aria-selected", selected ? "true" : "false");
+          });
+          group.querySelectorAll("[data-tab-panel]").forEach(function (panel) {
+            panel.hidden = panel.id !== targetId;
+          });
+        });
       });
     });
   }
@@ -312,11 +412,15 @@
     });
   });
 
+  bindTabs();
+
   if ($ && $.ajax) {
     bindForms();
-    var resend = document.querySelector("[data-resend]");
-    if (resend) {
-      startResendTimer(resend, parseInt(resend.getAttribute("data-resend-wait") || "0", 10));
-    }
+    document.querySelectorAll("[data-resend]").forEach(function (resend) {
+      var wait = parseInt(resend.getAttribute("data-resend-wait") || "0", 10);
+      if (wait > 0) {
+        startResendTimer(resend, wait);
+      }
+    });
   }
 })(window.jQuery);

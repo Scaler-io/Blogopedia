@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Blogopedia.Contracts.Constants;
 using Blogopedia.Contracts.Events;
@@ -15,6 +16,7 @@ public sealed class NotificationEmailProcessor(
     IEmailTemplateStore templateStore,
     EmailTemplateRenderer renderer,
     IEmailSender emailSender,
+    ISmsSender smsSender,
     IOptions<NotificationRetryOptions> retryOptions,
     Serilog.ILogger logger)
 {
@@ -27,13 +29,17 @@ public sealed class NotificationEmailProcessor(
             {
                 new() { Key = "[displayName]", Value = message.DisplayName },
                 new() { Key = "[code]", Value = message.Code },
-                new() { Key = "[expiresInMinutes]", Value = RemainingMinutes(message.ExpiresAt).ToString() }
+                new() { Key = "[expiresInMinutes]", Value = RemainingMinutes(message.ExpiresAt).ToString(CultureInfo.InvariantCulture) }
             };
 
             await PersistAndSendAsync(
                 message,
+                NotificationChannels.Email,
                 EmailTemplateNames.AdminTwoFactor,
                 "Your Blogopedia admin verification code",
+                message.Tenant,
+                recipientEmail: message.Email,
+                recipientPhone: string.Empty,
                 placeholders,
                 cancellationToken);
         }
@@ -52,13 +58,90 @@ public sealed class NotificationEmailProcessor(
             {
                 new() { Key = "[displayName]", Value = message.DisplayName },
                 new() { Key = "[resetUrl]", Value = message.ResetUrl },
-                new() { Key = "[expiresInMinutes]", Value = RemainingMinutes(message.ExpiresAt).ToString() }
+                new() { Key = "[expiresInMinutes]", Value = RemainingMinutes(message.ExpiresAt).ToString(CultureInfo.InvariantCulture) }
             };
 
             await PersistAndSendAsync(
                 message,
+                NotificationChannels.Email,
                 EmailTemplateNames.AdminPasswordReset,
                 "Reset your Blogopedia admin password",
+                message.Tenant,
+                recipientEmail: message.Email,
+                recipientPhone: string.Empty,
+                placeholders,
+                cancellationToken);
+        }
+        finally
+        {
+            logger.Here().MethodExited();
+        }
+    }
+
+    public async Task HandleAsync(AdminSecurityCodeIssued message, CancellationToken cancellationToken = default)
+    {
+        logger.Here().MethodEntered();
+        try
+        {
+            var (kicker, heading, summary, smsLabel, subjectLabel) = DescribePurpose(message.Purpose);
+            var expiresIn = RemainingMinutes(message.ExpiresAt).ToString(CultureInfo.InvariantCulture);
+            var isSms = string.Equals(message.Channel, AdminSecurityChannels.Sms, StringComparison.OrdinalIgnoreCase);
+
+            var placeholders = new List<EmailPlaceholder>
+            {
+                new() { Key = "[displayName]", Value = message.DisplayName },
+                new() { Key = "[code]", Value = message.Code },
+                new() { Key = "[expiresInMinutes]", Value = expiresIn },
+                new() { Key = "[purposeKicker]", Value = kicker },
+                new() { Key = "[purposeHeading]", Value = heading },
+                new() { Key = "[purposeSummary]", Value = summary },
+                new() { Key = "[purposeLabel]", Value = smsLabel }
+            };
+
+            await PersistAndSendAsync(
+                message,
+                isSms ? NotificationChannels.Sms : NotificationChannels.Email,
+                isSms ? EmailTemplateNames.AdminSecurityCodeSms : EmailTemplateNames.AdminSecurityCode,
+                isSms ? $"Blogopedia {smsLabel} SMS code" : $"Your Blogopedia admin {subjectLabel} code",
+                message.Tenant,
+                recipientEmail: message.Email ?? string.Empty,
+                recipientPhone: message.PhoneNumber ?? string.Empty,
+                placeholders,
+                cancellationToken);
+        }
+        finally
+        {
+            logger.Here().MethodExited();
+        }
+    }
+
+    public async Task HandleAsync(AdminAccountSecurityChanged message, CancellationToken cancellationToken = default)
+    {
+        logger.Here().MethodEntered();
+        try
+        {
+            var (heading, summary, subject) = DescribeSecurityChange(message.Change);
+            var displayName = string.IsNullOrWhiteSpace(message.DisplayName) ? message.Email : message.DisplayName;
+            var placeholders = new List<EmailPlaceholder>
+            {
+                new() { Key = "[displayName]", Value = displayName },
+                new() { Key = "[changeHeading]", Value = heading },
+                new() { Key = "[changeSummary]", Value = summary },
+                new()
+                {
+                    Key = "[occurredAtUtc]",
+                    Value = message.OccurredAt.ToUniversalTime().ToString("dd MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture)
+                }
+            };
+
+            await PersistAndSendAsync(
+                message,
+                NotificationChannels.Email,
+                EmailTemplateNames.AdminSecurityChanged,
+                subject,
+                message.Tenant,
+                recipientEmail: message.Email,
+                recipientPhone: string.Empty,
                 placeholders,
                 cancellationToken);
         }
@@ -100,8 +183,12 @@ public sealed class NotificationEmailProcessor(
 
     private async Task PersistAndSendAsync(
         IBlogopediaEvent message,
+        string channel,
         string templateName,
         string subject,
+        string tenant,
+        string recipientEmail,
+        string recipientPhone,
         IReadOnlyList<EmailPlaceholder> placeholders,
         CancellationToken cancellationToken)
     {
@@ -118,19 +205,6 @@ public sealed class NotificationEmailProcessor(
                 return;
             }
 
-            var tenant = message switch
-            {
-                AdminTwoFactorCodeIssued twoFactor => twoFactor.Tenant,
-                AdminPasswordResetRequested reset => reset.Tenant,
-                _ => Tenants.Admin
-            };
-            var recipient = message switch
-            {
-                AdminTwoFactorCodeIssued twoFactor => twoFactor.Email,
-                AdminPasswordResetRequested reset => reset.Email,
-                _ => string.Empty
-            };
-
             var now = DateTimeOffset.UtcNow;
             var history = new NotificationHistory
             {
@@ -138,8 +212,10 @@ public sealed class NotificationEmailProcessor(
                 Tenant = string.IsNullOrWhiteSpace(tenant) ? Tenants.Admin : tenant,
                 EventId = message.EventId,
                 CorrelationId = message.CorrelationId,
+                Channel = channel,
                 TemplateName = templateName,
-                RecipientEmail = recipient,
+                RecipientEmail = recipientEmail,
+                RecipientPhone = recipientPhone,
                 Subject = subject,
                 PlaceholderData = JsonSerializer.Serialize(placeholders),
                 Status = NotificationHistoryStatuses.Pending,
@@ -151,7 +227,8 @@ public sealed class NotificationEmailProcessor(
 
             await historyStore.AddAsync(history, cancellationToken);
             logger.Here().Information(
-                "Recorded notification {NotificationId} for event {EventId} template {TemplateName}",
+                "Recorded {Channel} notification {NotificationId} for event {EventId} template {TemplateName}",
+                history.Channel,
                 history.NotificationId,
                 history.EventId,
                 history.TemplateName);
@@ -176,22 +253,37 @@ public sealed class NotificationEmailProcessor(
             try
             {
                 var template = await templateStore.GetTemplateAsync(history.TemplateName, cancellationToken);
-                var html = renderer.Render(template, history.PlaceholderData);
-                await emailSender.SendAsync(
-                    new EmailMessage
-                    {
-                        To = history.RecipientEmail,
-                        Subject = history.Subject,
-                        HtmlBody = html
-                    },
-                    cancellationToken);
+                var rendered = renderer.Render(template, history.PlaceholderData);
+
+                if (string.Equals(history.Channel, NotificationChannels.Sms, StringComparison.OrdinalIgnoreCase))
+                {
+                    await smsSender.SendAsync(
+                        new SmsMessage
+                        {
+                            To = history.RecipientPhone,
+                            Body = rendered.Trim()
+                        },
+                        cancellationToken);
+                }
+                else
+                {
+                    await emailSender.SendAsync(
+                        new EmailMessage
+                        {
+                            To = history.RecipientEmail,
+                            Subject = history.Subject,
+                            HtmlBody = rendered
+                        },
+                        cancellationToken);
+                }
 
                 history.Status = NotificationHistoryStatuses.Sent;
                 history.LastError = string.Empty;
                 history.SentAt = DateTimeOffset.UtcNow;
                 await historyStore.UpdateAsync(history, cancellationToken);
                 logger.Here().Information(
-                    "Sent notification {NotificationId} for event {EventId} template {TemplateName}",
+                    "Sent {Channel} notification {NotificationId} for event {EventId} template {TemplateName}",
+                    history.Channel,
                     history.NotificationId,
                     history.EventId,
                     history.TemplateName);
@@ -217,6 +309,64 @@ public sealed class NotificationEmailProcessor(
             logger.Here().MethodExited();
         }
     }
+
+    private static (string Kicker, string Heading, string Summary, string SmsLabel, string SubjectLabel) DescribePurpose(string purpose) =>
+        purpose switch
+        {
+            AdminSecurityPurposes.PasswordChange => (
+                "Password security",
+                "Confirm your password change",
+                "A password change was requested in Blogopedia Account Center. Enter this 6-digit verification code to set your new password.",
+                "password verification",
+                "password verification"),
+            AdminSecurityPurposes.PhoneVerify => (
+                "Phone verification",
+                "Verify your mobile phone number",
+                "Enter this 6-digit verification code in Blogopedia Account Center to confirm your mobile number for SMS security codes.",
+                "phone verification",
+                "phone verification"),
+            AdminSecurityPurposes.TwoFactorToggle => (
+                "Two-factor security",
+                "Confirm your two-factor change",
+                "Enter this 6-digit verification code in Blogopedia Account Center to update your two-factor verification settings.",
+                "two-factor verification",
+                "two-factor verification"),
+            _ => (
+                "Sign-in verification",
+                "Confirm your admin sign-in",
+                "A Blogopedia admin sign-in is waiting for a verification code. Enter this code on the Admin login page to continue.",
+                "sign-in",
+                "verification")
+        };
+
+    private static (string Heading, string Summary, string Subject) DescribeSecurityChange(string change) =>
+        change switch
+        {
+            AdminSecurityChanges.PasswordChanged => (
+                "Your admin password was changed",
+                "The password for your Blogopedia admin account was updated and your security stamp was rotated.",
+                "Blogopedia security notice: admin password changed"),
+            AdminSecurityChanges.PhoneVerified => (
+                "A mobile phone number was verified",
+                "A mobile phone number was verified and saved on your Blogopedia admin account for SMS security codes.",
+                "Blogopedia security notice: mobile number verified"),
+            AdminSecurityChanges.TwoFactorEnabled => (
+                "Two-factor verification was enabled",
+                "Two-factor verification is now active on your Blogopedia admin account.",
+                "Blogopedia security notice: two-factor enabled"),
+            AdminSecurityChanges.TwoFactorDisabled => (
+                "Two-factor verification was disabled",
+                "Two-factor verification was turned off on your Blogopedia admin account.",
+                "Blogopedia security notice: two-factor disabled"),
+            AdminSecurityChanges.TwoFactorChannelChanged => (
+                "Your two-factor channel was updated",
+                "The delivery channel for two-factor verification codes on your Blogopedia admin account was changed.",
+                "Blogopedia security notice: two-factor channel updated"),
+            _ => (
+                "Your account security settings changed",
+                "A security setting on your Blogopedia admin account was updated.",
+                "Blogopedia security notice: account security updated")
+        };
 
     private static int RemainingMinutes(DateTimeOffset expiresAt)
     {

@@ -6,7 +6,7 @@
     <ProjectReference Include="..\..\..\..\shared\Blogopedia.Hosting\Blogopedia.Hosting.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Update="Templates\*.html">
+    <None Update="Templates\*.*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

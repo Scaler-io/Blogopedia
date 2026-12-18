@@ -4,6 +4,12 @@ This plan defines **what services exist**, **who uses them**, **how they collabo
 
 The present solution already splits **Identity Server** (`src/backend/identity-server`) from **Identity Service** (`src/backend/services/identity-service`). This plan keeps that split. Identity Server is the OIDC host and the writer of tenant user stores. Identity Service is the Gateway-facing profile and directory API, and it reads those user stores for account and user details.
 
+## Delivery tracking
+
+This document is the architecture and contract source. Slice status, completed work, next todos, and deferred items live in the delivery trackers below. Update the matching tracker when a slice changes.
+
+- Identity Server: [`identity-server-implementation-plan.md`](identity-server-implementation-plan.md) — admin tenant, auth UX, email delivery, Admin Account Center, user tenant, account write APIs, Gateway and SPA OIDC
+
 ## Product boundaries
 
 - **Admin SPA** (Angular 22, module-based): roles `ADMIN`, `Content-Manager`
@@ -254,7 +260,8 @@ MassTransit tracing joins this shared setup when the broker is wired.
 - Two ASP.NET Identity stacks, one per tenant, following the dual-store pattern used by the Blogsphere IdentityService host
 - Two hosted login experiences:
   - User login page: `/user/account/login` (also register, forgot password, logout)
-  - Admin login page: `/admin/account/login` (login and logout only; no public register)
+  - Admin login page: `/admin/account/login` (login, 2FA, forgot/reset password, and logout; no public register)
+  - Admin Account Center: `/admin/account/manage/**` for a signed-in admin to change password, add and verify a phone number, and manage 2FA over email or SMS
 - Issues user access tokens after Authorization Code + PKCE
 - Issues machine access tokens after Client Credentials
 - Owns credentials, lockout, roles, permissions, role-permission maps, and tenant membership
@@ -277,7 +284,8 @@ Host shape, adapted from Blogsphere IdentityService onto the present `IdentitySe
 - custom `IProfileService` that loads the matching tenant user, roles, and effective permissions
 - Razor Pages under `Areas/User` and `Areas/Admin`
 - return-URL guard against registered SPA and Mobile redirect URIs
-- custom token providers for email confirmation and password reset
+- custom token providers for email confirmation and emailed password-reset links
+- generated six-digit security codes (hashed, five-minute expiry, 60-second resend cooldown) for admin 2FA and Account Center verification, delivered by email or SMS through Notification Service; no authenticator apps or token-provider codes
 - signing credential from a configured certificate, or a development credential
 - MassTransit publishing of account events
 - development seeding of permissions, roles, role maps, and bootstrap accounts
@@ -640,7 +648,9 @@ Rules:
 - ADMIN creates admin-tenant accounts and assigns `Content-Manager` or `ADMIN`
 - ADMIN can deactivate accounts in either tenant
 - Content Manager can list and view user-tenant accounts; Content Manager cannot create staff, change roles, or deactivate accounts
-- Password reset exists on the User login host. Admin password reset is an ADMIN operation on the Admin login host
+- Password reset exists on the User login host. Admin accounts can use forgot/reset password on the Admin login host, and a signed-in admin changes their own password in the Admin Account Center with the current password or a code sent to email or a verified phone. ADMIN-initiated reset of another account stays an account-management write
+- A signed-in admin manages their own phone number (SMS-verified) and 2FA (enable, disable, Email or SMS channel) in the Admin Account Center. Each change re-verifies with the current password or a fresh code
+- Login 2FA, password change by code, phone verification, and 2FA enable/disable all use the same generated six-digit code pipeline: Identity Server generates the code, stores only its hash for five minutes, publishes `AdminSecurityCodeIssued` (or `AdminTwoFactorCodeIssued` for email login), and Notification Service delivers it by email or SMS. Authenticator apps, TOTP, and ASP.NET Identity token-provider codes are not used for these flows
 - Deactivating an account in IdentityServer sets `isActive = false` on the matching profile through `AccountDeactivated`
 - Role assignment changes the effective permission set on the next token refresh
 - Identity Service directory reads the current roles and permissions from the tenant store, so admin screens show the store state even before the target user refreshes a token
@@ -749,7 +759,8 @@ IdentityServer public endpoints (separate host/port):
 - `/connect/endsession`
 - `/connect/revocation`
 - `/user/account/login`, `/user/account/register`, `/user/account/logout`
-- `/admin/account/login`, `/admin/account/logout`
+- `/admin/account/login`, `/admin/account/login-with-2fa`, `/admin/account/forgot-password`, `/admin/account/reset-password`, `/admin/account/logout`
+- `/admin/account/manage`, `/admin/account/manage/change-password`, `/admin/account/manage/phone`, `/admin/account/manage/two-factor` (signed-in admin-tenant session only)
 
 Public GET routes (published content, search, public settings, ready media for published posts) allow anonymous read. All writes require a valid user access token. Admin routes require an admin-tenant token and the permission for that route. Creator write routes require a user-tenant token and the matching creator permission. Role names remain on the token; Gateway does not treat role presence as sufficient without the permission.
 
@@ -852,7 +863,9 @@ Domain services re-check permission, tenant, and ownership. They do not trust Ga
 - `GET /connect/userinfo` — user claims for a user access token, including roles and permissions
 - `GET /connect/endsession` — logout; post-logout redirect returns to the calling SPA or Mobile
 - User pages: login, register, forgot password, logout
-- Admin pages: login, logout, ADMIN-only staff password reset
+- Admin pages: login, 2FA challenge, forgot/reset password, logout
+- Admin Account Center pages (signed-in admin only): overview, change password, phone verification, 2FA settings
+- ADMIN-initiated password reset of another account stays an account-management write
 
 ### Internal directory contract
 
@@ -884,6 +897,15 @@ Content Manager cannot call these write endpoints. After a successful write, Ide
 - `AccountLoggedIn { userId, tenant, clientId, occurredAt }`
 
 `permissions` on these events is the effective set after the write. Existing consumers that only read `roles` stay compatible.
+
+Admin security delivery events (consumed by Notification Service):
+
+- `AdminTwoFactorCodeIssued { accountId, tenant, email, displayName, code, expiresAt }` — email login code
+- `AdminPasswordResetRequested { accountId, tenant, email, displayName, resetUrl, expiresAt }`
+- `AdminSecurityCodeIssued { accountId, tenant, purpose, channel, email?, phoneNumber?, displayName, code, expiresAt }` — `purpose` is `Login`, `PasswordChange`, `PhoneVerify`, or `TwoFactorToggle`; `channel` is `Email` or `Sms`
+- `AdminAccountSecurityChanged { accountId, tenant, change, email, occurredAt }` — `change` is `PasswordChanged`, `PhoneVerified`, `TwoFactorEnabled`, `TwoFactorDisabled`, or `TwoFactorChannelChanged`; drives a security-notice email
+
+All of these also carry `eventId`, `occurredAt`, and `correlationId`.
 
 Identity Service consumes these events to keep profile `isActive`, `roles`, `permissions`, and display seed data aligned. It may also refresh those fields by re-reading the user store.
 
@@ -1261,11 +1283,13 @@ Search Service does not accept writes. Index updates are worker-only.
 ### Email pipeline (current slice)
 
 - Identity Server publishes `AdminTwoFactorCodeIssued` and `AdminPasswordResetRequested`
+- The Admin Account Center slice adds `AdminSecurityCodeIssued` and `AdminAccountSecurityChanged`
 - Notification Service consumes those events from RabbitMQ through MassTransit
 - HTML templates live in blob storage and use `[placeholder]` tokens
 - History lives in table storage with status `Pending`, `Failed`, `Sent`, or `Dead`
 - Delivery uses pluggable `IEmailSender`. The first provider is Mailtrap SMTP from configuration
 - A retry loop resends unsent history after SMTP or template failure
+- SMS delivery uses pluggable `ISmsSender`. The first provider is Mailtrap SMS from configuration, with a Development logging sender as fallback. `AdminSecurityCodeIssued` routes to email or SMS by `channel`, and history records the channel
 - Reserved inbox HTTP routes below stay unimplemented until the Mongo inbox slice
 
 ### HTTP contract
@@ -1282,7 +1306,7 @@ Search Service does not accept writes. Index updates are worker-only.
 - `CommentCreated` with no parent → post author, unless commenter is the author
 - `CommentCreated` with parent → parent comment author, unless same user
 
-Inbox v1 remains in-app only. Identity email for admin 2FA and password reset is in the current notification slice. Push stays deferred.
+Inbox v1 remains in-app only. Identity email for admin 2FA and password reset is in the current notification slice. Admin security SMS joins with the Admin Account Center slice. Push stays deferred.
 
 ---
 
@@ -1373,7 +1397,7 @@ Server-side fan-out (publication checks, author hydration, manager recipient loo
 Producers and consumers:
 
 - IdentityServer → account events → Identity Service, Audit Projector
-- IdentityServer → `AdminTwoFactorCodeIssued`, `AdminPasswordResetRequested` → Notification Service
+- IdentityServer → `AdminTwoFactorCodeIssued`, `AdminPasswordResetRequested`, `AdminSecurityCodeIssued`, `AdminAccountSecurityChanged` → Notification Service
 - Identity Service → `UserProfileUpserted`, `UserDeactivated` → Search Indexer, Audit Projector
 - Content Service → post/category/tag events → Search Indexer, Notification Dispatcher, Audit Projector, Engagement Aggregator (comment counts stay in Engagement via comment events)
 - Media Service / Media Processor → media events → Search Indexer, Audit Projector
@@ -1425,7 +1449,8 @@ This read exception is limited to Identity Service because that service is the i
 - Object storage outside Mongo GridFS for media binaries. Notification HTML templates use Azure Blob Storage.
 - BFF/aggregator service
 - External social login providers
-- Two-factor authentication
+- User-tenant two-factor authentication (admin 2FA is delivered; see the [Identity Server tracker](identity-server-implementation-plan.md))
+- Authenticator apps and recovery codes
 - Per-user permission overrides
 - Custom roles beyond `USER`, `Content-Creator`, `Content-Manager`, and `ADMIN`
 - ADMIN UI to edit role-permission maps; v1 seeds system maps and assigns roles only
@@ -1446,4 +1471,4 @@ This is the layout already scaffolded in the repo. Later implementation stays in
 
 Identity Server stays a Duende host project, not a domain-service 4-layer API. Identity Service stays the 4-layer domain API that reads the user stores and owns profile data. Mobile remains a later client.
 
-The next conversation step after this plan is scaffolding Identity Server, permission claims, and Identity Service store reads against these contracts.
+Identity Server delivery status and the next slices are tracked in [`identity-server-implementation-plan.md`](identity-server-implementation-plan.md). The next Identity Server slice is the Admin Account Center.

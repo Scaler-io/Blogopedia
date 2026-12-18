@@ -1,3 +1,4 @@
+using Blogopedia.Contracts.Constants;
 using Blogopedia.Observability;
 using IdentityServer.Host.Pages;
 using System.ComponentModel.DataAnnotations;
@@ -30,6 +31,12 @@ public sealed class ResetPasswordModel(
         {
             if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
             {
+                if (User.Identity?.IsAuthenticated == true
+                    && User.HasClaim(ClaimNames.Tenant, Tenants.Admin))
+                {
+                    return Redirect("/admin/account/manage/change-password");
+                }
+
                 return RedirectToPage("/Account/ForgotPassword");
             }
 
@@ -84,6 +91,8 @@ public sealed class ResetPasswordModel(
                 return this.Complete(Page());
             }
 
+            user.PasswordChangedAt = DateTimeOffset.UtcNow;
+            await userManager.UpdateAsync(user);
             logger.Here().Information("Admin password reset completed for {AccountId}", user.Id);
             Completed = true;
             return this.Complete(Page(), completedMessage: "Password updated. Sign in again. Two-factor verification still applies.");

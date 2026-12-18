@@ -8,6 +8,7 @@ using NotificationService.Infrastructure.Email;
 using NotificationService.Infrastructure.Hosting;
 using NotificationService.Infrastructure.Messaging;
 using NotificationService.Infrastructure.Persistence;
+using NotificationService.Infrastructure.Sms;
 
 namespace NotificationService.Infrastructure;
 
@@ -17,6 +18,7 @@ public static class NotificationServiceCollectionExtensions
     {
         services.Configure<AzureStorageOptions>(configuration.GetSection(AzureStorageOptions.SectionName));
         services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.SectionName));
+        services.Configure<SmsOptions>(configuration.GetSection(SmsOptions.SectionName));
         services.Configure<NotificationRetryOptions>(configuration.GetSection(NotificationRetryOptions.SectionName));
 
         var storage = configuration.GetSection(AzureStorageOptions.SectionName).Get<AzureStorageOptions>()
@@ -32,8 +34,11 @@ public static class NotificationServiceCollectionExtensions
             services.AddSingleton<IEmailTemplateStore, AzureBlobEmailTemplateStore>();
         }
 
+        services.AddHttpClient("MailtrapSms");
         services.AddSingleton<EmailTemplateRenderer>();
         services.AddSingleton<IEmailSender, MailtrapSmtpEmailSender>();
+        services.AddSingleton<DevelopmentLoggingSmsSender>();
+        services.AddSingleton<ISmsSender, MailtrapSmsSender>();
         services.AddScoped<NotificationEmailProcessor>();
         services.AddHostedService<NotificationStorageBootstrapper>();
         services.AddHostedService<NotificationRetryHostedService>();
@@ -41,6 +46,8 @@ public static class NotificationServiceCollectionExtensions
         {
             bus.AddConsumer<AdminTwoFactorCodeIssuedConsumer>();
             bus.AddConsumer<AdminPasswordResetRequestedConsumer>();
+            bus.AddConsumer<AdminSecurityCodeIssuedConsumer>();
+            bus.AddConsumer<AdminAccountSecurityChangedConsumer>();
         });
 
         return services;

@@ -485,6 +485,14 @@ services:
       Email__Mailtrap__Port: ${MAILTRAP_PORT:-587}
       Email__Mailtrap__Username: ${MAILTRAP_USERNAME:-}
       Email__Mailtrap__Password: ${MAILTRAP_PASSWORD:-}
+      Sms__Provider: Mailtrap
+      Sms__From: ${MAILTRAP_SMS_FROM:-Blogopedia}
+      Sms__Mailtrap__ApiEndpoint: ${MAILTRAP_SMS_API_ENDPOINT:-}
+      Sms__Mailtrap__ApiToken: ${MAILTRAP_SMS_API_TOKEN:-}
+      Sms__Mailtrap__Host: ${MAILTRAP_HOST:-sandbox.smtp.mailtrap.io}
+      Sms__Mailtrap__Port: ${MAILTRAP_PORT:-587}
+      Sms__Mailtrap__Username: ${MAILTRAP_USERNAME:-}
+      Sms__Mailtrap__Password: ${MAILTRAP_PASSWORD:-}
     depends_on:
       mongodb:
         condition: service_healthy

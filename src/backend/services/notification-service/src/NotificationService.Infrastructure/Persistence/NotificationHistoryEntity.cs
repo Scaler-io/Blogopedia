@@ -19,9 +19,13 @@ internal sealed class NotificationHistoryEntity : ITableEntity
 
     public string CorrelationId { get; set; } = string.Empty;
 
+    public string Channel { get; set; } = NotificationChannels.Email;
+
     public string TemplateName { get; set; } = string.Empty;
 
     public string RecipientEmail { get; set; } = string.Empty;
+
+    public string RecipientPhone { get; set; } = string.Empty;
 
     public string Subject { get; set; } = string.Empty;
 
@@ -48,8 +52,10 @@ internal sealed class NotificationHistoryEntity : ITableEntity
             RowKey = history.NotificationId,
             EventId = history.EventId.ToString("D"),
             CorrelationId = history.CorrelationId,
+            Channel = string.IsNullOrWhiteSpace(history.Channel) ? NotificationChannels.Email : history.Channel,
             TemplateName = history.TemplateName,
             RecipientEmail = history.RecipientEmail,
+            RecipientPhone = history.RecipientPhone,
             Subject = history.Subject,
             PlaceholderData = history.PlaceholderData,
             Status = history.Status,
@@ -68,8 +74,10 @@ internal sealed class NotificationHistoryEntity : ITableEntity
             Tenant = PartitionKey,
             EventId = Guid.Parse(EventId),
             CorrelationId = CorrelationId,
+            Channel = string.IsNullOrWhiteSpace(Channel) ? NotificationChannels.Email : Channel,
             TemplateName = TemplateName,
             RecipientEmail = RecipientEmail,
+            RecipientPhone = RecipientPhone ?? string.Empty,
             Subject = Subject,
             PlaceholderData = PlaceholderData,
             Status = Status,

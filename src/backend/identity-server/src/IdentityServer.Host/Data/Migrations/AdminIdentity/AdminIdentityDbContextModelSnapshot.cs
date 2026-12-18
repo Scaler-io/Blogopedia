@@ -101,6 +101,9 @@ namespace IdentityServer.Host.Data.Migrations.AdminIdentity
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<DateTimeOffset?>("PasswordChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text");
 
@@ -112,6 +115,13 @@ namespace IdentityServer.Host.Data.Migrations.AdminIdentity
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
+
+                    b.Property<string>("TwoFactorChannel")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("Email");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");

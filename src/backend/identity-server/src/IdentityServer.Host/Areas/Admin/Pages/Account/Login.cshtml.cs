@@ -1,9 +1,13 @@
-using Blogopedia.Observability;
-using IdentityServer.Host.Pages;
 using System.ComponentModel.DataAnnotations;
+using Blogopedia.Observability;
+using Duende.IdentityServer.Services;
+using IdentityServer.Host.Identity;
+using IdentityServer.Host.Pages;
 using IdentityServer.Host.Services;
 using IdentityServer.Host.Telemetry;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -12,8 +16,10 @@ namespace IdentityServer.Host.Areas.Admin.Pages.Account;
 [AllowAnonymous]
 [SecurityHeaders]
 public sealed class LoginModel(
+    UserManager<AdminUser> userManager,
     AdminSignInService signInService,
     AdminTwoFactorCodeService twoFactorCodes,
+    IIdentityServerInteractionService interaction,
     Serilog.ILogger logger) : PageModel
 {
     [BindProperty]
@@ -51,6 +57,15 @@ public sealed class LoginModel(
                 return this.Complete(Page());
             }
 
+            if (!result.NeedsTwoFactor)
+            {
+                await userManager.ResetAccessFailedCountAsync(result.User);
+                await HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                await signInService.CompleteSignInAsync(HttpContext, result.User, Input.RememberLogin, cancellationToken);
+                logger.Here().Information("Admin login completed without 2FA for {AccountId}", result.User.Id);
+                return this.Complete(CompleteReturnUrl(Input.ReturnUrl));
+            }
+
             logger.Here().Information("Admin login requires 2FA for {AccountId}", result.User.Id);
             await twoFactorCodes.IssueAndShareAsync(result.User, cancellationToken);
             return this.Complete(RedirectToPage("/Account/LoginWith2fa", new { returnUrl = Input.ReturnUrl, rememberLogin = Input.RememberLogin }));
@@ -59,6 +74,21 @@ public sealed class LoginModel(
         {
             logger.Here().MethodExited();
         }
+    }
+
+    private IActionResult CompleteReturnUrl(string? returnUrl)
+    {
+        if (!string.IsNullOrWhiteSpace(returnUrl) && interaction.IsValidReturnUrl(returnUrl))
+        {
+            return Redirect(returnUrl);
+        }
+
+        if (Url.IsLocalUrl(returnUrl))
+        {
+            return Redirect(returnUrl!);
+        }
+
+        return Redirect("~/");
     }
 
     public sealed class InputModel
