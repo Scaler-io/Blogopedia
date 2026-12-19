@@ -1,0 +1,84 @@
+<div class="admin-page">
+  <admin-page-header [heading]="page.title ?? ''" [description]="page.description" [icon]="page.icon">
+    @if (canManage()) {
+      <button page-actions mat-flat-button type="button" (click)="openCreate()">
+        <mat-icon svgIcon="bp:plus" aria-hidden="true" />
+        New subscription
+      </button>
+    }
+  </admin-page-header>
+
+  @if (error(); as message) {
+    <div class="bp-alert bp-alert-danger" role="alert" @fadeIn>{{ message }}</div>
+  }
+
+  <admin-section-panel
+    heading="Subscriptions"
+    description="Callers send a key in X-Blogopedia-Subscription-Key. Gateway checks it against the subscription's APIs."
+  >
+    <div class="gw-toolbar">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Search name or owner</mat-label>
+        <input matInput #search [value]="query().search ?? ''" (keyup.enter)="onSearch(search.value)" (blur)="onSearch(search.value)" />
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Status</mat-label>
+        <mat-select [value]="query().status ?? null" (selectionChange)="onStatus($event.value)">
+          <mat-option [value]="null">All statuses</mat-option>
+          @for (status of statuses; track status) {
+            <mat-option [value]="status">{{ status }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <admin-loader [enabled]="isLoading() && !result()" />
+
+    @if (result(); as data) {
+      @if (data.items.length) {
+        <div class="gw-table-wrap mt-3">
+          <table mat-table [dataSource]="data.items">
+            <ng-container matColumnDef="name">
+              <th mat-header-cell *matHeaderCellDef>Subscription</th>
+              <td mat-cell *matCellDef="let subscription">
+                <a [routerLink]="['/subscriptions', subscription.id]">{{ subscription.name }}</a>
+                <div class="bp-muted text-sm">{{ subscription.owner ?? 'No owner' }}</div>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Status</th>
+              <td mat-cell *matCellDef="let subscription">
+                <span [class]="subscription.status | statusBadge">{{ subscription.status }}</span>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="apis">
+              <th mat-header-cell *matHeaderCellDef>APIs</th>
+              <td mat-cell *matCellDef="let subscription">{{ subscription.apiCount }}</td>
+            </ng-container>
+            <ng-container matColumnDef="expires">
+              <th mat-header-cell *matHeaderCellDef>Expires</th>
+              <td mat-cell *matCellDef="let subscription">
+                {{ subscription.expiresAt ? (subscription.expiresAt | date: 'mediumDate') : 'Never' }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="updated">
+              <th mat-header-cell *matHeaderCellDef>Updated</th>
+              <td mat-cell *matCellDef="let subscription">{{ subscription.updatedAt | date: 'mediumDate' }}</td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columns"></tr>
+            <tr mat-row *matRowDef="let row; columns: columns"></tr>
+          </table>
+        </div>
+        <mat-paginator
+          [length]="data.totalCount"
+          [pageIndex]="data.page - 1"
+          [pageSize]="data.pageSize"
+          [pageSizeOptions]="[10, 20, 50]"
+          (page)="onPage($event)"
+        />
+      } @else {
+        <admin-empty-state icon="key" heading="No subscriptions match" message="Create a subscription to issue keys for an API caller." />
+      }
+    }
+  </admin-section-panel>
+</div>

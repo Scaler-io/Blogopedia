@@ -1,0 +1,27 @@
+---
+description: Create or update the Postman collections in docs/postman after every feature or service change
+alwaysApply: true
+---
+
+# Postman collections
+
+After finishing any feature, endpoint, auth change, or service, create or update its Postman collections under `docs/postman/` before reporting the work done. Follow `.cursor/skills/blogopedia-postman/SKILL.md`.
+
+- Layout: `docs/postman/<service>/` holds one `<service>.local.postman_environment.json` and one `NN-<scenario>.postman_collection.json` per scenario. Do not put several services in one folder, and do not put several scenarios in one collection.
+- The Identity Server login collections stay current. If a client, scope, redirect URI, claim, or login step changed, update `docs/postman/identity-server/`.
+- Run the touched collections with Newman against the running stack when it is up, and report what was and was not run.
+- Update `docs/postman/README.md` when a service, scenario, or variable is added.
+- Never commit tokens, subscription keys, client secrets, authorization codes, or a Postman export that contains them. Secret variables stay empty with `"type": "secret"`. Tokens go to Postman globals, never to a file in the repo.
+- Gateway portal onboarding is unchanged. Collections may write to the Gateway management API only for throwaway `postman-` test data that the scenario deletes. They never onboard, publish, or subscribe a real service. That stays in the Gateway SPA portal per `.cursor/rules/05-gateway-onboarding.mdc`.
+
+```text
+# BAD
+docs/postman/everything.postman_collection.json      (many services, many scenarios)
+"value": "eyJhbGciOi..."                              (token in an environment file)
+a collection that imports and publishes content-service for real
+
+# GOOD
+docs/postman/content/content.local.postman_environment.json
+docs/postman/content/01-posts-crud.postman_collection.json
+docs/postman/content/02-post-publishing.postman_collection.json
+```

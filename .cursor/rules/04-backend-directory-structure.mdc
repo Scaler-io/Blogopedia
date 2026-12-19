@@ -11,12 +11,17 @@ Place every backend type in the reserved folder for its layer. Do not leave serv
 
 `src/backend/services/<service>/src/<Name>.Api|Application|Domain|Infrastructure`
 
-- Api: `Controllers/`, `Contracts/`, `Middleware/`
-- Application: `Abstractions/` for interfaces and application DTOs, `Services/` for application services, `Options/` for options
-- Domain: `Entities/` for entities and value objects, `Enums/` for statuses and closed catalogs, `Events/` for domain events
-- Infrastructure: `Persistence/` for stores and persistence models, `Messaging/` for consumers and publishers, `Caching/` for cache adapters
+- Api: `Controllers/V{n}/` for that version's controllers, `Contracts/V{n}/<Feature>/` for request and response contracts, `Mapping/V{n}/` for contract AutoMapper profiles, `OpenApi/Examples/V{n}/<Feature>/` for this service's Swagger examples, `Middleware/`
+- Application: `Abstractions/<Feature>/` for service and repository interfaces and application models, `Services/<Feature>/` for application services, `Validators/<Feature>/` for FluentValidation validators, `Mapping/<Feature>/` for entity AutoMapper profiles, `Errors/<Feature>/` for the feature's `ApiError` catalog, `Options/` for options
+- Domain: `Entities/<Feature>/` for entities and value objects, `Enums/<Feature>/` for statuses and closed catalogs, `Events/<Feature>/` for domain events
+- Infrastructure: `Persistence/` for the DbContext or store client, `Persistence/Repositories/<Feature>/` for repositories, `Persistence/Configurations/<Feature>/` for entity configurations, `Messaging/<Feature>/` for consumers and publishers, `Caching/` for cache adapters
 - Hosted services stay in `Infrastructure/Hosting/`. Provider adapters may use a matching Infrastructure folder such as `Email/`.
 - DI extensions stay at the Infrastructure or Api root. Do not put business types there.
+- `<Feature>` is the plural resource, for example `Posts`. Existing flat files stay until that feature is reworked.
+
+## Tests
+
+`tests/<Name>.Tests/` splits tests into `Unit/<Feature>/` (business logic), `Integration/<Feature>/`, `E2E/<Feature>/`, and `Fixtures/`. Each test class carries `[Trait("Category", "Unit" | "Integration" | "E2E")]`.
 
 ```text
 # BAD
@@ -28,6 +33,8 @@ NotificationService.Domain/NotificationHistory.cs
 NotificationService.Application/Abstractions/IEmailSender.cs
 NotificationService.Application/Services/NotificationEmailProcessor.cs
 NotificationService.Domain/Entities/NotificationHistory.cs
+ContentService.Api/Controllers/V1/PostsController.cs
+ContentService.Infrastructure/Persistence/Repositories/Posts/PostRepository.cs
 ```
 
 ## Other hosts

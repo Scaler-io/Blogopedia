@@ -1,0 +1,293 @@
+{
+  "info": {
+    "_postman_id": "6b3294a0-0c40-8221-c859-b11e77c24429",
+    "name": "Identity Server / 03 Admin login (authorization code + PKCE)",
+    "description": "Signs in as an admin-tenant user and stores the user token in the globals accessToken and refreshToken. Every Gateway collection reads accessToken.\n\nInteractive sign-in (password and 2FA) happens in the browser, so run the requests in order:\n1. Generate authorize URL: open the link it shows, sign in (gateway-admin for the Gateway collections), and enter the 2FA code from the Identity Server log.\n2. The browser is redirected to the redirectUri, which shows a connection error unless ng serve runs on that port. Do NOT run ng serve on 4202 for this, because the SPA would consume the code. Copy the full URL from the address bar into the environment variable redirectedUrl.\n3. Read the code: extracts and checks the code and state.\n4. Exchange the code for tokens, then 5 to 7 as needed.\n\n2FA code: docker logs blogopedia-identity-server-1 2>&1 | rg -o \"purpose Login channel \\w+: \\d{6}\" | tail -1\nThe client must have the redirectUri registered (blogopedia-gateway-spa has http://localhost:4202/auth/callback). Registering clients is done in the Identity console, not here.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Generate authorize URL (open it in the browser)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/.well-known/openid-configuration"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const b64url = wordArray => wordArray.toString(CryptoJS.enc.Base64).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');",
+              "const verifier = b64url(CryptoJS.lib.WordArray.random(48));",
+              "const challenge = b64url(CryptoJS.SHA256(verifier));",
+              "const state = CryptoJS.lib.WordArray.random(16).toString(CryptoJS.enc.Hex);",
+              "const nonce = CryptoJS.lib.WordArray.random(16).toString(CryptoJS.enc.Hex);",
+              "const params = {",
+              "    client_id: pm.environment.get('clientId'),",
+              "    redirect_uri: pm.environment.get('redirectUri'),",
+              "    response_type: 'code',",
+              "    scope: pm.environment.get('scope'),",
+              "    state,",
+              "    nonce,",
+              "    code_challenge: challenge,",
+              "    code_challenge_method: 'S256',",
+              "};",
+              "const query = Object.entries(params).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');",
+              "pm.environment.set('codeVerifier', verifier);",
+              "pm.environment.set('oauthState', state);",
+              "pm.environment.set('authorizeUrl', pm.environment.get('identityUrl') + '/connect/authorize?' + query);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const url = pm.environment.get('authorizeUrl');",
+              "pm.test('Authorize URL was generated', () => pm.expect(url).to.include('code_challenge_method=S256'));",
+              "console.log('Open this URL in a browser and sign in:\\n' + url);",
+              "pm.visualizer.set('<h3>Sign in</h3><p><a href=\"{{url}}\" target=\"_blank\">Open the Identity Server sign-in</a></p><p>Then paste the redirected address into <code>redirectedUrl</code>.</p><p><code>{{url}}</code></p>', { url });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Read the code from the redirected URL",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/.well-known/openid-configuration"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const redirected = pm.environment.get('redirectedUrl') || '';",
+              "const read = name => { const m = redirected.match(new RegExp('[?&]' + name + '=([^&#]+)')); return m ? decodeURIComponent(m[1]) : null; };",
+              "const error = read('error');",
+              "if (error) { throw new Error('Identity Server returned error=' + error + ' ' + (read('error_description') || '')); }",
+              "const code = read('code');",
+              "if (!code) { throw new Error('redirectedUrl has no code. Paste the full address after signing in.'); }",
+              "if (read('state') !== pm.environment.get('oauthState')) { throw new Error('state does not match. Regenerate the authorize URL and sign in again.'); }",
+              "pm.environment.set('authCode', code);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Authorization code was captured', () => pm.expect(pm.environment.get('authCode')).to.be.a('string').that.is.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Exchange the code for tokens",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{identityUrl}}/connect/token",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "authorization_code",
+              "type": "text"
+            },
+            {
+              "key": "client_id",
+              "value": "{{clientId}}",
+              "type": "text"
+            },
+            {
+              "key": "code",
+              "value": "{{authCode}}",
+              "type": "text"
+            },
+            {
+              "key": "redirect_uri",
+              "value": "{{redirectUri}}",
+              "type": "text"
+            },
+            {
+              "key": "code_verifier",
+              "value": "{{codeVerifier}}",
+              "type": "text"
+            }
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "function decodeJwt(token) {",
+              "    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+              "    const padded = part + '='.repeat((4 - (part.length % 4)) % 4);",
+              "    return JSON.parse(CryptoJS.enc.Base64.parse(padded).toString(CryptoJS.enc.Utf8));",
+              "}",
+              "",
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('Access, identity, and refresh tokens are issued', () => {",
+              "    pm.expect(body.access_token).to.be.a('string').that.is.not.empty;",
+              "    pm.expect(body.id_token).to.be.a('string').that.is.not.empty;",
+              "    pm.expect(body.refresh_token).to.be.a('string').that.is.not.empty;",
+              "});",
+              "const claims = decodeJwt(body.access_token);",
+              "pm.test('Token is for the Blogopedia API audience', () => pm.expect([].concat(claims.aud)).to.include('blogopedia-api'));",
+              "pm.test('Token has a subject and a tenant', () => {",
+              "    pm.expect(claims.sub).to.be.a('string');",
+              "    pm.expect(claims.tenant).to.be.oneOf(['admin', 'user']);",
+              "});",
+              "pm.test('Token carries permission claims', () => pm.expect([].concat(claims.permission || [])).to.not.be.empty);",
+              "pm.globals.set('accessToken', body.access_token);",
+              "pm.globals.set('refreshToken', body.refresh_token);",
+              "pm.environment.set('authCode', '');",
+              "pm.environment.set('codeVerifier', '');",
+              "console.log('tenant=' + claims.tenant + ' role=' + [].concat(claims.role || []).join(',') + ' permissions=' + [].concat(claims.permission || []).length);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. User info",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/connect/userinfo"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Subject is returned', () => pm.expect(pm.response.json().sub).to.be.a('string'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Refresh the tokens",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{identityUrl}}/connect/token",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "refresh_token",
+              "type": "text"
+            },
+            {
+              "key": "client_id",
+              "value": "{{clientId}}",
+              "type": "text"
+            },
+            {
+              "key": "refresh_token",
+              "value": "{{refreshToken}}",
+              "type": "text"
+            }
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('A new access token and a rotated refresh token are issued', () => {",
+              "    pm.expect(body.access_token).to.be.a('string').that.is.not.empty;",
+              "    pm.expect(body.refresh_token).to.be.a('string').that.is.not.empty;",
+              "    pm.expect(body.refresh_token).to.not.eql(pm.globals.get('refreshToken'));",
+              "});",
+              "pm.globals.set('accessToken', body.access_token);",
+              "pm.globals.set('refreshToken', body.refresh_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Revoke the refresh token",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{identityUrl}}/connect/revocation",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "client_id",
+              "value": "{{clientId}}",
+              "type": "text"
+            },
+            {
+              "key": "token",
+              "value": "{{refreshToken}}",
+              "type": "text"
+            },
+            {
+              "key": "token_type_hint",
+              "value": "refresh_token",
+              "type": "text"
+            }
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Revocation succeeds', () => pm.response.to.have.status(200));",
+              "pm.globals.set('refreshToken', '');"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  }
+}

@@ -14,4 +14,6 @@ alwaysApply: true
 - Shared .NET code belongs in `src/backend/shared`: `Blogopedia.Contracts`, `Blogopedia.Observability`, and `Blogopedia.Hosting`.
 - Reusable host, logging, OpenAPI/Swagger, health, correlation, exception, envelope, and constant code belongs in those three projects. Do not add `Blogopedia.Shared` or `Blogopedia.Infrastructure`.
 - Application logs use `Serilog.ILogger` from Observability. Every log statement calls `Here()`. Methods that log also call `MethodEntered()` and `MethodExited()`.
+- Onboard new or changed service APIs into Gateway through the Gateway SPA portal with the Chrome DevTools MCP, per `.cursor/rules/05-gateway-onboarding.mdc`.
+- After any feature or service work, create or update `docs/postman/<service>/` (environment plus one collection per scenario, Identity login kept current), per `.cursor/rules/06-postman-collections.mdc`.
 - Shared UI tokens and primitives belong in `src/webapps/design-system`. Admin SPA, User SPA, and Identity Server pages share that green theme.

@@ -9,6 +9,7 @@ The present solution already splits **Identity Server** (`src/backend/identity-s
 This document is the architecture and contract source. Slice status, completed work, next todos, and deferred items live in the delivery trackers below. Update the matching tracker when a slice changes.
 
 - Identity Server: [`identity-server-implementation-plan.md`](identity-server-implementation-plan.md) — admin tenant, auth UX, email delivery, Admin Account Center, user tenant, account write APIs, Gateway and SPA OIDC
+- Gateway control plane: [`gateway-implementation-plan.md`](gateway-implementation-plan.md) — YARP config in `gateway_db`, management API, OpenAPI import, subscription keys, Gateway SPA
 - Admin SPA (`src/webapps/admin-spa`): dashboard shell, tracked below
 
 ### Admin SPA
@@ -30,11 +31,13 @@ Deferred:
 - Gateway-backed data replacing the mock dashboard service
 - The real screens behind each placeholder route
 - Checking the role-based menu against live tokens for each admin role (login with 2FA was not exercised in this slice)
+- XSS hardening (strict CSP, Trusted Types, sanitized Markdown rendering, short admin access-token and absolute refresh-token lifetimes) and an explicit decision on an Admin-only security BFF before the review queue or manager editor renders user-authored post bodies
 
 ## Product boundaries
 
 - **Admin SPA** (Angular 22, module-based): roles `ADMIN`, `Content-Manager`
 - **User SPA** (Angular 22, module-based): roles `USER` (Reader), `Content-Creator`
+- **Gateway SPA** (Angular 22, module-based): role `Gateway-Admin`; onboards APIs into the Gateway and issues subscription keys
 - **Mobile app** (React Native): same User SPA capabilities (read, comment, like, create/submit posts)
 - **Publishing rule**: Content Creators submit drafts. Content Managers review and publish.
 - **Features**: published post list/read, categories, tags, author profiles, full-text search, comments with moderation, likes/bookmarks/view counts, cover images and attachments, notifications
@@ -49,11 +52,12 @@ Deferred:
 - Accounts are public Blogopedia users
 - Self-registration creates a `USER`. `Content-Creator` is granted by ADMIN
 
-**Admin tenant** (`tenant = admin`) — Admin SPA
+**Admin tenant** (`tenant = admin`) — Admin SPA and Gateway SPA
 
 - Role `Content-Manager` → Content Manager
 - Role `ADMIN` → Admin; ADMIN can perform Content Manager actions and site administration
 - Role `Identity-Admin` → Identity platform administrator; manages Identity Server clients, API resources, API scopes, identity resources, and client secrets through the Identity Server console. `ADMIN` does not include `Identity-Admin`, and `Identity-Admin` does not include `ADMIN` (separation of duties). One staff account may hold both roles
+- Role `Gateway-Admin` → Gateway platform administrator; onboards APIs, edits YARP routes and clusters, publishes or disables APIs, and manages subscriptions and keys through the Gateway SPA. Like `Identity-Admin`, it is separate from `ADMIN`, and one staff account may hold several of these roles
 - Staff accounts are created by ADMIN. Admin SPA has no public self-registration
 
 A person may hold more than one role **inside one tenant**. The effective role set is the union of that account’s roles. The effective permission set is the union of the permissions mapped to those roles. A user-tenant account cannot sign in to Admin SPA. An admin-tenant account cannot sign in to User SPA or Mobile. The same email may exist in both tenants as two separate accounts with separate ids.
@@ -80,6 +84,7 @@ v1 does not assign permissions directly to a user. ADMIN assigns roles. Permissi
 - **Content Manager**: review queue, approve/publish/reject/unpublish any post, moderate comments, manage categories/tags, view engagement summaries, **view the normal (user-tenant) user list**
 - **ADMIN**: Content Manager capabilities plus site settings, maintenance flags, featured posts, staff directory, role assignment, account activate/deactivate, audit access
 - **Identity-Admin**: Identity Server console only — read the OIDC configuration, manage API scopes, API resources, and identity resources, register clients with grant types, scopes, and redirect URIs, and generate or revoke client secrets. No content, settings, or staff capabilities
+- **Gateway-Admin**: Gateway SPA only — read stored and live Gateway config, import APIs from OpenAPI documents, edit routes and clusters, publish or disable APIs, create subscriptions, assign APIs, and issue, regenerate, suspend, or revoke subscription keys. No content, settings, staff, or Identity console capabilities
 
 ### Permission catalog
 
@@ -134,8 +139,11 @@ Permission names use `resource:action`. Each tenant has its own catalog. A permi
 - `identity-resource:manage` — create, update, and delete API scopes, API resources, and identity resources
 - `identity-client:manage` — create, update, and delete clients, grant types, allowed scopes, redirect URIs, CORS origins, and token lifetimes
 - `identity-secret:manage` — generate and revoke client secrets
+- `gateway-config:read` — read Gateway APIs, routes, clusters, subscriptions, policies, and stored and live config
+- `gateway-api:manage` — import, create, edit, publish, disable, and delete Gateway APIs, routes, and clusters
+- `gateway-subscription:manage` — create, edit, suspend, activate, revoke, and delete subscriptions, assign APIs, and regenerate keys
 
-The four `identity-*` permissions authorize the Identity Server console (Razor Pages on the admin-tenant cookie). Gateway and domain APIs never consume them.
+The four `identity-*` permissions authorize the Identity Server console (Razor Pages on the admin-tenant cookie). Gateway and domain APIs never consume them. The three `gateway-*` permissions authorize only the Gateway management API under `/api/v1/gateway/**`.
 
 ### Role to permission maps
 
@@ -173,6 +181,11 @@ The four `identity-*` permissions authorize the Identity Server console (Razor P
 - `identity-config:read`, `identity-resource:manage`, `identity-client:manage`, `identity-secret:manage`
 - `profile:read-own`, `profile:update-own`, `notification:read-own`
 
+**`Gateway-Admin`**
+
+- `gateway-config:read`, `gateway-api:manage`, `gateway-subscription:manage`
+- `profile:read-own`, `profile:update-own`, `notification:read-own`
+
 Anonymous browse still works without a token for published content, search, public settings, and ready media on published posts. Authenticated writes require the matching tenant token **and** the permission for that action.
 
 ## Target topology
@@ -183,6 +196,7 @@ flowchart TB
     AdminSpa[AdminSpa]
     UserSpa[UserSpa]
     MobileApp[MobileApp]
+    GatewaySpa[GatewaySpa]
   end
 
   IdentityServer[DuendeIdentityServer]
@@ -217,13 +231,17 @@ flowchart TB
   Jaeger[JaegerOTEL]
   UserStore[(user_users_db)]
   AdminStore[(admin_users_db)]
+  GatewayDb[(gateway_db)]
 
   AdminSpa -->|"OIDC admin login"| IdentityServer
   UserSpa -->|"OIDC user login"| IdentityServer
   MobileApp -->|"OIDC user login"| IdentityServer
+  GatewaySpa -->|"OIDC admin login"| IdentityServer
   AdminSpa --> Gateway
   UserSpa --> Gateway
   MobileApp --> Gateway
+  GatewaySpa -->|"/api/v1/gateway"| Gateway
+  Gateway -->|"routes, clusters, subscriptions"| GatewayDb
 
   Gateway --> IdentityApi
   Gateway --> ContentApi
@@ -336,18 +354,20 @@ What this plan does **not** copy from Blogsphere:
 
 **2. YARP Gateway (`gateway`)**
 
-- Single HTTP(S) front door for Admin SPA, User SPA, and Mobile **API** traffic
-- Path-based routing to domain APIs
+- Single HTTP(S) front door for Admin SPA, User SPA, Mobile, and Gateway SPA **API** traffic
+- Path-based routing to domain APIs. Routes and clusters are stored in `gateway_db` and loaded into YARP by a background refresh job, not hardcoded in config
+- Management API under `/api/v1/gateway/**` to onboard APIs from an OpenAPI URL, edit every YARP route and cluster setting, publish or disable APIs, and manage subscriptions
+- Subscription keys: an onboarded API can require `X-Blogopedia-Subscription-Key`. Gateway checks the key hash against active subscriptions for that API before proxying
 - Proxies Identity Server account-management writes under `/api/v1/identity/admin/accounts/**` so Admin SPA still has one API origin after login
 - Validates IdentityServer user access tokens (issuer, audience `blogopedia-api`, signature, expiry)
 - Rejects client-credentials tokens on public Gateway routes
 - Requires `tenant = admin` for `/api/v1/*/admin/**`
 - Requires `tenant = user` for creator `/me` write routes and user engagement/notification writes
 - Requires the matching `permission` claim for authenticated write and admin routes
-- CORS, request size limits, Redis-backed rate limiting
+- Named CORS, rate limiter, timeout, and output-cache policies in config. Rate limiting and output cache are in-memory for a single Gateway instance; no Redis
 - Forwards validated identity context, including roles and permissions, to downstream APIs
 - Health aggregation for compose
-- Does **not** own business data and does **not** host login pages
+- Owns only its own routing and subscription config in `gateway_db`. Does **not** own business data and does **not** host login pages
 
 **3. Admin SPA (`admin-spa`)**
 
@@ -356,6 +376,14 @@ What this plan does **not** copy from Blogsphere:
 - Screens: dashboard, review queue, post editor (manager), category/tag admin, comment moderation, **normal user list**, staff directory (ADMIN), settings, audit log, notifications
 - Talks to IdentityServer for OIDC and to Gateway for APIs
 - Hides or disables actions from `permission` claims; role names remain labels
+
+**3a. Gateway SPA (`gateway-spa`)**
+
+- Angular 22 NgModule app on the shared green design system
+- Admin tenant, `Gateway-Admin` role; unauthenticated visits redirect to the Admin login page
+- Screens: dashboard (stored vs live config), onboarded APIs, OpenAPI import wizard, route editor, cluster editor, live config, subscriptions with show-once keys
+- Talks to IdentityServer for OIDC and to Gateway `/api/v1/gateway/**` only
+- Hides or disables actions from `gateway-*` permission claims
 
 **4. User SPA (`user-spa`)**
 
@@ -515,6 +543,7 @@ Interactive public clients (Authorization Code + PKCE, no client secret in the b
 - `blogopedia-admin-spa` — tenant `admin`, redirect to Admin SPA, Admin login page
 - `blogopedia-user-spa` — tenant `user`, redirect to User SPA, User login page
 - `blogopedia-mobile` — tenant `user`, redirect to Mobile, User login page
+- `blogopedia-gateway-spa` — tenant `admin`, redirect to Gateway SPA, Admin login page. Registered in the Identity console, not seed data
 
 Confidential clients (Client Credentials). Each has its own `client_id` and secret, stored outside source control:
 
@@ -570,7 +599,7 @@ A confidential client receives only the internal scopes it needs. Example: Notif
 - `name`
 - `role` — one or more tenant roles
 - `permission` — one or more effective permission names for those roles
-- `client_id` — `blogopedia-admin-spa`, `blogopedia-user-spa`, or `blogopedia-mobile`
+- `client_id` — `blogopedia-admin-spa`, `blogopedia-user-spa`, `blogopedia-mobile`, or `blogopedia-gateway-spa`
 
 Gateway rejects a token whose `tenant` does not match the route family. Gateway also rejects an authenticated route when the required `permission` claim is missing.
 
@@ -589,10 +618,10 @@ Internal endpoints authorize on scope + calling `client_id`. They do not accept 
 
 ### Login page routing
 
-Tenant and user store are selected by `client_id` on `/connect/authorize`:
+Tenant and user store are selected from the `tenant` property of the `client_id` on `/connect/authorize`:
 
-- `blogopedia-admin-spa` → admin store, `/admin/account/login`
-- `blogopedia-user-spa` or `blogopedia-mobile` → user store, `/user/account/login`
+- `blogopedia-admin-spa` or `blogopedia-gateway-spa` (tenant `admin`) → admin store, `/admin/account/login`
+- `blogopedia-user-spa` or `blogopedia-mobile` (tenant `user`) → user store, `/user/account/login`
 
 If an already signed-in user-tenant cookie hits an Admin authorize request, IdentityServer does not reuse that session. It sends the browser to the Admin login page. The reverse is also true. Each tenant has its own authentication cookie name so the two login sessions can coexist in one browser.
 
@@ -783,7 +812,17 @@ All Blogopedia business APIs are versioned under `/api/v1`. IdentityServer OIDC 
 - `/api/v1/notifications/**` → Notification Service
 - `/api/v1/settings/**` → Settings Service
 - `/api/v1/audit/**` → Audit Service
+- `/api/v1/gateway/**` → Gateway management API, served by Gateway itself. Every route needs an admin-tenant token and a `gateway-*` permission: `gateway-config:read` for reads, `gateway-api:manage` for APIs, routes, clusters, and import, `gateway-subscription:manage` for subscriptions
 - `/health` → Gateway liveness
+
+The domain routes above are onboarded APIs: rows in `gateway_db` that a background job loads into YARP. An onboarded API with `subscriptionRequired = true` also needs the `X-Blogopedia-Subscription-Key` header. Gateway strips that header before proxying and forwards `X-Blogopedia-Subscription-Id` instead. Key failures use the common error envelope:
+
+- `401 gateway.subscription_key_missing` — the header is absent
+- `401 gateway.subscription_key_invalid` — no subscription has that key
+- `403 gateway.subscription_not_authorized` — the subscription is suspended, revoked, expired, or does not include this API
+- `429 gateway.rate_limited` — a named rate limiter rejected the request
+
+The subscription key is an extra gate, not a replacement for the user token. Routes that need a token still validate it.
 
 IdentityServer public endpoints (separate host/port):
 
@@ -1427,6 +1466,18 @@ Search results are self-contained cards from Search Service, so the search page 
 
 Server-side fan-out (publication checks, author hydration, manager recipient lookup) uses client credentials, not the end-user token.
 
+### BFF decision
+
+- **Aggregation BFF — not used in v1**: screens stay within two HTTP rounds through Gateway via batch endpoints (`POST /api/v1/identity/authors/batch`, `POST /api/v1/engagement/posts/batch`) and event-projected read models (Search cards, Engagement summaries). Client-side composition also keeps per-widget permission gating in one place on Admin SPA. Revisit only if:
+  1. a screen still needs more than two sequential round-trips after batching,
+  2. Mobile misses latency or payload budgets on cellular networks,
+  3. User SPA and Mobile begin duplicating non-trivial read composition logic, or
+  4. SSR is adopted for public post SEO (the SSR host then becomes the natural User-side BFF).
+- **Security BFF (confidential OIDC client + `HttpOnly` cookie session)**:
+  - **User SPA and Mobile — not used**: User SPA uses Authorization Code + PKCE with one-time rotating refresh tokens over low-privilege user tokens; Mobile is native and uses system-browser PKCE, so a cookie BFF does not apply.
+  - **Admin SPA — harden first, decide before rendering user-authored post bodies**: Admin tokens carry high-impact permissions (`account:assign-roles`, `account:activate`, `staff:manage`, `settings:update`) while the review queue and manager post editor render untrusted user-tenant content. Before connecting real post bodies to Admin SPA, enforce strict CSP + Trusted Types, sanitize rendered Markdown, keep admin access-token and absolute refresh-token lifetimes short, and decide whether to add an Admin-only security BFF for defense in depth.
+  - **Shape if Admin security BFF is adopted**: serves Admin SPA from its own origin, replaces public `blogopedia-admin-spa` with a confidential client registered in the Identity console, stores tokens server-side behind an `HttpOnly` `SameSite` cookie, and forwards `/api/v1/**` to Gateway with the bearer token. Gateway routes, YARP policies, and downstream permission checks stay unchanged. Confirm Duende.BFF licensing before choosing Duende.BFF over custom OIDC cookie + YARP token forwarding.
+
 ## Event catalog (MassTransit)
 
 Producers and consumers:
@@ -1456,6 +1507,7 @@ Postgres databases (one Postgres server, separate databases):
 - Likes, bookmarks, durable counters: `engagement_db`
 - Settings: `settings_db`
 - Audit: `audit_db`
+- Gateway APIs, routes, clusters, subscriptions, hashed keys, and config version: `gateway_db` (Gateway only)
 
 Other stores:
 
@@ -1482,13 +1534,15 @@ This read exception is limited to Identity Service because that service is the i
 - Follow graph / personalized feed
 - Multi-level nested comments beyond one reply level
 - Object storage outside Mongo GridFS for media binaries. Notification HTML templates use Azure Blob Storage.
-- BFF/aggregator service
+- BFF services: aggregation BFF (only if triggered by the criteria under Cross-service read composition) and optional Admin-only security BFF (decided before Admin SPA renders user-authored post bodies)
 - External social login providers
 - User-tenant two-factor authentication (admin 2FA is delivered; see the [Identity Server tracker](identity-server-implementation-plan.md))
 - Authenticator apps and recovery codes
 - Per-user permission overrides
-- Custom roles beyond `USER`, `Content-Creator`, `Content-Manager`, and `ADMIN`
+- Custom roles beyond `USER`, `Content-Creator`, `Content-Manager`, `ADMIN`, `Identity-Admin`, and `Gateway-Admin`
 - ADMIN UI to edit role-permission maps; v1 seeds system maps and assigns roles only
+- Multi-instance Gateway: distributed rate limiting, output cache, and config change notification (Redis or a broker). v1 runs one Gateway and polls `gateway_db`
+- Subscription usage analytics, quotas, and self-service key requests
 
 ## Present solution layout
 
@@ -1497,11 +1551,11 @@ This is the layout already scaffolded in the repo. Later implementation stays in
 - `src/backend/Blogopedia.Backend.sln`
 - `src/backend/shared/Blogopedia.Contracts`, `Blogopedia.Observability`, `Blogopedia.Hosting`
 - `src/backend/identity-server` — `IdentityServer.Host`, `IdentityServer.Tests`; Areas/User and Areas/Admin reserved for the two login hosts
-- `src/backend/gateway` — `Gateway.Api`
+- `src/backend/gateway` — `Gateway.Api`, `Gateway.Tests`
 - `src/backend/services/identity-service` — Api / Application / Domain / Infrastructure plus Tests
 - `src/backend/services/content`, `media`, `comments`, `engagement`, `search`, `notifications`, `settings`, `audit`
 - `src/backend/workers/search-indexer-worker`, `notification-dispatcher-worker`, `media-processor-worker`, `engagement-aggregator-worker`, `audit-projector-worker`
-- `src/webapps/admin-spa`, `src/webapps/user-spa`, `src/webapps/design-system`
+- `src/webapps/admin-spa`, `src/webapps/user-spa`, `src/webapps/gateway-spa`, `src/webapps/design-system`
 - `deploy/docker-compose.yml` — IdentityServer, Gateway, services, workers, clients, Postgres, MongoDB, Redis, RabbitMQ, Azurite, Elasticsearch, Jaeger
 
 Identity Server stays a Duende host project, not a domain-service 4-layer API. Identity Service stays the 4-layer domain API that reads the user stores and owns profile data. Mobile remains a later client.

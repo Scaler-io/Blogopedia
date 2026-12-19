@@ -1,0 +1,74 @@
+<div class="admin-page">
+  <admin-page-header [heading]="page.title ?? ''" [description]="page.description" [icon]="page.icon">
+    <button page-actions mat-stroked-button type="button" (click)="refresh()" [disabled]="isLoading()">
+      <mat-icon svgIcon="bp:refresh" aria-hidden="true" />
+      Refresh
+    </button>
+    @if (canImport()) {
+      <a page-actions mat-flat-button routerLink="/import">
+        <mat-icon svgIcon="bp:import" aria-hidden="true" />
+        Import API
+      </a>
+    }
+  </admin-page-header>
+
+  @if (error(); as message) {
+    <div class="bp-alert bp-alert-danger" role="alert" @fadeIn>{{ message }}</div>
+  }
+
+  <admin-loader [enabled]="isLoading() && !status()" />
+
+  @if (status(); as data) {
+    <section class="dashboard__metrics" aria-label="Gateway metrics" [@staggerIn]="metrics().length">
+      @for (metric of metrics(); track metric.id) {
+        <admin-metric-card
+          class="reveal"
+          [label]="metric.label"
+          [value]="metric.value"
+          [icon]="metric.icon"
+          [tone]="metric.tone"
+          [hint]="metric.hint"
+        />
+      }
+    </section>
+
+    <div class="dashboard__grid">
+      <admin-section-panel
+        heading="Config refresh"
+        description="Gateway polls gateway_db and swaps the YARP config when the stored version changes."
+      >
+        <span panel-actions [class]="data.inSync ? 'bp-badge bp-badge--success' : 'bp-badge bp-badge--warn'">
+          {{ data.inSync ? 'In sync' : 'Pending' }}
+        </span>
+
+        <dl class="gw-facts">
+          <dt>Stored version</dt>
+          <dd>{{ data.storedVersion }}</dd>
+          <dt>Loaded version</dt>
+          <dd>{{ data.loadedVersion ?? 'Not loaded yet' }}</dd>
+          <dt>Last successful refresh</dt>
+          <dd>{{ data.lastRefreshAt ? (data.lastRefreshAt | date: 'medium') : 'Never' }}</dd>
+          <dt>Last attempt</dt>
+          <dd>{{ data.lastAttemptAt ? (data.lastAttemptAt | date: 'medium') : 'Never' }}</dd>
+        </dl>
+
+        @if (data.lastError) {
+          <div class="bp-alert bp-alert-danger mt-3" role="alert">
+            <span><strong>Last refresh failed.</strong> Gateway keeps serving the previous config. {{ data.lastError }}</span>
+          </div>
+        }
+      </admin-section-panel>
+
+      <admin-section-panel heading="Stored configuration" description="Everything saved in gateway_db, published or not.">
+        <a panel-actions class="bp-button-link" routerLink="/apis/live">Live config</a>
+
+        <ul class="dashboard__links">
+          <li><a routerLink="/apis"><mat-icon svgIcon="bp:apis" aria-hidden="true" />{{ data.apiCount }} APIs</a></li>
+          <li><a routerLink="/clusters"><mat-icon svgIcon="bp:clusters" aria-hidden="true" />{{ data.clusterCount }} clusters</a></li>
+          <li><a routerLink="/apis"><mat-icon svgIcon="bp:route" aria-hidden="true" />{{ data.routeCount }} routes</a></li>
+          <li><a routerLink="/subscriptions"><mat-icon svgIcon="bp:key" aria-hidden="true" />{{ data.subscriptionCount }} subscriptions</a></li>
+        </ul>
+      </admin-section-panel>
+    </div>
+  }
+</div>

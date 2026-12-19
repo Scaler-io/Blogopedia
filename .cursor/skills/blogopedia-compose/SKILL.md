@@ -35,7 +35,7 @@ Apps: Identity Server, Gateway, Identity Service, Content, Media, Comment, Engag
 
 Workers: Search Indexer, Notification Dispatcher, Media Processor, Engagement Aggregator, Audit Projector.
 
-Clients: Admin SPA, User SPA. Mobile is out of compose until that client exists.
+Clients: Admin SPA, User SPA, Gateway SPA. Mobile is out of compose until that client exists.
 
 Then add a Dockerfile for every image this repo builds. Platform images stay official upstream images.
 

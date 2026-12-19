@@ -1,0 +1,26 @@
+@use "variables" as *;
+
+.keys {
+  display: grid;
+  gap: var(--bp-space-3);
+  margin: var(--bp-space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keys__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--bp-space-2);
+  align-items: center;
+}
+
+.keys__slot {
+  grid-column: 1 / -1;
+  font-size: var(--bp-font-sm);
+  font-weight: $bp-weight-semibold;
+}
+
+.keys__value {
+  overflow-wrap: anywhere;
+}

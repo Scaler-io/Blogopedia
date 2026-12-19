@@ -1,0 +1,13 @@
+<a
+  class="nav-link"
+  [class.nav-link--nested]="nested()"
+  [class.nav-link--collapsed]="collapsed()"
+  [routerLink]="link()"
+  routerLinkActive="nav-link--active"
+  [matTooltip]="collapsed() ? label() : ''"
+  matTooltipPosition="right"
+  (click)="navigate.emit()"
+>
+  <mat-icon class="nav-link__icon" [svgIcon]="'bp:' + icon()" aria-hidden="true" />
+  <span class="nav-link__label">{{ label() }}</span>
+</a>

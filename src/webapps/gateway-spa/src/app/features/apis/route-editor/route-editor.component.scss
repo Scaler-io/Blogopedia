@@ -1,0 +1,81 @@
+@use "variables" as *;
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--bp-space-3);
+  padding: var(--bp-space-4) var(--bp-space-5);
+  border-bottom: 1px solid var(--bp-color-line);
+
+  p {
+    margin: var(--bp-space-1) 0 0;
+  }
+}
+
+.sheet__title {
+  margin: 0;
+  font-size: var(--bp-font-lg);
+  overflow-wrap: anywhere;
+}
+
+.sheet__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  mat-tab-group {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+}
+
+.sheet__tab {
+  padding: var(--bp-space-4) var(--bp-space-5);
+}
+
+.sheet__toggle {
+  align-self: center;
+}
+
+.sheet__full {
+  width: 100%;
+}
+
+.sheet__rows {
+  display: grid;
+  gap: var(--bp-space-2);
+  margin-bottom: var(--bp-space-3);
+}
+
+.sheet__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--bp-space-2);
+  align-items: center;
+}
+
+.sheet__foot {
+  padding: var(--bp-space-3) var(--bp-space-5) var(--bp-space-4);
+  border-top: 1px solid var(--bp-color-line);
+  background: var(--bp-color-surface);
+}
+
+@media (max-width: ($bp-breakpoint-md - 0.02px)) {
+  .sheet__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

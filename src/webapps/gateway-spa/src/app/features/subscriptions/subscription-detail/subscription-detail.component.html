@@ -1,0 +1,129 @@
+<div class="admin-page">
+  @if (subscription(); as data) {
+    <admin-page-header [heading]="data.name" [description]="data.description ?? data.owner ?? 'Subscription'" icon="key">
+      <a page-actions mat-stroked-button routerLink="/subscriptions">All subscriptions</a>
+      @if (canManage() && data.status !== 'Revoked') {
+        <ng-container ngProjectAs="[page-actions]">
+          <button mat-stroked-button type="button" (click)="edit()" [disabled]="isSaving()">
+            <mat-icon svgIcon="bp:edit" aria-hidden="true" />
+            Edit
+          </button>
+          @if (data.status === 'Active') {
+            <button mat-stroked-button type="button" class="gw-danger" (click)="setStatus('Suspended')" [disabled]="isSaving()">
+              <mat-icon svgIcon="bp:pause" aria-hidden="true" />
+              Suspend
+            </button>
+          } @else {
+            <button mat-flat-button type="button" (click)="setStatus('Active')" [disabled]="isSaving()">
+              <mat-icon svgIcon="bp:check" aria-hidden="true" />
+              Activate
+            </button>
+          }
+        </ng-container>
+      }
+    </admin-page-header>
+  } @else {
+    <admin-page-header heading="Subscription" icon="key" />
+  }
+
+  @if (error(); as message) {
+    <div class="bp-alert bp-alert-danger" role="alert" @fadeIn>{{ message }}</div>
+  }
+
+  <admin-loader [enabled]="isLoading() && !subscription()" />
+
+  @if (subscription(); as data) {
+    <admin-section-panel heading="Overview">
+      <span panel-actions [class]="data.status | statusBadge">{{ data.status }}</span>
+      <dl class="gw-facts">
+        <dt>Owner</dt>
+        <dd>{{ data.owner ?? '–' }}</dd>
+        <dt>Contact</dt>
+        <dd>{{ data.contactEmail ?? '–' }}</dd>
+        <dt>Expires</dt>
+        <dd>{{ data.expiresAt ? (data.expiresAt | date: 'medium') : 'Never' }}</dd>
+        <dt>Header</dt>
+        <dd><code class="gw-code">X-Blogopedia-Subscription-Key</code></dd>
+        <dt>Config version</dt>
+        <dd>{{ data.configVersion }}</dd>
+        <dt>Updated</dt>
+        <dd>{{ data.updatedAt | date: 'medium' }} by {{ data.updatedBy }}</dd>
+      </dl>
+    </admin-section-panel>
+
+    <admin-section-panel heading="Keys" description="Gateway stores only a hash. Full keys are shown once, when created or regenerated.">
+      <div class="gw-table-wrap">
+        <table mat-table [dataSource]="data.keys">
+          <ng-container matColumnDef="slot">
+            <th mat-header-cell *matHeaderCellDef>Slot</th>
+            <td mat-cell *matCellDef="let key">{{ key.slot }}</td>
+          </ng-container>
+          <ng-container matColumnDef="hint">
+            <th mat-header-cell *matHeaderCellDef>Key</th>
+            <td mat-cell *matCellDef="let key"><code class="gw-code">…{{ key.keyHint }}</code></td>
+          </ng-container>
+          <ng-container matColumnDef="created">
+            <th mat-header-cell *matHeaderCellDef>Created</th>
+            <td mat-cell *matCellDef="let key">{{ key.createdAt | date: 'medium' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef><span class="bp-hidden">Actions</span></th>
+            <td mat-cell *matCellDef="let key">
+              @if (canManage() && data.status !== 'Revoked') {
+                <button mat-stroked-button type="button" (click)="regenerate(key.slot)" [disabled]="isSaving()">
+                  <mat-icon svgIcon="bp:refresh" aria-hidden="true" />
+                  Regenerate
+                </button>
+              }
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="keyColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: keyColumns"></tr>
+        </table>
+      </div>
+    </admin-section-panel>
+
+    <admin-section-panel heading="API access" description="Keys only open the APIs listed here, and only while those APIs require a key.">
+      @if (canManage()) {
+        <mat-form-field class="gw-full">
+          <mat-label>APIs</mat-label>
+          <mat-select [formControl]="apiAccess" multiple>
+            @for (api of apiOptions(); track api.id) {
+              <mat-option [value]="api.id">{{ api.name }} ({{ api.slug }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <div class="gw-actions">
+          <button mat-flat-button type="button" (click)="saveApis()" [disabled]="isSaving() || apiAccess.pristine || apiAccess.disabled">
+            Save API access
+          </button>
+        </div>
+      } @else {
+        <ul>
+          @for (api of data.apis; track api.apiId) {
+            <li><a [routerLink]="['/apis', api.apiId]">{{ api.name }}</a> <span class="bp-muted text-sm">{{ api.slug }}</span></li>
+          } @empty {
+            <li class="bp-muted">No APIs assigned.</li>
+          }
+        </ul>
+      }
+    </admin-section-panel>
+
+    @if (canManage()) {
+      <admin-section-panel heading="Danger zone" description="Revoking is permanent. Deleting also removes the record.">
+        <div class="gw-actions">
+          @if (data.status !== 'Revoked') {
+            <button mat-stroked-button type="button" class="gw-danger" (click)="setStatus('Revoked')" [disabled]="isSaving()">
+              <mat-icon svgIcon="bp:ban" aria-hidden="true" />
+              Revoke
+            </button>
+          }
+          <button mat-stroked-button type="button" class="gw-danger" (click)="remove()" [disabled]="isSaving()">
+            <mat-icon svgIcon="bp:trash" aria-hidden="true" />
+            Delete
+          </button>
+        </div>
+      </admin-section-panel>
+    }
+  }
+</div>

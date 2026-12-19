@@ -52,5 +52,8 @@ public static class Permissions
         public const string IdentityResourceManage = "identity-resource:manage";
         public const string IdentityClientManage = "identity-client:manage";
         public const string IdentitySecretManage = "identity-secret:manage";
+        public const string GatewayConfigRead = "gateway-config:read";
+        public const string GatewayApiManage = "gateway-api:manage";
+        public const string GatewaySubscriptionManage = "gateway-subscription:manage";
     }
 }

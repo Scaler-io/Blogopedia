@@ -1,0 +1,462 @@
+{
+  "info": {
+    "_postman_id": "586b42dc-3bdd-e973-17a8-3016da160737",
+    "name": "Gateway / 03 APIs, routes, and clusters",
+    "description": "Creates an API by hand, adds a cluster and a route, edits them, checks reserved-path validation, and removes everything. Nothing is published, so no traffic changes.\n\nNeeds a Gateway-Admin user token in the global accessToken: run \"Identity Server / 03 Admin login\" first. Environment: Blogopedia / Gateway / Local. Management writes here are for manual testing; onboarding real service APIs is done in the Gateway SPA portal.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Remove a leftover test API",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis?search=postman-manual-api"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Lookup responds', () => pm.response.to.have.status(200));",
+              "const base = pm.environment.get('gatewayUrl');",
+              "const token = pm.globals.get('accessToken');",
+              "(pm.response.json().items || []).filter(api => api.slug === 'postman-manual-api').forEach(api => {",
+              "    pm.sendRequest({ url: base + '/api/v1/gateway/apis/' + api.id, method: 'DELETE', header: { Authorization: 'Bearer ' + token } }, err => err && console.warn(err));",
+              "    console.log('Removed leftover API ' + api.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Create an API",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Manual API\",\n  \"slug\": \"postman-manual-api\",\n  \"description\": \"Created from the Postman collection.\",\n  \"basePath\": \"/api/v1/pmmanual\",\n  \"subscriptionRequired\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const api = pm.response.json();",
+              "pm.test('API starts as a draft', () => pm.expect(api.status).to.eql('Draft'));",
+              "pm.collectionVariables.set('apiId', api.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Create a cluster",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/clusters",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clusterId\": \"postman-manual-cluster\",\n  \"apiId\": \"{{apiId}}\",\n  \"loadBalancingPolicy\": \"PowerOfTwoChoices\",\n  \"healthCheck\": {\n    \"passive\": {\n      \"enabled\": true\n    }\n  },\n  \"destinations\": [\n    {\n      \"name\": \"primary\",\n      \"address\": \"http://gateway:8080/\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const cluster = pm.response.json();",
+              "pm.test('Cluster has its destination', () => pm.expect(cluster.destinations).to.have.lengthOf(1));",
+              "pm.collectionVariables.set('clusterGuid', cluster.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Get the cluster",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/clusters/{{clusterGuid}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Cluster id matches', () => pm.expect(pm.response.json().clusterId).to.eql('postman-manual-cluster'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. List clusters",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/clusters?search=postman-manual&page=1&pageSize=20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('The new cluster is listed', () => pm.expect(pm.response.json().items.map(c => c.clusterId)).to.include('postman-manual-cluster'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Update the cluster",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/clusters/{{clusterGuid}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clusterId\": \"postman-manual-cluster\",\n  \"apiId\": \"{{apiId}}\",\n  \"loadBalancingPolicy\": \"RoundRobin\",\n  \"healthCheck\": {\n    \"passive\": {\n      \"enabled\": true\n    }\n  },\n  \"metadata\": {\n    \"owner\": \"postman\"\n  },\n  \"destinations\": [\n    {\n      \"name\": \"primary\",\n      \"address\": \"http://gateway:8080/\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Load balancing policy changed', () => pm.expect(pm.response.json().loadBalancingPolicy).to.eql('RoundRobin'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Create a route",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}/routes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"routeId\": \"postman-manual-ping\",\n  \"clusterId\": \"postman-manual-cluster\",\n  \"enabled\": true,\n  \"match\": {\n    \"path\": \"/api/v1/pmmanual/policies\",\n    \"methods\": [\n      \"GET\"\n    ]\n  },\n  \"authorizationPolicy\": \"default\",\n  \"transforms\": [\n    {\n      \"PathPattern\": \"/api/v1/gateway/policies\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const route = pm.response.json();",
+              "pm.test('Route is attached to the cluster', () => pm.expect(route.clusterId).to.eql('postman-manual-cluster'));",
+              "pm.collectionVariables.set('routeGuid', route.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Validate the route with its cluster",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/config/validate",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clusters\": [\n    {\n      \"clusterId\": \"postman-manual-cluster\",\n      \"destinations\": [\n        {\n          \"name\": \"primary\",\n          \"address\": \"http://gateway:8080/\"\n        }\n      ]\n    }\n  ],\n  \"routes\": [\n    {\n      \"routeId\": \"postman-manual-ping\",\n      \"clusterId\": \"postman-manual-cluster\",\n      \"enabled\": true,\n      \"match\": {\n        \"path\": \"/api/v1/pmmanual/policies\",\n        \"methods\": [\n          \"GET\"\n        ]\n      },\n      \"authorizationPolicy\": \"default\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('YARP accepts the route', () => pm.expect(pm.response.json().isValid).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. List the API routes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}/routes"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('The route is listed', () => {",
+              "    const body = pm.response.json();",
+              "    const routes = Array.isArray(body) ? body : body.items;",
+              "    pm.expect(routes.map(r => r.routeId)).to.include('postman-manual-ping');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Update the route",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}/routes/{{routeGuid}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"routeId\": \"postman-manual-ping\",\n  \"clusterId\": \"postman-manual-cluster\",\n  \"enabled\": true,\n  \"match\": {\n    \"path\": \"/api/v1/pmmanual/policies\",\n    \"methods\": [\n      \"GET\"\n    ]\n  },\n  \"authorizationPolicy\": \"tenant:admin\",\n  \"timeout\": \"00:00:10\",\n  \"transforms\": [\n    {\n      \"PathPattern\": \"/api/v1/gateway/policies\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Authorization policy changed', () => pm.expect(pm.response.json().authorizationPolicy).to.eql('tenant:admin'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Reject a route on a reserved path",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}/routes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"routeId\": \"postman-reserved\",\n  \"clusterId\": \"postman-manual-cluster\",\n  \"enabled\": true,\n  \"match\": {\n    \"path\": \"/api/v1/gateway/{**catch-all}\"\n  },\n  \"authorizationPolicy\": \"default\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('Error envelope explains the reserved prefix', () => pm.expect(JSON.stringify(pm.response.json())).to.include('reserved'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Update the API",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Manual API\",\n  \"slug\": \"postman-manual-api\",\n  \"description\": \"Edited from the Postman collection.\",\n  \"basePath\": \"/api/v1/pmmanual\",\n  \"subscriptionRequired\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('API changes were saved', () => {",
+              "    const api = pm.response.json();",
+              "    pm.expect(api.description).to.include('Edited');",
+              "    pm.expect(api.subscriptionRequired).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Delete the route",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}/routes/{{routeGuid}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Delete the cluster",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/clusters/{{clusterGuid}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Delete the API",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "apiId",
+      "value": ""
+    },
+    {
+      "key": "clusterGuid",
+      "value": ""
+    },
+    {
+      "key": "routeGuid",
+      "value": ""
+    }
+  ]
+}

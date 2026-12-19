@@ -1,0 +1,141 @@
+// Gateway SPA layout. Same shell and density as the Admin SPA; colors and type come from the design system.
+// Spacing follows the Stitch dashboard screens (screens/dashboard-desktop|mobile).
+:root {
+  --bp-page-pad: var(--bp-space-5);
+  --bp-page-gap: var(--bp-space-5);
+}
+
+@media (min-width: $bp-breakpoint-md) {
+  :root {
+    --bp-page-pad: var(--bp-space-6);
+    --bp-page-gap: var(--bp-space-6);
+  }
+}
+
+// Root of every routed screen: page header, then sections, stacked with one gap.
+.admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bp-page-gap);
+  max-width: $bp-content-width;
+  margin: 0 auto;
+}
+
+// Filter row above a list: search, selects, and actions wrap on phones.
+.gw-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bp-space-3);
+
+  .mat-mdc-form-field {
+    flex: 1 1 14rem;
+  }
+}
+
+// Horizontal scroll for wide Material tables inside a section panel.
+.gw-table-wrap {
+  overflow-x: auto;
+
+  table {
+    width: 100%;
+  }
+
+  a {
+    color: var(--bp-color-accent);
+    font-weight: $bp-weight-semibold;
+    text-decoration: none;
+  }
+}
+
+// Responsive form layout: one column on phones, two from tablet up. `.gw-span` takes the full row.
+.gw-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--bp-space-4);
+
+  .gw-span {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: $bp-breakpoint-lg) {
+  .gw-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// Label and value list for read-only facts.
+.gw-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--bp-space-2) var(--bp-space-4);
+  margin: 0;
+  font-size: var(--bp-font-sm);
+
+  dt {
+    color: var(--bp-color-ink-muted);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Keys, paths, ids, and JSON.
+.gw-code {
+  padding: var(--bp-space-1) var(--bp-space-2);
+  border: 1px solid var(--bp-color-line);
+  border-radius: var(--bp-radius-sm);
+  background: var(--bp-color-paper);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--bp-font-xs);
+}
+
+pre.gw-code {
+  max-height: 32rem;
+  margin: 0;
+  padding: var(--bp-space-3);
+  overflow: auto;
+  white-space: pre;
+}
+
+textarea.gw-json {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--bp-font-xs);
+}
+
+// Inline button row under a form or in a panel footer.
+.gw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--bp-space-2);
+}
+
+// Full-height dialog pinned to the right edge, used as an edit drawer.
+.gw-full {
+  width: 100%;
+}
+
+.gw-side-sheet {
+  --mat-dialog-container-shape: 0;
+  --mat-dialog-container-max-width: 100vw;
+}
+
+// Destructive Material buttons use the warn tone.
+.mat-mdc-unelevated-button.gw-danger {
+  --mat-button-filled-container-color: var(--bp-color-warn);
+  --mat-button-filled-label-text-color: var(--bp-color-surface);
+}
+
+.mat-mdc-outlined-button.gw-danger {
+  --mat-button-outlined-label-text-color: var(--bp-color-warn);
+}
+
+// Neutral status (drafts, suspended) next to the design-system success and warn badges.
+.bp-badge--info {
+  background: var(--bp-color-info-soft);
+  color: var(--bp-color-info);
+}

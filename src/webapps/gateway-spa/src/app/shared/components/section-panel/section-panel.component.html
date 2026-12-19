@@ -1,0 +1,17 @@
+<section class="panel">
+  <header class="panel__head">
+    <div class="panel__heading">
+      <h2 class="panel__title">{{ heading() }}</h2>
+      @if (description()) {
+        <p class="panel__description">{{ description() }}</p>
+      }
+    </div>
+    <div class="panel__actions">
+      <ng-content select="[panel-actions]"></ng-content>
+    </div>
+  </header>
+
+  <div class="panel__body">
+    <ng-content></ng-content>
+  </div>
+</section>

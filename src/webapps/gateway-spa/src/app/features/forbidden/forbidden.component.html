@@ -1,0 +1,11 @@
+<div class="admin-page">
+  <admin-page-header [heading]="page.title ?? ''" [icon]="page.icon" />
+
+  <admin-empty-state
+    icon="shield"
+    heading="This account cannot manage the gateway"
+    message="The Gateway console needs the Gateway-Admin role. Ask an administrator to grant it, then sign in again."
+  >
+    <button mat-stroked-button type="button" (click)="signOut()">Sign out</button>
+  </admin-empty-state>
+</div>

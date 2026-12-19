@@ -1,0 +1,249 @@
+<div class="sheet">
+  <header class="sheet__head">
+    <div>
+      <h2 class="sheet__title">{{ data.route ? data.route.routeId : 'New route' }}</h2>
+      @if (data.route) {
+        <p class="bp-muted text-sm">Config version {{ data.route.configVersion }} · updated by {{ data.route.updatedBy }}</p>
+      }
+    </div>
+    <button mat-icon-button type="button" aria-label="Close" (click)="close()">
+      <mat-icon svgIcon="bp:close" />
+    </button>
+  </header>
+
+  <form class="sheet__body" [formGroup]="form" (ngSubmit)="save()">
+    <mat-tab-group animationDuration="0ms" (selectedTabChange)="onTabChange($event)">
+      <mat-tab label="Match">
+        <div class="sheet__tab gw-form-grid">
+          <mat-form-field>
+            <mat-label>Route id</mat-label>
+            <input matInput formControlName="routeId" required />
+            @if (form.controls.routeId.hasError('pattern')) {
+              <mat-error>Use letters, digits, dots, hyphens, and underscores.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Cluster</mat-label>
+            <input matInput formControlName="clusterId" [matAutocomplete]="clusters" required />
+            <mat-autocomplete #clusters="matAutocomplete">
+              @for (clusterId of data.clusterIds; track clusterId) {
+                <mat-option [value]="clusterId">{{ clusterId }}</mat-option>
+              }
+            </mat-autocomplete>
+          </mat-form-field>
+
+          <mat-form-field class="gw-span">
+            <mat-label>Path</mat-label>
+            <input matInput formControlName="path" placeholder="/api/v1/posts/{id}" />
+            <mat-hint>YARP route template, for example <code>/api/v1/posts/&#123;**catch-all&#125;</code>.</mat-hint>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Methods</mat-label>
+            <mat-select formControlName="methods" multiple>
+              @for (method of methods; track method) {
+                <mat-option [value]="method">{{ method }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>Empty matches every method.</mat-hint>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Hosts</mat-label>
+            <input matInput formControlName="hosts" placeholder="api.blogopedia.dev" />
+            <mat-hint>Comma separated.</mat-hint>
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>Order</mat-label>
+            <input matInput type="number" formControlName="order" />
+            <mat-hint>Lower runs first.</mat-hint>
+          </mat-form-field>
+
+          <mat-slide-toggle formControlName="enabled" class="sheet__toggle">Route enabled</mat-slide-toggle>
+
+          <mat-form-field class="gw-span">
+            <mat-label>Header matches (JSON)</mat-label>
+            <textarea matInput class="gw-json" formControlName="headerMatches" rows="3" placeholder='[{ "name": "X-Version", "values": ["2"], "mode": "ExactHeader" }]'></textarea>
+          </mat-form-field>
+
+          <mat-form-field class="gw-span">
+            <mat-label>Query parameter matches (JSON)</mat-label>
+            <textarea matInput class="gw-json" formControlName="queryMatches" rows="3" placeholder='[{ "name": "preview", "mode": "Exists" }]'></textarea>
+          </mat-form-field>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Policies">
+        <div class="sheet__tab">
+          <admin-auth-policy-builder formControlName="authorizationPolicy" [policies]="data.policies" />
+
+          <div class="gw-form-grid">
+            <mat-form-field>
+              <mat-label>CORS policy</mat-label>
+              <mat-select formControlName="corsPolicy">
+                <mat-option value="">None</mat-option>
+                @for (policy of data.policies?.corsPolicies ?? []; track policy) {
+                  <mat-option [value]="policy">{{ policy }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Rate limiter</mat-label>
+              <mat-select formControlName="rateLimiterPolicy">
+                <mat-option value="">None</mat-option>
+                @for (policy of data.policies?.rateLimiterPolicies ?? []; track policy) {
+                  <mat-option [value]="policy">{{ policy }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Timeout</mat-label>
+              <mat-select formControlName="timeoutMode">
+                <mat-option value="none">Server default</mat-option>
+                <mat-option value="policy">Named policy</mat-option>
+                <mat-option value="value">Fixed duration</mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            @if (form.controls.timeoutMode.value === 'policy') {
+              <mat-form-field>
+                <mat-label>Timeout policy</mat-label>
+                <mat-select formControlName="timeoutPolicy">
+                  @for (policy of data.policies?.timeoutPolicies ?? []; track policy) {
+                    <mat-option [value]="policy">{{ policy }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            } @else if (form.controls.timeoutMode.value === 'value') {
+              <mat-form-field>
+                <mat-label>Timeout (hh:mm:ss)</mat-label>
+                <input matInput formControlName="timeout" placeholder="00:00:30" />
+                @if (form.controls.timeout.hasError('pattern')) {
+                  <mat-error>Use hh:mm:ss.</mat-error>
+                }
+              </mat-form-field>
+            } @else {
+              <span></span>
+            }
+
+            <mat-form-field>
+              <mat-label>Output cache</mat-label>
+              <mat-select formControlName="outputCachePolicy">
+                <mat-option value="">None</mat-option>
+                @for (policy of data.policies?.outputCachePolicies ?? []; track policy) {
+                  <mat-option [value]="policy">{{ policy }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>Max request body (bytes)</mat-label>
+              <input matInput type="number" formControlName="maxRequestBodySize" />
+              <mat-hint>Empty keeps the server limit. -1 removes it.</mat-hint>
+            </mat-form-field>
+          </div>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Headers and transforms">
+        <div class="sheet__tab">
+          <p class="bp-muted text-sm">
+            Gateway always strips the subscription key and adds the caller identity headers. These run in addition.
+          </p>
+
+          <div formArrayName="headerTransforms" class="sheet__rows">
+            @for (row of headerRows.controls; track row; let index = $index) {
+              <div class="sheet__row" [formGroupName]="index">
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>Action</mat-label>
+                  <mat-select formControlName="kind">
+                    @for (kind of headerKinds; track kind.kind) {
+                      <mat-option [value]="kind.kind">{{ kind.label }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>Header</mat-label>
+                  <input matInput formControlName="name" />
+                </mat-form-field>
+                @if (hasValue(row.controls.kind.value)) {
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>Value</mat-label>
+                    <input matInput formControlName="value" />
+                  </mat-form-field>
+                } @else {
+                  <span></span>
+                }
+                @if (canManage()) {
+                  <button mat-icon-button type="button" aria-label="Remove header transform" (click)="removeHeaderRow(index)">
+                    <mat-icon svgIcon="bp:trash" />
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          @if (canManage()) {
+            <button mat-stroked-button type="button" class="mb-4" (click)="addHeaderRow()">
+              <mat-icon svgIcon="bp:plus" aria-hidden="true" />
+              Add header transform
+            </button>
+          }
+
+          <mat-form-field class="sheet__full">
+            <mat-label>Other transforms (JSON)</mat-label>
+            <textarea matInput class="gw-json" formControlName="otherTransforms" rows="6" placeholder='[{ "PathPattern": "/api/v1/posts/{**catch-all}" }]'></textarea>
+            <mat-hint>YARP transform objects such as PathPattern, PathRemovePrefix, or QueryValueParameter. They run before header transforms.</mat-hint>
+          </mat-form-field>
+
+          <mat-form-field class="sheet__full mt-4">
+            <mat-label>Metadata</mat-label>
+            <textarea matInput class="gw-json" formControlName="metadata" rows="3" placeholder="team=content"></textarea>
+            <mat-hint>One key=value per line. Keys starting with blogopedia. are reserved.</mat-hint>
+          </mat-form-field>
+        </div>
+      </mat-tab>
+
+      <mat-tab label="Advanced JSON">
+        <div class="sheet__tab">
+          <p class="bp-muted text-sm">
+            The full route request, including fields without a form control. Saving from this tab sends the JSON as is.
+          </p>
+          <mat-form-field class="sheet__full">
+            <mat-label>Route JSON</mat-label>
+            <textarea matInput class="gw-json" [formControl]="advancedJson" rows="24"></textarea>
+          </mat-form-field>
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+
+    <footer class="sheet__foot">
+      @if (formError() ?? serverError(); as message) {
+        <div class="bp-alert bp-alert-danger" role="alert">{{ message }}</div>
+      }
+      @if (validation(); as result) {
+        <div [class]="result.isValid ? 'bp-alert bp-alert-success' : 'bp-alert bp-alert-danger'" role="status">
+          @if (result.isValid) {
+            YARP accepts this route together with the published config ({{ result.routeCount }} routes, {{ result.clusterCount }} clusters).
+          } @else {
+            <div>
+              @for (issue of result.errors; track issue) {
+                <div>{{ issue }}</div>
+              }
+            </div>
+          }
+        </div>
+      }
+      <div class="gw-actions">
+        <button mat-button type="button" (click)="close()">{{ canManage() ? 'Cancel' : 'Close' }}</button>
+        @if (canManage()) {
+          <button mat-stroked-button type="button" (click)="validate()" [disabled]="isValidating()">Check with Gateway</button>
+          <button mat-flat-button type="submit" [disabled]="isSaving()">Save route</button>
+        }
+      </div>
+    </footer>
+  </form>
+</div>

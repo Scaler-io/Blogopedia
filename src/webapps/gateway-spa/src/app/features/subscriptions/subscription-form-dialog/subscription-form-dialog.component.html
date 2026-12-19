@@ -1,0 +1,52 @@
+<h2 mat-dialog-title>{{ data.subscription ? 'Edit subscription' : 'New subscription' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="gw-form-grid">
+    <mat-form-field>
+      <mat-label>Name</mat-label>
+      <input matInput formControlName="name" required placeholder="Mobile app" />
+      @if (form.controls.name.hasError('required')) {
+        <mat-error>Enter a name.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Owner</mat-label>
+      <input matInput formControlName="owner" placeholder="Team or partner" />
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Contact email</mat-label>
+      <input matInput type="email" formControlName="contactEmail" />
+      @if (form.controls.contactEmail.hasError('email')) {
+        <mat-error>Enter a valid email.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Expires on</mat-label>
+      <input matInput type="date" formControlName="expiresOn" [min]="today" />
+      <mat-hint>Empty never expires. Keys stop working at the end of the day (UTC).</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field class="gw-span">
+      <mat-label>Description</mat-label>
+      <textarea matInput formControlName="description" rows="2"></textarea>
+    </mat-form-field>
+
+    <mat-form-field class="gw-span">
+      <mat-label>APIs</mat-label>
+      <mat-select formControlName="apiIds" multiple>
+        @for (api of data.apis; track api.id) {
+          <mat-option [value]="api.id">{{ api.name }} ({{ api.slug }})</mat-option>
+        }
+      </mat-select>
+      <mat-hint>Keys only open APIs listed here. You can change this later.</mat-hint>
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit">{{ data.subscription ? 'Save' : 'Create and show keys' }}</button>
+  </mat-dialog-actions>
+</form>

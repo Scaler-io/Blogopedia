@@ -57,12 +57,12 @@ public static class OpenApiHostExtensions
 
     public static WebApplication UseBlogopediaOpenApi(this WebApplication app, OpenApiOptions openApi)
     {
+        app.MapOpenApi();
         if (!app.Environment.IsDevelopment())
         {
             return app;
         }
 
-        app.MapOpenApi();
         app.UseSwaggerUI(options =>
         {
             options.RoutePrefix = "swagger";

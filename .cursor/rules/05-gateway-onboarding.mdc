@@ -1,0 +1,30 @@
+---
+description: Onboard every new or changed API into Gateway through the Gateway SPA portal with the Chrome DevTools MCP
+alwaysApply: true
+---
+
+# Gateway onboarding through the portal
+
+When a domain service API is added, changed, or first exposed, onboard it into Gateway from the Gateway SPA portal by driving the browser with the `user-chrome-devtools` MCP. Follow `.cursor/skills/blogopedia-gateway-onboarding/SKILL.md`.
+
+- Import from the service's OpenAPI URL, review routes, policies, and cluster, save the draft, publish, then verify through Live config and a proxied call.
+- Use the public prefix from the routing contract in `docs/blogopedia-build-plan.md`, for example `/api/v1/content` for Content Service.
+- Subscriptions for callers are created in the same portal. Keys are shown once; never print them, commit them, or put them in docs.
+
+Never create or change Gateway APIs, routes, clusters, or subscriptions by:
+
+- Writing SQL, `psql`, EF migrations, or seed code against `gateway_db`
+- Adding proxied routes to Gateway `appsettings*.json`, compose files, or startup code
+- Scripting `POST`/`PUT`/`DELETE` calls to `/api/v1/gateway/**` instead of using the portal
+
+Read-only calls to the management API are fine for verification. Integration tests in `Gateway.Tests` may create their own throwaway data in `gateway_tests_db`.
+
+```text
+# BAD
+INSERT INTO routes ... ;              -- or a ReverseProxy:Routes section in appsettings
+curl -X POST /api/v1/gateway/apis/import ...
+
+# GOOD
+Gateway SPA → Import from OpenAPI → http://content-service:8080/openapi/v1.json
+→ prefix /api/v1/content → review → Save as draft → Publish → Live config shows the routes
+```

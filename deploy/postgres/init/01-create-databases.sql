@@ -8,3 +8,4 @@ CREATE DATABASE content_db;
 CREATE DATABASE engagement_db;
 CREATE DATABASE settings_db;
 CREATE DATABASE audit_db;
+CREATE DATABASE gateway_db;

@@ -5,13 +5,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
 namespace Blogopedia.Hosting;
 
 internal sealed class OpenApiExampleOperationTransformer : IOpenApiOperationTransformer
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions DefaultJsonOptions = new(JsonSerializerDefaults.Web);
 
     private static readonly IReadOnlyDictionary<int, Type> SharedErrorExamples = new Dictionary<int, Type>
     {
@@ -27,25 +28,28 @@ internal sealed class OpenApiExampleOperationTransformer : IOpenApiOperationTran
     public Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken cancellationToken)
     {
         var catalog = context.ApplicationServices.GetRequiredService<OpenApiExampleCatalog>();
+        var jsonOptions = context.ApplicationServices
+            .GetService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>()?.Value.SerializerOptions ?? DefaultJsonOptions;
         var metadata = context.Description.ActionDescriptor.EndpointMetadata;
 
         foreach (var requestExample in metadata.OfType<OpenApiRequestExampleAttribute>())
         {
-            ApplyRequestExample(operation, catalog, requestExample.ExampleType);
+            ApplyRequestExample(operation, catalog, jsonOptions, requestExample.ExampleType);
         }
 
         foreach (var responseExample in metadata.OfType<OpenApiResponseExampleAttribute>())
         {
-            ApplyResponseExample(operation, catalog, responseExample.StatusCode, responseExample.ExampleType);
+            ApplyResponseExample(operation, catalog, jsonOptions, responseExample.StatusCode, responseExample.ExampleType);
         }
 
-        ApplySharedErrorExamples(operation, catalog, metadata);
+        ApplySharedErrorExamples(operation, catalog, jsonOptions, metadata);
         return Task.CompletedTask;
     }
 
     private static void ApplySharedErrorExamples(
         OpenApiOperation operation,
         OpenApiExampleCatalog catalog,
+        JsonSerializerOptions jsonOptions,
         IList<object> metadata)
     {
         if (operation.Responses is null)
@@ -73,7 +77,7 @@ internal sealed class OpenApiExampleOperationTransformer : IOpenApiOperationTran
 
             if (errorResponses.Contains(numericStatus) || LooksLikeErrorResponse(response))
             {
-                ApplyResponseExample(operation, catalog, numericStatus, exampleType, overwrite: false);
+                ApplyResponseExample(operation, catalog, jsonOptions, numericStatus, exampleType, overwrite: false);
             }
         }
     }
@@ -90,9 +94,13 @@ internal sealed class OpenApiExampleOperationTransformer : IOpenApiOperationTran
             && schemaReference.Reference.Id?.Contains(nameof(ErrorResponse), StringComparison.OrdinalIgnoreCase) == true);
     }
 
-    private static void ApplyRequestExample(OpenApiOperation operation, OpenApiExampleCatalog catalog, Type exampleType)
+    private static void ApplyRequestExample(
+        OpenApiOperation operation,
+        OpenApiExampleCatalog catalog,
+        JsonSerializerOptions jsonOptions,
+        Type exampleType)
     {
-        if (!TryCreateExampleNode(catalog, exampleType, out var exampleNode, out var exampleName))
+        if (!TryCreateExampleNode(catalog, jsonOptions, exampleType, out var exampleNode, out var exampleName))
         {
             return;
         }
@@ -109,11 +117,12 @@ internal sealed class OpenApiExampleOperationTransformer : IOpenApiOperationTran
     private static void ApplyResponseExample(
         OpenApiOperation operation,
         OpenApiExampleCatalog catalog,
+        JsonSerializerOptions jsonOptions,
         int statusCode,
         Type exampleType,
         bool overwrite = true)
     {
-        if (!TryCreateExampleNode(catalog, exampleType, out var exampleNode, out var exampleName))
+        if (!TryCreateExampleNode(catalog, jsonOptions, exampleType, out var exampleNode, out var exampleName))
         {
             return;
         }
@@ -167,6 +176,7 @@ internal sealed class OpenApiExampleOperationTransformer : IOpenApiOperationTran
 
     private static bool TryCreateExampleNode(
         OpenApiExampleCatalog catalog,
+        JsonSerializerOptions jsonOptions,
         Type exampleType,
         out JsonNode exampleNode,
         out string exampleName)
@@ -179,7 +189,7 @@ internal sealed class OpenApiExampleOperationTransformer : IOpenApiOperationTran
             return false;
         }
 
-        exampleNode = JsonSerializer.SerializeToNode(example.GetExample(), example.ModelType, JsonOptions)
+        exampleNode = JsonSerializer.SerializeToNode(example.GetExample(), example.ModelType, jsonOptions)
             ?? JsonValue.Create((string?)null)!;
         return true;
     }

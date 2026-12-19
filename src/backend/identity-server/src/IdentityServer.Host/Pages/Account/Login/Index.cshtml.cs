@@ -46,12 +46,13 @@ public class Index : PageModel
     public async Task<IActionResult> OnGetAsync(string? returnUrl, CancellationToken ct)
     {
         var authorization = await _interaction.GetAuthorizationContextAsync(returnUrl, ct);
-        if (authorization?.Client.ClientId == Blogopedia.Contracts.Constants.Clients.AdminSpa)
+        var tenant = ResolveClientTenant(authorization?.Client);
+        if (tenant == Blogopedia.Contracts.Constants.Tenants.Admin)
         {
             return Redirect($"/admin/account/login?returnUrl={Uri.EscapeDataString(returnUrl ?? string.Empty)}");
         }
 
-        if (authorization?.Client.ClientId == Blogopedia.Contracts.Constants.Clients.UserSpa)
+        if (tenant == Blogopedia.Contracts.Constants.Tenants.User)
         {
             return Redirect("/Home/Error");
         }
@@ -239,6 +240,27 @@ public class Index : PageModel
             AllowRememberLogin = LoginOptions.AllowRememberLogin,
             EnableLocalLogin = allowLocal && LoginOptions.AllowLocalLogin,
             ExternalProviders = providers.ToArray()
+        };
+    }
+
+    private static string? ResolveClientTenant(Client? client)
+    {
+        if (client is null)
+        {
+            return null;
+        }
+
+        if (client.Properties.TryGetValue(Blogopedia.Contracts.Constants.IdentityClientProperties.Tenant, out var tenant)
+            && !string.IsNullOrWhiteSpace(tenant))
+        {
+            return tenant;
+        }
+
+        return client.ClientId switch
+        {
+            Blogopedia.Contracts.Constants.Clients.AdminSpa => Blogopedia.Contracts.Constants.Tenants.Admin,
+            Blogopedia.Contracts.Constants.Clients.UserSpa => Blogopedia.Contracts.Constants.Tenants.User,
+            _ => null
         };
     }
 }

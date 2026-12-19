@@ -1,0 +1,48 @@
+<fieldset class="policy" [disabled]="disabled()">
+  <legend class="policy__legend">{{ label() }}</legend>
+
+  <mat-button-toggle-group
+    class="policy__modes"
+    [value]="selection().mode"
+    [disabled]="disabled()"
+    (change)="setMode($event.value)"
+    aria-label="Authorization mode"
+  >
+    @for (option of modes; track option.mode) {
+      <mat-button-toggle [value]="option.mode">{{ option.label }}</mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+
+  @if (selection().mode === 'custom') {
+    <div class="gw-form-grid">
+      <mat-form-field>
+        <mat-label>Tenant</mat-label>
+        <mat-select [value]="selection().tenant" (selectionChange)="setTenant($event.value)" [disabled]="disabled()">
+          <mat-option [value]="null">Any tenant</mat-option>
+          @for (tenant of policies()?.tenants ?? []; track tenant) {
+            <mat-option [value]="tenant">{{ tenant }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Required permissions</mat-label>
+        <mat-select multiple [value]="selection().permissions" (selectionChange)="setPermissions($event.value)" [disabled]="disabled()">
+          @for (permission of permissionOptions(); track permission) {
+            <mat-option [value]="permission">{{ permission }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>The caller needs every selected permission.</mat-hint>
+      </mat-form-field>
+    </div>
+  }
+
+  <p class="policy__result bp-muted">
+    Policy name:
+    @if (policyName(); as name) {
+      <code class="gw-code">{{ name }}</code>
+    } @else {
+      <span>none. Requests pass without a token unless another policy applies.</span>
+    }
+  </p>
+</fieldset>

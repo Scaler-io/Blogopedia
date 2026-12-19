@@ -33,7 +33,10 @@ public static class AdminPermissionCatalog
         (Blogopedia.Contracts.Constants.Permissions.Admin.IdentityConfigRead, "identity", "Read Identity Server clients, API resources, API scopes, and identity resources"),
         (Blogopedia.Contracts.Constants.Permissions.Admin.IdentityResourceManage, "identity", "Create, update, and delete API scopes, API resources, and identity resources"),
         (Blogopedia.Contracts.Constants.Permissions.Admin.IdentityClientManage, "identity", "Create, update, and delete clients, grants, scopes, and redirect URIs"),
-        (Blogopedia.Contracts.Constants.Permissions.Admin.IdentitySecretManage, "identity", "Generate and revoke client secrets")
+        (Blogopedia.Contracts.Constants.Permissions.Admin.IdentitySecretManage, "identity", "Generate and revoke client secrets"),
+        (Blogopedia.Contracts.Constants.Permissions.Admin.GatewayConfigRead, "gateway", "Read Gateway APIs, routes, clusters, subscriptions, and live config"),
+        (Blogopedia.Contracts.Constants.Permissions.Admin.GatewayApiManage, "gateway", "Onboard, edit, publish, and disable Gateway APIs, routes, and clusters"),
+        (Blogopedia.Contracts.Constants.Permissions.Admin.GatewaySubscriptionManage, "gateway", "Create subscriptions, assign APIs, and issue or revoke subscription keys")
     ];
 
     public static readonly IReadOnlyList<string> IdentityConsolePermissions =
@@ -44,9 +47,16 @@ public static class AdminPermissionCatalog
         Blogopedia.Contracts.Constants.Permissions.Admin.IdentitySecretManage
     ];
 
+    public static readonly IReadOnlyList<string> GatewayConsolePermissions =
+    [
+        Blogopedia.Contracts.Constants.Permissions.Admin.GatewayConfigRead,
+        Blogopedia.Contracts.Constants.Permissions.Admin.GatewayApiManage,
+        Blogopedia.Contracts.Constants.Permissions.Admin.GatewaySubscriptionManage
+    ];
+
     public static readonly IReadOnlyList<string> AdminPermissions =
         All.Select(permission => permission.Name)
-            .Where(name => !IdentityConsolePermissions.Contains(name))
+            .Where(name => !IdentityConsolePermissions.Contains(name) && !GatewayConsolePermissions.Contains(name))
             .ToArray();
 
     public static readonly IReadOnlyList<string> ContentManagerPermissions =
@@ -64,6 +74,14 @@ public static class AdminPermissionCatalog
     public static readonly IReadOnlyList<string> IdentityAdminPermissions =
     [
         .. IdentityConsolePermissions,
+        Blogopedia.Contracts.Constants.Permissions.Admin.ProfileReadOwn,
+        Blogopedia.Contracts.Constants.Permissions.Admin.ProfileUpdateOwn,
+        Blogopedia.Contracts.Constants.Permissions.Admin.NotificationReadOwn
+    ];
+
+    public static readonly IReadOnlyList<string> GatewayAdminPermissions =
+    [
+        .. GatewayConsolePermissions,
         Blogopedia.Contracts.Constants.Permissions.Admin.ProfileReadOwn,
         Blogopedia.Contracts.Constants.Permissions.Admin.ProfileUpdateOwn,
         Blogopedia.Contracts.Constants.Permissions.Admin.NotificationReadOwn

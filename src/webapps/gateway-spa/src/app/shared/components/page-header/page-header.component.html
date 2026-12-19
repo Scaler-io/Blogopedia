@@ -1,0 +1,18 @@
+<header class="page-header">
+  <div class="page-header__title-group">
+    @if (icon()) {
+      <span class="page-header__mark" aria-hidden="true">
+        <mat-icon [svgIcon]="'bp:' + icon()" />
+      </span>
+    }
+    <div class="page-header__text">
+      <h1 class="page-header__title">{{ heading() }}</h1>
+      @if (description()) {
+        <p class="page-header__description">{{ description() }}</p>
+      }
+    </div>
+  </div>
+  <div class="page-header__actions">
+    <ng-content select="[page-actions]"></ng-content>
+  </div>
+</header>

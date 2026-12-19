@@ -1,0 +1,28 @@
+@use "variables" as *;
+
+.policy {
+  display: grid;
+  gap: var(--bp-space-3);
+  min-width: 0;
+  margin: 0 0 var(--bp-space-4);
+  padding: 0;
+  border: 0;
+}
+
+.policy__legend {
+  margin-bottom: var(--bp-space-2);
+  font-size: var(--bp-font-sm);
+  font-weight: $bp-weight-semibold;
+}
+
+.policy__modes {
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.policy__result {
+  margin: 0;
+  font-size: var(--bp-font-sm);
+  overflow-wrap: anywhere;
+}

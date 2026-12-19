@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Blogopedia.Contracts.Http;
 using Blogopedia.Observability;
+using FluentValidation;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Hosting;
@@ -23,8 +24,17 @@ public sealed class ExceptionHandlingMiddleware(
         }
         catch (Exception exception)
         {
-            logger.Here().Error(exception, "Unhandled exception for {Method} {Path}", context.Request.Method, context.Request.Path);
-            await WriteErrorAsync(context, exception);
+            var error = ToApiError(exception);
+            if (error.Type == ApiErrorType.Internal)
+            {
+                logger.Here().Error(exception, "Unhandled exception for {Method} {Path}", context.Request.Method, context.Request.Path);
+            }
+            else
+            {
+                logger.Here().Warning("Request failed with {ErrorCode} for {Method} {Path}", error.Code, context.Request.Method, context.Request.Path);
+            }
+
+            await WriteErrorAsync(context, exception, error);
         }
         finally
         {
@@ -32,7 +42,26 @@ public sealed class ExceptionHandlingMiddleware(
         }
     }
 
-    private async Task WriteErrorAsync(HttpContext context, Exception exception)
+    private ApiError ToApiError(Exception exception) => exception switch
+    {
+        ApiException apiException => apiException.Error,
+        ValidationException validationException => ApiError.Validation(ToDetails(validationException)),
+        _ => environment.IsDevelopment() ? ApiError.Internal(exception.Message) : ApiError.Internal()
+    };
+
+    private static ErrorDetail[] ToDetails(ValidationException exception) =>
+        exception.Errors
+            .Select(failure => new ErrorDetail
+            {
+                Field = ToCamelCasePath(failure.PropertyName),
+                Issue = failure.ErrorMessage
+            })
+            .ToArray();
+
+    private static string ToCamelCasePath(string propertyName) =>
+        string.Join('.', propertyName.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
+
+    private static async Task WriteErrorAsync(HttpContext context, Exception exception, ApiError error)
     {
         if (context.Response.HasStarted)
         {
@@ -40,17 +69,10 @@ public sealed class ExceptionHandlingMiddleware(
         }
 
         context.Response.Clear();
-        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        context.Response.StatusCode = ApiErrorResponses.StatusCodeFor(error.Type);
         context.Response.ContentType = "application/json";
 
-        var payload = new ErrorResponse
-        {
-            TraceId = context.TraceIdentifier,
-            Code = ErrorCodes.InternalError,
-            Message = environment.IsDevelopment() ? exception.Message : "An unexpected error occurred.",
-            Details = []
-        };
-
+        var payload = ApiErrorResponses.Create(error, context.TraceIdentifier);
         await context.Response.WriteAsync(JsonSerializer.Serialize(payload, JsonOptions));
     }
 }

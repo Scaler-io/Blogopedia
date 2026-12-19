@@ -44,6 +44,7 @@ The Admin SPA follows the Blogsphere management web app layout. Add new screens 
 - `state/<slice>/<slice>.action|reducer|selector|effect.ts` with NgRx creators (`createAction`, `createReducer`, `createSelector`, `createEffect`). Root slices go in `store/app.state.ts`; feature slices use `StoreModule.forFeature` in the feature module.
 - Components are OnPush and zoneless: `input()`, `output()`, `computed`, `store.selectSignal`. Each shared component has its own NgModule re-exported by `SharedModule`.
 - Routed screens read `title`, `description`, and `icon` from route `data` and render `<admin-page-header>` inside `<div class="admin-page">`.
+- Motion uses Angular animations from `shared/animations/admin.animations.ts` (`pageTransition`, `staggerIn`, `fadeIn`, `expandCollapse`). The shell already fades each route in. For a screen's content, add `animations: [staggerIn]`, bind `[@staggerIn]="<list length>"` on the container, and give the children a `reveal` class. Add `@fadeIn` to alerts and other late elements. Do not add per-component keyframes or new timings. `app.module.ts` turns animations off when the OS asks for reduced motion.
 - Icons are `bp:*` SVGs registered in `core/icons`. New menu entries use an icon name from `admin-icons.ts`.
 - Visual check without an admin login: serve locally with a temporary fake `setAuthState` in `AuthManagerService.initializeAuthentication`, check 1280px and 390px in DevTools, then restore the file before finishing.
 

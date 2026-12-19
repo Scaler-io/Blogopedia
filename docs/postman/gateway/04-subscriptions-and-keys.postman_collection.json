@@ -1,0 +1,353 @@
+{
+  "info": {
+    "_postman_id": "6e737668-8eae-e746-5ccc-99e3242b5ff8",
+    "name": "Gateway / 04 Subscriptions and keys",
+    "description": "Full lifecycle of a subscription: create (keys shown once), read, edit, change API access, regenerate a key, suspend, activate, revoke, delete. Keys are never saved by this collection.\n\nNeeds a Gateway-Admin user token in the global accessToken: run \"Identity Server / 03 Admin login\" first. Environment: Blogopedia / Gateway / Local. Management writes here are for manual testing; onboarding real service APIs is done in the Gateway SPA portal.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Remove a leftover test subscription",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions?search=Postman%20subscription"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Lookup responds', () => pm.response.to.have.status(200));",
+              "const base = pm.environment.get('gatewayUrl');",
+              "const token = pm.globals.get('accessToken');",
+              "(pm.response.json().items || []).filter(s => s.name === 'Postman subscription').forEach(s => {",
+              "    pm.sendRequest({ url: base + '/api/v1/gateway/subscriptions/' + s.id, method: 'DELETE', header: { Authorization: 'Bearer ' + token } }, err => err && console.warn(err));",
+              "    console.log('Removed leftover subscription ' + s.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Pick published APIs for the subscription",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis?status=Published&page=1&pageSize=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const ids = pm.response.json().items.map(api => api.id);",
+              "console.log(ids.length ? 'Subscription will include ' + ids[0] : 'No published API; the subscription starts with no API access.');",
+              "pm.collectionVariables.set('apiIdsJson', JSON.stringify(ids));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Create the subscription",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman subscription\",\n  \"owner\": \"QA\",\n  \"contactEmail\": \"qa@blogopedia.dev\",\n  \"description\": \"Created from the Postman collection.\",\n  \"expiresAt\": \"{{expiresAtIso}}\",\n  \"apiIds\": {{apiIdsJson}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('expiresAtIso', new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const created = pm.response.json();",
+              "pm.test('Two different keys are shown once', () => {",
+              "    pm.expect(created.primaryKey).to.match(/^bgk_/);",
+              "    pm.expect(created.secondaryKey).to.match(/^bgk_/);",
+              "    pm.expect(created.primaryKey).to.not.eql(created.secondaryKey);",
+              "});",
+              "pm.test('Subscription is active', () => pm.expect(created.subscription.status).to.eql('Active'));",
+              "pm.collectionVariables.set('subscriptionId', created.subscription.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Get the subscription",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions/{{subscriptionId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const subscription = pm.response.json();",
+              "pm.test('Only key hints are returned, never the keys', () => {",
+              "    pm.expect(subscription.keys).to.have.lengthOf(2);",
+              "    subscription.keys.forEach(key => {",
+              "        pm.expect(key.keyHint).to.have.lengthOf(4);",
+              "        pm.expect(key).to.not.have.property('key');",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. List subscriptions",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions?search=Postman&status=Active&page=1&pageSize=20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('The subscription is listed', () => pm.expect(pm.response.json().items.map(s => s.id)).to.include(pm.collectionVariables.get('subscriptionId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Update the subscription",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions/{{subscriptionId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman subscription\",\n  \"owner\": \"QA team\",\n  \"contactEmail\": \"qa@blogopedia.dev\",\n  \"description\": \"Edited from the Postman collection.\",\n  \"expiresAt\": \"{{expiresAtIso}}\",\n  \"apiIds\": {{apiIdsJson}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Owner changed', () => pm.expect(pm.response.json().owner).to.eql('QA team'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Set API access",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions/{{subscriptionId}}/apis",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"apiIds\": {{apiIdsJson}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('API access matches the request', () => {",
+              "    const wanted = JSON.parse(pm.collectionVariables.get('apiIdsJson'));",
+              "    pm.expect(pm.response.json().apis.map(a => a.apiId)).to.have.members(wanted);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Regenerate the secondary key",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions/{{subscriptionId}}/keys/Secondary/regenerate"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const secret = pm.response.json();",
+              "pm.test('A new key is shown once with its hint', () => {",
+              "    pm.expect(secret.slot).to.eql('Secondary');",
+              "    pm.expect(secret.key).to.match(/^bgk_/);",
+              "    pm.expect(secret.keyHint).to.eql(secret.key.slice(-4));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Suspend",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions/{{subscriptionId}}/suspend"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Subscription is suspended', () => pm.expect(pm.response.json().status).to.eql('Suspended'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Activate",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions/{{subscriptionId}}/activate"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Subscription is active again', () => pm.expect(pm.response.json().status).to.eql('Active'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Revoke",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions/{{subscriptionId}}/revoke"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Subscription is revoked', () => pm.expect(pm.response.json().status).to.eql('Revoked'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Delete",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions/{{subscriptionId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "subscriptionId",
+      "value": ""
+    },
+    {
+      "key": "apiIdsJson",
+      "value": ""
+    },
+    {
+      "key": "expiresAtIso",
+      "value": ""
+    }
+  ]
+}

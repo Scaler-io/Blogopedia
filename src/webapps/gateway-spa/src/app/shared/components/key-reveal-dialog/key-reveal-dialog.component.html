@@ -1,0 +1,37 @@
+<h2 mat-dialog-title>{{ data.title }}</h2>
+
+<mat-dialog-content>
+  <div class="bp-alert bp-alert-info" role="note">
+    <span>
+      Copy {{ single ? 'this key' : 'these keys' }} now. Gateway stores only a hash, so
+      {{ single ? 'it' : 'they' }} cannot be shown again. Callers send a key in the
+      <code>X-Blogopedia-Subscription-Key</code> header.
+    </span>
+  </div>
+
+  <ul class="keys">
+    @for (item of data.keys; track item.slot) {
+      <li class="keys__item">
+        <span class="keys__slot">{{ item.slot }} key</span>
+        <code class="keys__value gw-code">{{ item.key }}</code>
+        <button
+          mat-stroked-button
+          type="button"
+          [cdkCopyToClipboard]="item.key"
+          (cdkCopyToClipboardCopied)="onCopied(item.slot, $event)"
+        >
+          <mat-icon [svgIcon]="copiedSlot() === item.slot ? 'bp:check' : 'bp:copy'" aria-hidden="true" />
+          {{ copiedSlot() === item.slot ? 'Copied' : 'Copy' }}
+        </button>
+      </li>
+    }
+  </ul>
+
+  <mat-checkbox [checked]="confirmed()" (change)="confirmed.set($event.checked)">
+    I have stored {{ single ? 'this key' : 'these keys' }} somewhere safe.
+  </mat-checkbox>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-flat-button type="button" mat-dialog-close [disabled]="!confirmed()">Done</button>
+</mat-dialog-actions>

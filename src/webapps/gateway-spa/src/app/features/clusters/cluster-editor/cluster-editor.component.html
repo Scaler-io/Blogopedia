@@ -1,0 +1,244 @@
+<div class="admin-page">
+  <admin-page-header
+    [heading]="isNew() ? 'New cluster' : (cluster()?.clusterId ?? 'Cluster')"
+    [description]="isNew() ? 'Destinations and transport settings that routes forward to.' : 'Config version ' + (cluster()?.configVersion ?? '–') + ' · updated by ' + (cluster()?.updatedBy ?? '–')"
+    icon="clusters"
+  >
+    <a page-actions mat-stroked-button routerLink="/clusters">All clusters</a>
+    @if (cluster()?.apiId; as apiId) {
+      <a page-actions mat-stroked-button [routerLink]="['/apis', apiId]">Owning API</a>
+    }
+  </admin-page-header>
+
+  <admin-loader [enabled]="isLoading() && !isNew() && !cluster()" />
+
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <admin-section-panel heading="Cluster">
+      <mat-tab-group animationDuration="0ms" (selectedTabChange)="onTabChange($event)">
+        <mat-tab label="Destinations">
+          <div class="cluster__tab">
+            <div class="gw-form-grid">
+              <mat-form-field>
+                <mat-label>Cluster id</mat-label>
+                <input matInput formControlName="clusterId" required />
+                @if (form.controls.clusterId.hasError('pattern')) {
+                  <mat-error>Use letters, digits, dots, hyphens, and underscores.</mat-error>
+                }
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Load balancing</mat-label>
+                <mat-select formControlName="loadBalancingPolicy">
+                  <mat-option value="">Default (PowerOfTwoChoices)</mat-option>
+                  @for (policy of policies()?.loadBalancingPolicies ?? []; track policy) {
+                    <mat-option [value]="policy">{{ policy }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <div formArrayName="destinations" class="cluster__rows">
+              @for (destination of destinations.controls; track destination; let index = $index) {
+                <div class="cluster__row" [formGroupName]="index">
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>Name</mat-label>
+                    <input matInput formControlName="name" />
+                  </mat-form-field>
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>Address</mat-label>
+                    <input matInput formControlName="address" placeholder="http://content-service:8080" />
+                  </mat-form-field>
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>Health address</mat-label>
+                    <input matInput formControlName="health" />
+                  </mat-form-field>
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-label>Host header</mat-label>
+                    <input matInput formControlName="host" />
+                  </mat-form-field>
+                  @if (canManage()) {
+                    <button mat-icon-button type="button" aria-label="Remove destination" (click)="removeDestination(index)">
+                      <mat-icon svgIcon="bp:trash" />
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+            @if (canManage()) {
+              <button mat-stroked-button type="button" (click)="addDestination()">
+                <mat-icon svgIcon="bp:plus" aria-hidden="true" />
+                Add destination
+              </button>
+            }
+          </div>
+        </mat-tab>
+
+        <mat-tab label="Health checks">
+          <div class="cluster__tab">
+            <h3 class="cluster__heading">Active</h3>
+            <mat-slide-toggle formControlName="activeEnabled" class="mb-3">Probe destinations</mat-slide-toggle>
+            <div class="gw-form-grid">
+              <mat-form-field>
+                <mat-label>Probe path</mat-label>
+                <input matInput formControlName="activePath" placeholder="/health" />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Policy</mat-label>
+                <mat-select formControlName="activePolicy">
+                  <mat-option value="">Default</mat-option>
+                  @for (policy of activeHealthPolicies; track policy) {
+                    <mat-option [value]="policy">{{ policy }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Interval (hh:mm:ss)</mat-label>
+                <input matInput formControlName="activeInterval" placeholder="00:00:15" />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Timeout (hh:mm:ss)</mat-label>
+                <input matInput formControlName="activeTimeout" placeholder="00:00:10" />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Query</mat-label>
+                <input matInput formControlName="activeQuery" placeholder="?ready=true" />
+              </mat-form-field>
+            </div>
+
+            <h3 class="cluster__heading">Passive</h3>
+            <mat-slide-toggle formControlName="passiveEnabled" class="mb-3">Watch proxied traffic for failures</mat-slide-toggle>
+            <div class="gw-form-grid">
+              <mat-form-field>
+                <mat-label>Policy</mat-label>
+                <mat-select formControlName="passivePolicy">
+                  <mat-option value="">Default</mat-option>
+                  @for (policy of passiveHealthPolicies; track policy) {
+                    <mat-option [value]="policy">{{ policy }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Reactivation period (hh:mm:ss)</mat-label>
+                <input matInput formControlName="passiveReactivation" placeholder="00:02:00" />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Available destinations</mat-label>
+                <mat-select formControlName="availableDestinationsPolicy">
+                  <mat-option value="">Default</mat-option>
+                  @for (policy of availableDestinationPolicies; track policy) {
+                    <mat-option [value]="policy">{{ policy }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+        </mat-tab>
+
+        <mat-tab label="Affinity and transport">
+          <div class="cluster__tab">
+            <h3 class="cluster__heading">Session affinity</h3>
+            <mat-slide-toggle formControlName="affinityEnabled" class="mb-3">Pin a client to one destination</mat-slide-toggle>
+            <div class="gw-form-grid">
+              <mat-form-field>
+                <mat-label>Policy</mat-label>
+                <mat-select formControlName="affinityPolicy">
+                  <mat-option value="">Default (HashCookie)</mat-option>
+                  @for (policy of affinityPolicies; track policy) {
+                    <mat-option [value]="policy">{{ policy }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Failure policy</mat-label>
+                <mat-select formControlName="affinityFailurePolicy">
+                  <mat-option value="">Default (Redistribute)</mat-option>
+                  @for (policy of affinityFailurePolicies; track policy) {
+                    <mat-option [value]="policy">{{ policy }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Affinity key name</mat-label>
+                <input matInput formControlName="affinityKeyName" placeholder=".Blogopedia.Affinity" />
+                <mat-hint>Cookie or header name. Cookie options live in advanced JSON.</mat-hint>
+              </mat-form-field>
+            </div>
+
+            <h3 class="cluster__heading">HTTP client</h3>
+            <div class="gw-form-grid">
+              <mat-form-field>
+                <mat-label>Max connections per server</mat-label>
+                <input matInput type="number" formControlName="maxConnectionsPerServer" />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>SSL protocols</mat-label>
+                <input matInput formControlName="sslProtocols" placeholder="Tls12, Tls13" />
+              </mat-form-field>
+              <mat-slide-toggle formControlName="multipleHttp2">Allow multiple HTTP/2 connections</mat-slide-toggle>
+              <mat-slide-toggle formControlName="acceptAnyCertificate" class="gw-danger">Accept any server certificate (unsafe)</mat-slide-toggle>
+            </div>
+
+            <h3 class="cluster__heading">Forwarded request</h3>
+            <div class="gw-form-grid">
+              <mat-form-field>
+                <mat-label>Activity timeout (hh:mm:ss)</mat-label>
+                <input matInput formControlName="activityTimeout" placeholder="00:01:40" />
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>HTTP version</mat-label>
+                <mat-select formControlName="httpVersion">
+                  <mat-option value="">Default (2)</mat-option>
+                  <mat-option value="1.0">1.0</mat-option>
+                  <mat-option value="1.1">1.1</mat-option>
+                  <mat-option value="2">2</mat-option>
+                  <mat-option value="3">3</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field>
+                <mat-label>Version policy</mat-label>
+                <mat-select formControlName="versionPolicy">
+                  <mat-option value="">Default</mat-option>
+                  @for (policy of versionPolicies; track policy) {
+                    <mat-option [value]="policy">{{ policy }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-slide-toggle formControlName="allowResponseBuffering">Allow response buffering</mat-slide-toggle>
+            </div>
+
+            <mat-form-field class="cluster__full mt-4">
+              <mat-label>Metadata</mat-label>
+              <textarea matInput class="gw-json" formControlName="metadata" rows="3" placeholder="team=content"></textarea>
+              <mat-hint>One key=value per line.</mat-hint>
+            </mat-form-field>
+          </div>
+        </mat-tab>
+
+        <mat-tab label="Advanced JSON">
+          <div class="cluster__tab">
+            <p class="bp-muted text-sm">The full cluster request. Saving from this tab sends the JSON as is.</p>
+            <mat-form-field class="cluster__full">
+              <mat-label>Cluster JSON</mat-label>
+              <textarea matInput class="gw-json" [formControl]="advancedJson" rows="24"></textarea>
+            </mat-form-field>
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+
+      @if (formError() ?? serverError(); as message) {
+        <div class="bp-alert bp-alert-danger mt-3" role="alert" @fadeIn>{{ message }}</div>
+      }
+
+      @if (canManage()) {
+        <div class="gw-actions mt-3">
+          @if (!isNew()) {
+            <button mat-stroked-button type="button" class="gw-danger" (click)="remove()" [disabled]="isSaving()">
+              <mat-icon svgIcon="bp:trash" aria-hidden="true" />
+              Delete
+            </button>
+          }
+          <button mat-flat-button type="submit" [disabled]="isSaving()">{{ isNew() ? 'Create cluster' : 'Save cluster' }}</button>
+        </div>
+      }
+    </admin-section-panel>
+  </form>
+</div>

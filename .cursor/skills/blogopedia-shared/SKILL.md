@@ -9,9 +9,10 @@ Reusable backend code stays in `src/backend/shared`. Read the three projects bef
 
 ## Placement
 
-- `Blogopedia.Contracts`: error envelope, paging, tenants, roles, permissions, clients, scopes, claims, correlation and identity header names, later event names. Keep this project dependency-free.
+- `Blogopedia.Contracts`: error envelope (`ErrorResponse`, `ErrorDetail`, `ErrorCodes`), shared result models (`Result`, `Result<T>`, `ApiError`, `ApiErrorType`, `ApiException`), paging, tenants, roles, permissions, clients, scopes, claims, correlation and identity header names, later event names. Keep this project dependency-free.
 - `Blogopedia.Observability`: Serilog setup, enrichers, console sink, optional Elasticsearch sink, OpenTelemetry tracing to Jaeger, and logger helpers `Here()`, `MethodEntered()`, and `MethodExited()`.
-- `Blogopedia.Hosting`: HTTP and worker bootstrap, OpenAPI/Swagger UI, `/health`, correlation, request logging, exception middleware. Hosting references Observability.
+- `Blogopedia.Hosting`: HTTP and worker bootstrap, Asp.Versioning registration (URL segment reader, `SubstituteApiVersionInUrl`), OpenAPI/Swagger UI, `/health`, correlation, request logging, exception middleware that maps `ApiException`, `FluentValidation.ValidationException`, and unhandled exceptions to the envelope, and the controller helpers `OkOrFailure`, `CreatedOrFailure`, `NoContentOrFailure`, and `Failure` in `Results/`. Hosting references Observability.
+- Hosting OpenAPI owns the plumbing only: transformers, `[OpenApiHeader]`, `[OpenApiRequestExample]`, `[OpenApiResponseExample]`, `IOpenApiExample<T>`, the example catalog, and the shared error-envelope examples. Services document headers with `[OpenApiHeader]` and keep their own request and response examples in `Api/OpenApi/Examples/V{n}/<Feature>/`.
 
 Hosts and workers reference `Blogopedia.Contracts` and `Blogopedia.Hosting`. They may also reference `Blogopedia.Observability` to inject `Serilog.ILogger` and call `Here()`. They still do not configure Serilog locally.
 
@@ -27,8 +28,12 @@ Hosts and workers reference `Blogopedia.Contracts` and `Blogopedia.Hosting`. The
 
 - A new `Blogopedia.Shared` or `Blogopedia.Infrastructure` project
 - A local `LoggerConfig`, Swagger folder, or middleware copy inside a service
-- Putting service entities, DbContexts, or store models in a shared project
+- Putting service entities, DbContexts, repositories, validators, AutoMapper profiles, or store models in a shared project
+- Putting a service's Swagger request or response examples in Hosting or Contracts
+- A per-service Asp.Versioning setup, OpenAPI transformer, or header filter
 - Changing Blogopedia envelopes or `/api/v1` to match another repo
+- A service-local `Result`, `ApiResponse`, `ApiError`, exception type, or `OkOrFailure` base controller instead of the shared models and helpers
+- Service-specific error codes or catalogs in Contracts. They stay in the service's `Application/Errors/<Feature>/`
 
 ## Done when
 

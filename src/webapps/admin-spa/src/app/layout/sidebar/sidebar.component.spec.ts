@@ -1,6 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideMockStore } from '@ngrx/store/testing';
 import { AdminPermission } from '../../core/auth/permissions.constants';
 import { AppMaterialModule } from '../../app-material.module';
@@ -17,6 +18,7 @@ describe('SidebarComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        provideAnimationsAsync('noop'),
         { provide: AuthService, useValue: { logout } },
         provideMockStore({
           initialState: {

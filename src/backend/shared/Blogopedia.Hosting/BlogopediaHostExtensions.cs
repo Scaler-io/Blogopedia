@@ -34,6 +34,7 @@ public static class BlogopediaHostExtensions
         if (hostOptions.MapControllers)
         {
             builder.Services.AddControllers();
+            builder.Services.AddBlogopediaApiVersioning();
         }
 
         if (hostOptions.EnableOpenApi)

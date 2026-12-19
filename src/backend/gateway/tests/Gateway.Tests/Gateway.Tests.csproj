@@ -8,6 +8,11 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio">
@@ -22,5 +27,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Gateway.Api\Gateway.Api.csproj" />
+    <ProjectReference Include="..\..\..\shared\Blogopedia.Contracts\Blogopedia.Contracts.csproj" />
   </ItemGroup>
 </Project>

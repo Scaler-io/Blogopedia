@@ -13,7 +13,7 @@
 </button>
 
 @if (expanded() && !collapsed()) {
-  <div class="group__items" role="list">
+  <div class="group__items" role="list" @expandCollapse>
     @for (child of item().children; track child.id) {
       <admin-sidebar-nav-link
         [link]="child.link!"

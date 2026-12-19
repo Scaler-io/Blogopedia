@@ -1,0 +1,70 @@
+# Postman collections
+
+Manual-test collections for the Blogopedia APIs. Each service has its own folder. Inside it, each scenario is its own collection, and one environment file holds that service's variables.
+
+```text
+docs/postman/
+  <service>/
+    <service>.local.postman_environment.json
+    NN-<scenario>.postman_collection.json
+```
+
+| Service | Environment | Scenarios |
+| --- | --- | --- |
+| `identity-server` | `identity-server.local` | `01-discovery-and-health`, `02-machine-token`, `03-admin-login-authorization-code-pkce` |
+| `gateway` | `gateway.local` | `01-config-status-and-policies`, `02-import-and-publish-api`, `03-api-routes-and-clusters`, `04-subscriptions-and-keys`, `05-subscribe-and-call-through-gateway`, `06-management-access-control` |
+
+Files use Postman collection schema v2.1.0 and import into Postman or run with Newman.
+
+## Import and run
+
+1. In Postman, import the folder `docs/postman/<service>`. Pick the `*.local` environment in the top right.
+2. Start the stack (`deploy/docker-compose.yml` with the override). Identity Server is on `5100`, Gateway on `5000`.
+3. Run one scenario with the Collection Runner (keep the order) or request by request.
+
+With Newman:
+
+```bash
+npx newman run docs/postman/gateway/01-config-status-and-policies.postman_collection.json \
+  -e docs/postman/gateway/gateway.local.postman_environment.json -g globals.json
+```
+
+## Signing in (Identity Server)
+
+Gateway management calls need a user token for a `Gateway-Admin` account. Run `identity-server/03-admin-login-authorization-code-pkce` once:
+
+1. Run request 1. It creates `codeVerifier`, `oauthState` and `authorizeUrl` in the environment.
+2. Open `authorizeUrl` in a browser and sign in with your staff account. Enter the 2FA code. In development the code is in the Identity Server container log (`docker logs blogopedia-identity-server-1`).
+3. The browser then fails to open `http://localhost:4202/auth/callback?code=...`. That is expected, because nothing is served on `4202`. **Do not run `ng serve` on 4202**, or the SPA will consume the one-time code. Copy the full URL from the address bar, or from the failed request in DevTools.
+4. Paste it into the environment variable `redirectedUrl`, then run requests 3 to 7: read the code, exchange it, call userinfo, refresh, revoke.
+
+The tokens are written to Postman **globals** (`accessToken`, `refreshToken`) so every collection and environment sees them. The access token is short lived. Run request 6 to refresh it, or repeat the login. Request 7 revokes the refresh token, so skip it while you still want to use it.
+
+For the service-to-service token (`02-machine-token`), set `machineClientId` and `machineClientSecret` in the environment. Take the secret from your local secret storage. It is stored as a secret-type variable and stays empty in these files. The result goes to the global `machineAccessToken`.
+
+## Variables
+
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `identityUrl`, `clientId`, `redirectUri`, `scope` | Identity environment | Public issuer and the `blogopedia-gateway-spa` PKCE client |
+| `machineClientId`, `machineClientSecret`, `machineScope` | Identity environment | Client credentials login. The secret is never committed |
+| `codeVerifier`, `oauthState`, `authorizeUrl`, `redirectedUrl`, `authCode` | Identity environment | Temporary PKCE state |
+| `accessToken`, `refreshToken`, `machineAccessToken` | Globals | Tokens shared by all collections. Collections use `{{accessToken}}` as bearer auth |
+| `gatewayUrl`, `importOpenApiUrl`, `refreshWaitMs` | Gateway environment | Gateway base URL, the OpenAPI document used by the import scenarios (it must be in `Gateway:OpenApiImport:AllowedHosts`), and the pause that lets the config refresh job publish changes |
+| `subscriptionKey` | Gateway environment (secret) | A key created by scenario 05. Kept only for the run |
+
+Never commit tokens, keys, client secrets, or a Postman export that contains them. The environment files in this folder hold only non-secret defaults. Clear the secret variables when you are done.
+
+## Scenarios and test data
+
+- Each scenario starts by removing leftovers from an earlier failed run, then creates its own test data and deletes it at the end. Test records use the slug or name prefix `postman-`.
+- Gateway changes reach the proxy after the refresh job runs (10 seconds by default). Scenarios 02 and 05 wait `refreshWaitMs` before they check the live routes.
+- `06-management-access-control` skips the service-token check until `machineAccessToken` exists.
+
+## Collections are for testing, not onboarding
+
+The Gateway scenarios write to the management API, but only to throwaway test records. **Onboarding a real service API, route, cluster or subscription still happens in the Gateway SPA portal** (`.cursor/skills/blogopedia-gateway-onboarding`). Do not use these collections to publish a real service.
+
+## Keeping them current
+
+After finishing a feature or service, add or update the matching folder here, following `.cursor/skills/blogopedia-postman/SKILL.md`.

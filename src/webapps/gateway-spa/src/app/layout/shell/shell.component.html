@@ -1,0 +1,13 @@
+<div class="shell">
+  <admin-sidebar />
+
+  <section class="shell__main">
+    <admin-topbar />
+
+    <main class="shell__content">
+      <div class="shell__page" [@pageTransition]="pageKey()">
+        <router-outlet />
+      </div>
+    </main>
+  </section>
+</div>

@@ -1,0 +1,12 @@
+# Use this workspace to collaborate
+workspace:
+  id: 0c737054-417f-4e61-9cc0-a2be45eb1ac0
+
+localResources:
+  collections:
+    - ..\gateway\01-config-status-and-policies.postman_collection.json
+    - ..\gateway\02-import-and-publish-api.postman_collection.json
+    - ..\gateway\03-api-routes-and-clusters.postman_collection.json
+    - ..\gateway\04-subscriptions-and-keys.postman_collection.json
+    - ..\gateway\05-subscribe-and-call-through-gateway.postman_collection.json
+    - ..\gateway\06-management-access-control.postman_collection.json

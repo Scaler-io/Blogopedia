@@ -1,0 +1,306 @@
+{
+  "info": {
+    "_postman_id": "7d5836e3-ba3e-6d28-ce4b-6b4d570874d4",
+    "name": "Gateway / 02 Import and publish an API",
+    "description": "Imports an API from an OpenAPI URL, publishes it, checks it is live, previews a re-import, then disables and deletes it. By default it imports Gateway's own OpenAPI document (the host \"gateway\" must be in Gateway:OpenApiImport:AllowedHosts) under /api/v1/pmimport. Set importOpenApiUrl to import a domain service instead.\n\nNeeds a Gateway-Admin user token in the global accessToken: run \"Identity Server / 03 Admin login\" first. Environment: Blogopedia / Gateway / Local. Management writes here are for manual testing; onboarding real service APIs is done in the Gateway SPA portal.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Remove a leftover test API",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis?search=postman-import-test"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Lookup responds', () => pm.response.to.have.status(200));",
+              "const base = pm.environment.get('gatewayUrl');",
+              "const token = pm.globals.get('accessToken');",
+              "(pm.response.json().items || []).filter(api => api.slug === 'postman-import-test').forEach(api => {",
+              "    pm.sendRequest({ url: base + '/api/v1/gateway/apis/' + api.id, method: 'DELETE', header: { Authorization: 'Bearer ' + token } }, err => err && console.warn(err));",
+              "    console.log('Removed leftover API ' + api.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Preview the import",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/import/preview",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"openApiUrl\": \"{{importOpenApiUrl}}\",\n  \"name\": \"Postman Import Test\",\n  \"slug\": \"postman-import-test\",\n  \"routeMode\": \"Operation\",\n  \"pathPrefix\": \"/api/v1/pmimport\",\n  \"defaultAuthPolicy\": \"default\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const draft = pm.response.json();",
+              "pm.test('A draft with routes and a cluster is returned', () => {",
+              "    pm.expect(draft.routes).to.be.an('array').that.is.not.empty;",
+              "    pm.expect(draft.cluster.clusterId).to.eql('postman-import-test-cluster');",
+              "    pm.expect(draft.cluster.destinations).to.not.be.empty;",
+              "});",
+              "pm.test('Routes use the public prefix', () => pm.expect(draft.routes.every(r => r.match.path.startsWith('/api/v1/pmimport'))).to.eql(true));",
+              "pm.collectionVariables.set('importDraft', pm.response.text());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Save the draft",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/import",
+        "body": {
+          "mode": "raw",
+          "raw": "{{importDraft}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const api = pm.response.json();",
+              "pm.test('API is stored as a draft', () => pm.expect(api.status).to.eql('Draft'));",
+              "pm.collectionVariables.set('apiId', api.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Get the API",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const api = pm.response.json();",
+              "pm.test('Routes and cluster were stored', () => {",
+              "    pm.expect(api.routes).to.not.be.empty;",
+              "    pm.expect(api.clusters).to.have.lengthOf(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Publish",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}/publish"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('API is published', () => pm.expect(pm.response.json().status).to.eql('Published'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Config is in sync after the refresh",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/config/status"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Gateway loads published config every Gateway:ConfigRefresh:IntervalSeconds (10 by default).",
+              "setTimeout(function () {}, parseInt(pm.environment.get('refreshWaitMs') || '12000', 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Gateway loaded the stored version', () => pm.expect(pm.response.json().inSync).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. API routes are live",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/config/effective"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const apiId = pm.collectionVariables.get('apiId');",
+              "const live = pm.response.json().routes.filter(r => r.metadata && r.metadata['blogopedia.apiId'] === apiId);",
+              "pm.test('The published routes are served', () => pm.expect(live).to.not.be.empty);",
+              "pm.test('Subscription is required by default', () => pm.expect(live.every(r => r.metadata['blogopedia.subscriptionRequired'] === 'true')).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Preview a re-import",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}/reimport",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"routeMode\": \"Operation\",\n  \"pathPrefix\": \"/api/v1/pmimport\",\n  \"defaultAuthPolicy\": \"default\",\n  \"apply\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const diff = pm.response.json();",
+              "pm.test('Nothing is applied and the diff is reported', () => {",
+              "    pm.expect(diff.applied).to.not.eql(true);",
+              "    pm.expect(diff.unchanged).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Disable",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}/disable"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('API is disabled', () => pm.expect(pm.response.json().status).to.eql('Disabled'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Delete the test API",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "apiId",
+      "value": ""
+    },
+    {
+      "key": "importDraft",
+      "value": ""
+    }
+  ]
+}

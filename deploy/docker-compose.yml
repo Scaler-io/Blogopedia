@@ -304,10 +304,26 @@ services:
     restart: unless-stopped
     environment:
       <<: [*observability, *platform-hosts]
+      Gateway__Database__Name: gateway_db
+      Gateway__Authentication__Authority: http://identity-server:8080
+      # Browser tokens carry the public Identity Server origin as issuer.
+      Gateway__Authentication__ValidIssuers__0: http://localhost:${IDENTITY_SERVER_PORT:-5100}
+      AutoMapper__LicenseKey: ${AUTOMAPPER_LICENSE_KEY:-}
+      # Arrays bind by index; a comma-separated value is ignored.
+      Gateway__OpenApiImport__AllowedHosts__0: identity-service
+      Gateway__OpenApiImport__AllowedHosts__1: content-service
+      Gateway__OpenApiImport__AllowedHosts__2: media-service
+      Gateway__OpenApiImport__AllowedHosts__3: comment-service
+      Gateway__OpenApiImport__AllowedHosts__4: engagement-service
+      Gateway__OpenApiImport__AllowedHosts__5: search-service
+      Gateway__OpenApiImport__AllowedHosts__6: notification-service
+      Gateway__OpenApiImport__AllowedHosts__7: settings-service
+      Gateway__OpenApiImport__AllowedHosts__8: audit-service
+      Gateway__OpenApiImport__AllowedHosts__9: gateway
     depends_on:
-      identity-server:
+      postgres:
         condition: service_healthy
-      redis:
+      identity-server:
         condition: service_healthy
       identity-service:
         condition: service_healthy
@@ -674,6 +690,19 @@ services:
     build:
       context: ../src/webapps
       dockerfile: user-spa/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck: *spa-healthcheck
+    networks:
+      - blogopedia-edge
+
+  gateway-spa:
+    image: ${DOCKER_REGISTRY:-}blogopedia-gateway-spa:${IMAGE_TAG:-local}
+    build:
+      context: ../src/webapps
+      dockerfile: gateway-spa/Dockerfile
     restart: unless-stopped
     depends_on:
       gateway:

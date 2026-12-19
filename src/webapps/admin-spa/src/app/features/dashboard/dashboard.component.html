@@ -8,15 +8,16 @@
   </admin-page-header>
 
   @if (error(); as message) {
-    <div class="bp-alert bp-alert-danger" role="alert">{{ message }}</div>
+    <div class="bp-alert bp-alert-danger" role="alert" @fadeIn>{{ message }}</div>
   }
 
   <admin-loader [enabled]="isLoading() && !summary()" />
 
   @if (summary(); as data) {
-    <section class="dashboard__metrics" aria-label="Key metrics">
+    <section class="dashboard__metrics" aria-label="Key metrics" [@staggerIn]="data.metrics.length">
       @for (metric of data.metrics; track metric.id) {
         <admin-metric-card
+          class="reveal"
           [label]="metric.label"
           [value]="metric.value"
           [icon]="metric.icon"
@@ -27,8 +28,9 @@
       }
     </section>
 
-    <div class="dashboard__grid">
+    <div class="dashboard__grid" [@staggerIn]="{ value: data.reviewQueue.length, params: { delay: 160 } }">
       <admin-section-panel
+        class="reveal"
         heading="Pending editorial review"
         description="{{ data.reviewQueue.length }} of {{ data.reviewQueueTotal }} submissions awaiting sign-off"
       >
@@ -52,12 +54,12 @@
       </admin-section-panel>
 
       <div class="dashboard__side">
-        <admin-section-panel heading="Weekly publishing">
+        <admin-section-panel class="reveal" heading="Weekly publishing">
           <span panel-actions class="dashboard__total">{{ weeklyTotal() }} total</span>
           <admin-bar-chart [bars]="data.weeklyPublishing" ariaLabel="Posts published per day this week" />
         </admin-section-panel>
 
-        <admin-section-panel heading="Moderation queue">
+        <admin-section-panel class="reveal" heading="Moderation queue">
           <span panel-actions class="bp-badge bp-badge--warn">{{ data.moderationQueueTotal }} flagged</span>
 
           <ul class="flag-list">

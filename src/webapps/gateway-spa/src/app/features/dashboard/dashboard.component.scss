@@ -1,0 +1,50 @@
+@use "variables" as *;
+
+.dashboard__metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bp-space-2);
+}
+
+.dashboard__grid {
+  display: grid;
+  gap: var(--bp-page-gap);
+  align-content: start;
+}
+
+.dashboard__links {
+  display: grid;
+  gap: var(--bp-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--bp-space-2);
+    color: var(--bp-color-ink);
+    font-weight: $bp-weight-semibold;
+    text-decoration: none;
+  }
+
+  mat-icon {
+    color: var(--bp-color-accent);
+  }
+}
+
+@media (min-width: $bp-breakpoint-md) {
+  .dashboard__metrics {
+    gap: var(--bp-space-4);
+  }
+}
+
+@media (min-width: $bp-breakpoint-xl) {
+  .dashboard__metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .dashboard__grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}

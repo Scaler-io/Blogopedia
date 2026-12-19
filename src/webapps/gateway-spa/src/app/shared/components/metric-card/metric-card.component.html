@@ -1,0 +1,23 @@
+<article class="metric" [class]="'metric--' + tone()">
+  <header class="metric__head">
+    <span class="metric__label">{{ label() }}</span>
+    @if (icon()) {
+      <span class="metric__tile" aria-hidden="true">
+        <mat-icon [svgIcon]="'bp:' + icon()" />
+      </span>
+    }
+  </header>
+
+  <p class="metric__value">{{ value() }}</p>
+
+  @if (delta() || hint()) {
+    <footer class="metric__foot">
+      @if (delta()) {
+        <span class="metric__delta">{{ delta() }}</span>
+      }
+      @if (hint()) {
+        <span class="metric__hint">{{ hint() }}</span>
+      }
+    </footer>
+  }
+</article>

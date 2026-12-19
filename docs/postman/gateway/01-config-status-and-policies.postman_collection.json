@@ -1,0 +1,186 @@
+{
+  "info": {
+    "_postman_id": "a100c484-bdc6-a873-8f94-c389cdea5c4e",
+    "name": "Gateway / 01 Config status and policies",
+    "description": "Read-only checks of what Gateway stores and serves, plus config validation.\n\nNeeds a Gateway-Admin user token in the global accessToken: run \"Identity Server / 03 Admin login\" first. Environment: Blogopedia / Gateway / Local. Management writes here are for manual testing; onboarding real service APIs is done in the Gateway SPA portal.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Config status",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/config/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const status = pm.response.json();",
+              "pm.test('Versions and sync flag are reported', () => {",
+              "    pm.expect(status.storedVersion).to.be.a('number');",
+              "    pm.expect(status.inSync).to.be.a('boolean');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Effective (live) config",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/config/effective"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const live = pm.response.json();",
+              "pm.test('Live routes and clusters are arrays', () => {",
+              "    pm.expect(live.routes).to.be.an('array');",
+              "    pm.expect(live.clusters).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Policy catalog",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/policies"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Authorization patterns include the built-ins', () => {",
+              "    pm.expect(pm.response.json().authorizationPatterns).to.include.members(['anonymous', 'default']);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List APIs",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis?page=1&pageSize=20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Page envelope is returned', () => {",
+              "    const page = pm.response.json();",
+              "    pm.expect(page.items).to.be.an('array');",
+              "    pm.expect(page.totalCount).to.be.a('number');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validate a correct route and cluster",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/config/validate",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clusters\": [\n    {\n      \"clusterId\": \"postman-validate-cluster\",\n      \"destinations\": [\n        {\n          \"name\": \"primary\",\n          \"address\": \"http://gateway:8080/\"\n        }\n      ]\n    }\n  ],\n  \"routes\": [\n    {\n      \"routeId\": \"postman-validate-route\",\n      \"clusterId\": \"postman-validate-cluster\",\n      \"enabled\": true,\n      \"match\": {\n        \"path\": \"/api/v1/pmvalidate\",\n        \"methods\": [\n          \"GET\"\n        ]\n      },\n      \"authorizationPolicy\": \"default\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('YARP accepts the config', () => pm.expect(pm.response.json().isValid).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validate a route that references an unknown cluster",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/config/validate",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clusters\": [],\n  \"routes\": [\n    {\n      \"routeId\": \"postman-validate-orphan\",\n      \"clusterId\": \"does-not-exist\",\n      \"enabled\": true,\n      \"match\": {\n        \"path\": \"/api/v1/pmvalidate\"\n      },\n      \"authorizationPolicy\": \"default\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('YARP rejects the config and explains why', () => {",
+              "    const result = pm.response.json();",
+              "    pm.expect(result.isValid).to.eql(false);",
+              "    pm.expect(result.errors).to.be.an('array').that.is.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  }
+}

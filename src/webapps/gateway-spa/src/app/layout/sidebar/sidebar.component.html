@@ -1,0 +1,60 @@
+<div class="backdrop" [class.backdrop--show]="mobileOpen()" (click)="onBackdropClick()"></div>
+
+<aside
+  class="sidenav"
+  [class.sidenav--collapsed]="collapsedRail()"
+  [class.sidenav--mobile-open]="mobileOpen()"
+  aria-label="Primary navigation"
+>
+  <header class="sidenav__header">
+    <a class="sidenav__brand" routerLink="/dashboard" (click)="onNavigate()">
+      <span class="sidenav__brand-mark" aria-hidden="true">
+        <mat-icon svgIcon="bp:brand" />
+      </span>
+      <span class="sidenav__brand-name">Blogopedia</span>
+    </a>
+  </header>
+
+  @if (user(); as account) {
+    <section class="sidenav__account">
+      <span class="sidenav__avatar" aria-hidden="true">{{ initials() }}</span>
+      <div class="sidenav__account-text">
+        <span class="sidenav__name">{{ account.name }}</span>
+        <span class="sidenav__roles">
+          @for (role of account.roles; track role) {
+            <span class="sidenav__role">{{ role }}</span>
+          }
+        </span>
+      </div>
+    </section>
+  }
+
+  <nav class="sidenav__nav">
+    @for (item of items(); track item.id) {
+      @if (item.children) {
+        <admin-sidebar-expandable-nav-item
+          [item]="item"
+          [expanded]="openGroupId() === item.id"
+          [collapsed]="collapsedRail()"
+          (toggle)="onGroupToggle(item.id)"
+          (navigate)="onNavigate()"
+        />
+      } @else {
+        <admin-sidebar-nav-link
+          [link]="item.link!"
+          [icon]="item.icon"
+          [label]="item.label"
+          [collapsed]="collapsedRail()"
+          (navigate)="onNavigate()"
+        />
+      }
+    }
+  </nav>
+
+  <footer class="sidenav__footer">
+    <button type="button" class="sidenav__signout" aria-label="Sign out" (click)="signOut()">
+      <mat-icon svgIcon="bp:sign-out" aria-hidden="true" />
+      <span class="sidenav__signout-label">Sign out</span>
+    </button>
+  </footer>
+</aside>

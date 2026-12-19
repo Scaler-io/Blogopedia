@@ -1,0 +1,428 @@
+{
+  "info": {
+    "_postman_id": "4183d9a2-dd1b-22a9-d2e1-73d0a73cc32d",
+    "name": "Gateway / 05 Subscribe and call through Gateway",
+    "description": "End to end: import and publish an API, subscribe to it, then call it through the proxy with and without a key and token, suspend the subscription, and clean up. The proxied route is GET /api/v1/pme2e/policies, which forwards to Gateway's own /api/v1/gateway/policies. The primary key is kept only in the secret environment variable subscriptionKey and is cleared at the end.\n\nNeeds a Gateway-Admin user token in the global accessToken: run \"Identity Server / 03 Admin login\" first. Environment: Blogopedia / Gateway / Local. Management writes here are for manual testing; onboarding real service APIs is done in the Gateway SPA portal.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0a. Remove a leftover test API",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis?search=postman-e2e"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Lookup responds', () => pm.response.to.have.status(200));",
+              "const base = pm.environment.get('gatewayUrl');",
+              "const token = pm.globals.get('accessToken');",
+              "(pm.response.json().items || []).filter(api => api.slug === 'postman-e2e').forEach(api => {",
+              "    pm.sendRequest({ url: base + '/api/v1/gateway/apis/' + api.id, method: 'DELETE', header: { Authorization: 'Bearer ' + token } }, err => err && console.warn(err));",
+              "    console.log('Removed leftover API ' + api.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "0b. Remove a leftover test subscription",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions?search=Postman%20e2e%20caller"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Lookup responds', () => pm.response.to.have.status(200));",
+              "const base = pm.environment.get('gatewayUrl');",
+              "const token = pm.globals.get('accessToken');",
+              "(pm.response.json().items || []).filter(s => s.name === 'Postman e2e caller').forEach(s => {",
+              "    pm.sendRequest({ url: base + '/api/v1/gateway/subscriptions/' + s.id, method: 'DELETE', header: { Authorization: 'Bearer ' + token } }, err => err && console.warn(err));",
+              "    console.log('Removed leftover subscription ' + s.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Preview the import",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/import/preview",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"openApiUrl\": \"{{importOpenApiUrl}}\",\n  \"name\": \"Postman E2E\",\n  \"slug\": \"postman-e2e\",\n  \"routeMode\": \"Operation\",\n  \"pathPrefix\": \"/api/v1/pme2e\",\n  \"defaultAuthPolicy\": \"default\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('importDraft', pm.response.text());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Save the draft",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/import",
+        "body": {
+          "mode": "raw",
+          "raw": "{{importDraft}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('apiId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Publish",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}/publish"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('API is published', () => pm.expect(pm.response.json().status).to.eql('Published'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Create a subscription for the API",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman e2e caller\",\n  \"owner\": \"QA\",\n  \"apiIds\": [\n    \"{{apiId}}\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const created = pm.response.json();",
+              "pm.collectionVariables.set('subscriptionId', created.subscription.id);",
+              "pm.environment.set('subscriptionKey', created.primaryKey);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Config is in sync after the refresh",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/config/status"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Gateway loads published config every Gateway:ConfigRefresh:IntervalSeconds (10 by default).",
+              "setTimeout(function () {}, parseInt(pm.environment.get('refreshWaitMs') || '12000', 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Gateway loaded the published API and the key', () => pm.expect(pm.response.json().inSync).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. No key: rejected",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/pme2e/policies"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+              "pm.test('Code says the key is missing', () => pm.expect(pm.response.json().code).to.eql('gateway.subscription_key_missing'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Unknown key: rejected",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Blogopedia-Subscription-Key",
+            "value": "bgk_not-a-real-key"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/pme2e/policies"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+              "pm.test('Code says the key is invalid', () => pm.expect(pm.response.json().code).to.eql('gateway.subscription_key_invalid'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Valid key, no user token: rejected",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Blogopedia-Subscription-Key",
+            "value": "{{subscriptionKey}}"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/pme2e/policies",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+              "pm.test('Code says authentication is required', () => pm.expect(pm.response.json().code).to.eql('unauthorized'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Valid key and user token: proxied",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Blogopedia-Subscription-Key",
+            "value": "{{subscriptionKey}}"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/pme2e/policies"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('The upstream response is returned', () => pm.expect(pm.response.json().authorizationPatterns).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Suspend the subscription",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions/{{subscriptionId}}/suspend"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Suspended subscription: forbidden after the refresh",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Blogopedia-Subscription-Key",
+            "value": "{{subscriptionKey}}"
+          }
+        ],
+        "url": "{{gatewayUrl}}/api/v1/pme2e/policies"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Gateway loads published config every Gateway:ConfigRefresh:IntervalSeconds (10 by default).",
+              "setTimeout(function () {}, parseInt(pm.environment.get('refreshWaitMs') || '12000', 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+              "pm.test('Code says the subscription is not authorized', () => pm.expect(pm.response.json().code).to.eql('gateway.subscription_not_authorized'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Delete the subscription",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/subscriptions/{{subscriptionId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 204', () => pm.response.to.have.status(204));",
+              "pm.environment.set('subscriptionKey', '');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Delete the API",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/api/v1/gateway/apis/{{apiId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "apiId",
+      "value": ""
+    },
+    {
+      "key": "importDraft",
+      "value": ""
+    },
+    {
+      "key": "subscriptionId",
+      "value": ""
+    }
+  ]
+}

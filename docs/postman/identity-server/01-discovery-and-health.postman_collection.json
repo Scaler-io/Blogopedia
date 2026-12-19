@@ -1,0 +1,81 @@
+{
+  "info": {
+    "_postman_id": "4c907759-e662-ef41-fc4f-3ddc5c6cae72",
+    "name": "Identity Server / 01 Discovery and health",
+    "description": "Anonymous checks that Identity Server is up and advertises the endpoints, grants, and scopes the Blogopedia clients rely on. Environment: Blogopedia / Identity Server / Local.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Identity Server is healthy', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenID discovery document",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/.well-known/openid-configuration"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const doc = pm.response.json();",
+              "pm.test('Issuer is the public Identity Server origin', () => pm.expect(doc.issuer).to.eql(pm.environment.get('identityUrl')));",
+              "pm.test('Authorization code and client credentials are supported', () => {",
+              "    pm.expect(doc.grant_types_supported).to.include.members(['authorization_code', 'client_credentials', 'refresh_token']);",
+              "});",
+              "pm.test('PKCE S256 is supported', () => pm.expect(doc.code_challenge_methods_supported).to.include('S256'));",
+              "pm.test('Blogopedia scopes are advertised', () => {",
+              "    pm.expect(doc.scopes_supported).to.include.members(['openid', 'roles', 'permissions', 'blogopedia.api', 'offline_access']);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "JSON Web Key Set",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/.well-known/openid-configuration/jwks"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('At least one signing key is published', () => {",
+              "    const keys = pm.response.json().keys;",
+              "    pm.expect(keys).to.be.an('array').that.is.not.empty;",
+              "    pm.expect(keys[0].use).to.eql('sig');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "info": {
+    "_postman_id": "8aecbe0d-1043-2f32-ca21-4cee102dee59",
+    "name": "Identity Server / 02 Machine token (client credentials)",
+    "description": "Requests a service token the way a domain service or worker does. Set machineClientSecret (secret) in the environment from your local secret storage (deploy/.env). Never commit it. The token is saved to the global machineAccessToken.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Request machine token",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{identityUrl}}/connect/token",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "client_credentials",
+              "type": "text"
+            },
+            {
+              "key": "client_id",
+              "value": "{{machineClientId}}",
+              "type": "text"
+            },
+            {
+              "key": "client_secret",
+              "value": "{{machineClientSecret}}",
+              "type": "text"
+            },
+            {
+              "key": "scope",
+              "value": "{{machineScope}}",
+              "type": "text"
+            }
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "function decodeJwt(token) {",
+              "    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+              "    const padded = part + '='.repeat((4 - (part.length % 4)) % 4);",
+              "    return JSON.parse(CryptoJS.enc.Base64.parse(padded).toString(CryptoJS.enc.Utf8));",
+              "}",
+              "",
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('Response carries a bearer access token', () => {",
+              "    pm.expect(body.token_type).to.eql('Bearer');",
+              "    pm.expect(body.access_token).to.be.a('string').that.is.not.empty;",
+              "});",
+              "const claims = decodeJwt(body.access_token);",
+              "pm.test('Token belongs to the machine client', () => pm.expect(claims.client_id).to.eql(pm.environment.get('machineClientId')));",
+              "pm.test('Token audience is the internal API', () => pm.expect([].concat(claims.aud)).to.include('blogopedia-internal'));",
+              "pm.test('Token has the requested scopes', () => {",
+              "    pm.expect([].concat(claims.scope)).to.include.members(pm.environment.get('machineScope').split(' '));",
+              "});",
+              "pm.globals.set('machineAccessToken', body.access_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public client cannot use client credentials",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{identityUrl}}/connect/token",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "client_credentials",
+              "type": "text"
+            },
+            {
+              "key": "client_id",
+              "value": "{{clientId}}",
+              "type": "text"
+            },
+            {
+              "key": "scope",
+              "value": "blogopedia.api",
+              "type": "text"
+            }
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Request is rejected', () => pm.response.to.have.status(400));",
+              "pm.test('Error is unauthorized_client or invalid_client', () => {",
+              "    pm.expect(['unauthorized_client', 'invalid_client']).to.include(pm.response.json().error);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

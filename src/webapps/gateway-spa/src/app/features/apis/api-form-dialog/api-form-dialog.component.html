@@ -1,0 +1,49 @@
+<h2 mat-dialog-title>{{ data.api ? 'Edit API' : 'New API' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-dialog-content class="gw-form-grid">
+    <mat-form-field>
+      <mat-label>Name</mat-label>
+      <input matInput formControlName="name" required />
+      @if (form.controls.name.hasError('required')) {
+        <mat-error>Enter a name.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Slug</mat-label>
+      <input matInput formControlName="slug" required />
+      <mat-hint>Lowercase letters, digits, and hyphens.</mat-hint>
+      @if (form.controls.slug.hasError('pattern')) {
+        <mat-error>Use lowercase letters, digits, and single hyphens.</mat-error>
+      } @else if (form.controls.slug.hasError('required')) {
+        <mat-error>Enter a slug.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field class="gw-span">
+      <mat-label>Description</mat-label>
+      <textarea matInput formControlName="description" rows="2"></textarea>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>OpenAPI URL</mat-label>
+      <input matInput formControlName="openApiUrl" placeholder="http://content-service:8080/openapi/v1.json" />
+      <mat-hint>Used by re-import.</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Public base path</mat-label>
+      <input matInput formControlName="basePath" placeholder="/api/v1/posts" />
+    </mat-form-field>
+
+    <mat-slide-toggle class="gw-span" formControlName="subscriptionRequired">
+      Callers must send a subscription key
+    </mat-slide-toggle>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit">{{ data.api ? 'Save' : 'Create draft' }}</button>
+  </mat-dialog-actions>
+</form>

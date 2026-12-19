@@ -1,0 +1,175 @@
+<div class="admin-page">
+  <admin-page-header [heading]="page.title ?? ''" [description]="page.description" [icon]="page.icon" />
+
+  @if (error(); as message) {
+    <div class="bp-alert bp-alert-danger" role="alert" @fadeIn>{{ message }}</div>
+  }
+
+  <mat-stepper class="wizard" [linear]="true" orientation="vertical" #stepper>
+    <mat-step [stepControl]="sourceForm" label="Source document" [editable]="!draft()">
+      <form [formGroup]="sourceForm" (ngSubmit)="preview()" class="wizard__step">
+        <p class="bp-muted">
+          Gateway fetches the document from inside the platform network, so use the service's internal URL, for example
+          <code class="gw-code">http://content-service:8080/openapi/v1.json</code>. Only allow-listed hosts can be read.
+        </p>
+        <div class="gw-form-grid">
+          <mat-form-field class="gw-span">
+            <mat-label>OpenAPI URL</mat-label>
+            <input matInput formControlName="openApiUrl" required />
+            @if (sourceForm.controls.openApiUrl.hasError('pattern')) {
+              <mat-error>Enter an http or https URL.</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>API name</mat-label>
+            <input matInput formControlName="name" required placeholder="Content API" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Slug</mat-label>
+            <input matInput formControlName="slug" placeholder="Derived from the name" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Route mode</mat-label>
+            <mat-select formControlName="routeMode">
+              <mat-option value="Operation">One route per operation</mat-option>
+              <mat-option value="Prefix">One catch-all route</mat-option>
+            </mat-select>
+            <mat-hint>
+              {{ sourceForm.controls.routeMode.value === 'Operation'
+                ? 'Each path and method gets its own route and suggested policy.'
+                : 'A single route forwards everything under the prefix.' }}
+            </mat-hint>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Public path prefix</mat-label>
+            <input matInput formControlName="pathPrefix" placeholder="/api/v1/posts" />
+            <mat-hint>Replaces the document's common path prefix.</mat-hint>
+          </mat-form-field>
+          <admin-auth-policy-builder
+            class="gw-span mt-3"
+            formControlName="defaultAuthPolicy"
+            [policies]="policies()"
+            label="Default policy for operations without their own suggestion"
+          />
+        </div>
+        <div class="gw-actions">
+          <button mat-flat-button type="submit" [disabled]="isPreviewing()">
+            {{ isPreviewing() ? 'Reading document…' : 'Preview routes' }}
+          </button>
+        </div>
+      </form>
+    </mat-step>
+
+    <mat-step [stepControl]="reviewForm" label="Review draft">
+      @if (draft(); as data) {
+        <form [formGroup]="reviewForm" class="wizard__step">
+          @for (warning of data.warnings; track warning) {
+            <div class="bp-alert bp-alert-info">{{ warning }}</div>
+          }
+
+          <h3 class="wizard__heading">API</h3>
+          <div class="gw-form-grid">
+            <mat-form-field>
+              <mat-label>Name</mat-label>
+              <input matInput formControlName="name" required />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Slug</mat-label>
+              <input matInput formControlName="slug" required />
+            </mat-form-field>
+            <mat-form-field class="gw-span">
+              <mat-label>Description</mat-label>
+              <textarea matInput formControlName="description" rows="2"></textarea>
+            </mat-form-field>
+            <mat-slide-toggle class="gw-span mb-3" formControlName="subscriptionRequired">
+              Callers must send a subscription key
+            </mat-slide-toggle>
+          </div>
+
+          <h3 class="wizard__heading">Cluster</h3>
+          <div class="gw-form-grid">
+            <mat-form-field>
+              <mat-label>Cluster id</mat-label>
+              <input matInput formControlName="clusterId" required />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Load balancing</mat-label>
+              <mat-select formControlName="loadBalancingPolicy">
+                <mat-option value="">Default</mat-option>
+                @for (policy of policies()?.loadBalancingPolicies ?? []; track policy) {
+                  <mat-option [value]="policy">{{ policy }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div formArrayName="destinations">
+            @for (destination of destinations.controls; track destination; let index = $index) {
+              <div class="gw-form-grid" [formGroupName]="index">
+                <mat-form-field>
+                  <mat-label>Destination name</mat-label>
+                  <input matInput formControlName="name" />
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>Address</mat-label>
+                  <input matInput formControlName="address" />
+                </mat-form-field>
+              </div>
+            }
+          </div>
+          <p class="bp-muted text-sm">Health checks, session affinity, and more destinations can be set on the cluster page after saving.</p>
+
+          <div class="wizard__routes-head">
+            <h3 class="wizard__heading">Routes ({{ includedCount }} of {{ data.routes.length }})</h3>
+            <span>
+              <button mat-button type="button" (click)="setAllRoutes(true)">Select all</button>
+              <button mat-button type="button" (click)="setAllRoutes(false)">Clear</button>
+            </span>
+          </div>
+          <ul class="wizard__routes" formArrayName="routes">
+            @for (row of routeRows.controls; track row; let index = $index) {
+              <li class="wizard__route" [formGroupName]="index">
+                <mat-checkbox formControlName="include" [attr.aria-label]="'Include ' + routeAt(index).routeId" />
+                <div class="wizard__route-main">
+                  <code class="gw-code">{{ routeAt(index).match.methods?.join(', ') || 'ANY' }} {{ routeAt(index).match.path }}</code>
+                  <span class="bp-muted text-sm">{{ routeAt(index).routeId }}</span>
+                </div>
+                <mat-form-field subscriptSizing="dynamic" class="wizard__policy">
+                  <mat-label>Authorization policy</mat-label>
+                  <input matInput formControlName="authorizationPolicy" [matAutocomplete]="patterns" />
+                </mat-form-field>
+              </li>
+            }
+          </ul>
+          <mat-autocomplete #patterns="matAutocomplete">
+            @for (pattern of policies()?.authorizationPatterns ?? []; track pattern) {
+              <mat-option [value]="pattern">{{ pattern }}</mat-option>
+            }
+          </mat-autocomplete>
+
+          <div class="gw-actions">
+            <button mat-button type="button" (click)="startOver()">Start over</button>
+            <button mat-flat-button type="button" matStepperNext [disabled]="reviewForm.invalid || !includedCount">Continue</button>
+          </div>
+        </form>
+      }
+    </mat-step>
+
+    <mat-step label="Save draft">
+      @if (draft()) {
+        <div class="wizard__step">
+          <p>
+            Save <strong>{{ reviewForm.controls.name.value }}</strong> with cluster
+            <code class="gw-code">{{ reviewForm.controls.clusterId.value }}</code> and {{ includedCount }} routes as a draft.
+            Nothing serves traffic until you publish it from the API page.
+          </p>
+          <div class="gw-actions">
+            <button mat-button type="button" matStepperPrevious>Back</button>
+            <button mat-flat-button type="button" (click)="save()" [disabled]="isSaving()">
+              {{ isSaving() ? 'Saving…' : 'Save as draft' }}
+            </button>
+          </div>
+        </div>
+      }
+    </mat-step>
+  </mat-stepper>
+</div>

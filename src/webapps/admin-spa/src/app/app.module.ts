@@ -12,6 +12,10 @@ import { CoreModule } from './core/core.module';
 import { LayoutModule } from './layout/layout.module';
 import { appReducer } from './store/app.state';
 
+function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 @NgModule({
   declarations: [
     App
@@ -28,7 +32,8 @@ import { appReducer } from './store/app.state';
   ],
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideAnimationsAsync(),
+    // Skip all Angular animations for users who ask the OS for reduced motion.
+    provideAnimationsAsync(prefersReducedMotion() ? 'noop' : 'animations'),
   ],
   bootstrap: [App]
 })

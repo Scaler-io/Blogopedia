@@ -1,0 +1,102 @@
+<div class="admin-page">
+  <admin-page-header [heading]="page.title ?? ''" [description]="page.description" [icon]="page.icon">
+    <a page-actions mat-stroked-button routerLink="/apis/live">
+      <mat-icon svgIcon="bp:live" aria-hidden="true" />
+      Live config
+    </a>
+    @if (canManage()) {
+      <ng-container ngProjectAs="[page-actions]">
+        <button mat-stroked-button type="button" (click)="openCreate()">
+          <mat-icon svgIcon="bp:plus" aria-hidden="true" />
+          New API
+        </button>
+        <a mat-flat-button routerLink="/import">
+          <mat-icon svgIcon="bp:import" aria-hidden="true" />
+          Import
+        </a>
+      </ng-container>
+    }
+  </admin-page-header>
+
+  @if (error(); as message) {
+    <div class="bp-alert bp-alert-danger" role="alert" @fadeIn>{{ message }}</div>
+  }
+
+  <admin-section-panel heading="Onboarded APIs" description="Every API stored in gateway_db. Only published APIs serve traffic.">
+    <div class="gw-toolbar">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Search name or slug</mat-label>
+        <input matInput #search [value]="query().search ?? ''" (keyup.enter)="onSearch(search.value)" (blur)="onSearch(search.value)" />
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Status</mat-label>
+        <mat-select [value]="query().status ?? null" (selectionChange)="onStatus($event.value)">
+          <mat-option [value]="null">All statuses</mat-option>
+          @for (status of statuses; track status) {
+            <mat-option [value]="status">{{ status }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <admin-loader [enabled]="isLoading() && !result()" />
+
+    @if (result(); as data) {
+      @if (data.items.length) {
+        <div class="gw-table-wrap mt-3">
+          <table mat-table [dataSource]="data.items">
+            <ng-container matColumnDef="name">
+              <th mat-header-cell *matHeaderCellDef>API</th>
+              <td mat-cell *matCellDef="let api">
+                <a [routerLink]="['/apis', api.id]">{{ api.name }}</a>
+                <div class="bp-muted text-sm">{{ api.slug }}</div>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Status</th>
+              <td mat-cell *matCellDef="let api"><span [class]="api.status | statusBadge">{{ api.status }}</span></td>
+            </ng-container>
+            <ng-container matColumnDef="routes">
+              <th mat-header-cell *matHeaderCellDef>Routes</th>
+              <td mat-cell *matCellDef="let api">{{ api.routeCount }}</td>
+            </ng-container>
+            <ng-container matColumnDef="subscription">
+              <th mat-header-cell *matHeaderCellDef>Key required</th>
+              <td mat-cell *matCellDef="let api">{{ api.subscriptionRequired ? 'Yes' : 'No' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="cluster">
+              <th mat-header-cell *matHeaderCellDef>Cluster</th>
+              <td mat-cell *matCellDef="let api"><code class="gw-code">{{ api.clusterId ?? '–' }}</code></td>
+            </ng-container>
+            <ng-container matColumnDef="updated">
+              <th mat-header-cell *matHeaderCellDef>Updated</th>
+              <td mat-cell *matCellDef="let api">
+                {{ api.updatedAt | date: 'mediumDate' }}
+                <div class="bp-muted text-sm">{{ api.updatedBy }}</div>
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columns"></tr>
+            <tr mat-row *matRowDef="let row; columns: columns"></tr>
+          </table>
+        </div>
+        <mat-paginator
+          [length]="data.totalCount"
+          [pageIndex]="data.page - 1"
+          [pageSize]="data.pageSize"
+          [pageSizeOptions]="[10, 20, 50]"
+          (page)="onPage($event)"
+        />
+      } @else {
+        <admin-empty-state
+          icon="apis"
+          heading="No APIs match"
+          message="Import a service from its OpenAPI document to onboard it, or clear the filters."
+        >
+          @if (canManage()) {
+            <a mat-flat-button routerLink="/import">Import from OpenAPI</a>
+          }
+        </admin-empty-state>
+      }
+    }
+  </admin-section-panel>
+</div>

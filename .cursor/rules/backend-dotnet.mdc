@@ -16,7 +16,14 @@ alwaysApply: false
 - Each service owns its database. Share ids and contracts, never tables or DbContexts.
 - Public HTTP goes through Gateway. Internal HTTP uses IdentityServer client-credentials tokens.
 - User access tokens and machine tokens stay separate. Internal endpoints do not accept user tokens.
-- Keep `/api/v1` path versioning and the Blogopedia error envelope. Do not switch to Groceteria `ApiResponse` or `api/v{version}` routes.
+- Keep clean architecture and simple code: Api → Application → Domain, Infrastructure implements Application interfaces. No MediatR, generic repositories, or extra layers unless asked.
+- Data access goes through repositories in `Infrastructure/Persistence/Repositories/<Feature>/`. Application services hold the logic. Controllers only map, delegate, and return.
+- Controllers live in `Controllers/V{n}/` with `[ApiVersion]` and `[Route("api/v{version:apiVersion}/<service>/...")]`. Asp.Versioning is registered once in Hosting. Public URLs stay `/api/v1/<service>/...`.
+- Validate inputs with FluentValidation in `Application/Validators/<Feature>/`. Map with AutoMapper profiles in `Mapping/`.
+- Swagger headers use Hosting's `[OpenApiHeader]`. Each service keeps its own examples in `Api/OpenApi/Examples/V{n}/<Feature>/`.
+- Tests go in `Unit/`, `Integration/`, or `E2E/` inside the service's `*.Tests` project, with a `Category` trait.
+- Services return `Result<T>` / `Result` with `ApiError` failures from `Blogopedia.Contracts.Http`. Throw `ApiException` only where a `Result` cannot be returned. Controllers return through Hosting's `OkOrFailure`, `CreatedOrFailure`, or `NoContentOrFailure`. Feature error catalogs live in `Application/Errors/<Feature>/`.
+- Keep the Blogopedia error envelope `{ traceId, code, message, details }`. Do not switch to Groceteria or Blogsphere `ApiResponse` bodies.
 - Build `src/backend/Blogopedia.Backend.sln` after backend changes.
 - Identity Server login, register, forgot password, reset password, and 2FA pages post with antiforgery and validate on the server. AJAX form posts must send the antiforgery token and the `X-Requested-With: XMLHttpRequest` header. Keep field names and routes unchanged.
 - Never build Identity Server queries by concatenating user input. Use ASP.NET Identity, Duende stores, or EF parameters.

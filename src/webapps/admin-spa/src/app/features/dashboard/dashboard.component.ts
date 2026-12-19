@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@a
 import { ActivatedRoute } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { AdminRouteData } from '../../core/guards/permission-route-data';
+import { fadeIn, staggerIn } from '../../shared/animations/admin.animations';
 import { loadDashboard } from '../../state/dashboard/dashboard.action';
 import {
   selectDashboardError,
@@ -15,6 +16,7 @@ import {
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  animations: [fadeIn, staggerIn],
 })
 export class DashboardComponent implements OnInit {
   private readonly store = inject(Store);

@@ -1,0 +1,45 @@
+:host {
+  display: block;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--bp-space-3);
+  padding: var(--bp-space-8) var(--bp-space-5);
+  border: 1px solid var(--bp-color-line);
+  border-radius: var(--bp-radius-md);
+  background: var(--bp-color-surface);
+  text-align: center;
+}
+
+.empty__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid var(--bp-color-line);
+  border-radius: var(--bp-radius-md);
+  background: var(--bp-color-accent-soft);
+  color: var(--bp-color-accent);
+
+  mat-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}
+
+.empty__title {
+  margin: 0;
+  font-size: var(--bp-font-lg);
+}
+
+.empty__message {
+  max-width: 32rem;
+  margin: 0;
+}
+
+.empty__actions:empty {
+  display: none;
+}

@@ -10,4 +10,6 @@ public static class HeaderNames
     public const string Roles = "X-Blogopedia-Roles";
     public const string Permissions = "X-Blogopedia-Permissions";
     public const string ClientId = "X-Blogopedia-Client-Id";
+    public const string SubscriptionKey = "X-Blogopedia-Subscription-Key";
+    public const string SubscriptionId = "X-Blogopedia-Subscription-Id";
 }

@@ -24,6 +24,7 @@ description: Protects Blogopedia from silent breaking changes and contextless ed
 - Generating a second shared helper because the first one was not read
 - Copying Serilog, Swagger, health, correlation, request logging, or exception middleware into a service
 - Adding `Blogopedia.Shared` or `Blogopedia.Infrastructure` instead of using the existing shared projects
-- Replacing the Blogopedia error envelope or `/api/v1` routes with Groceteria `ApiResponse` or `api/v{version}` routes
+- Replacing the Blogopedia error envelope with Groceteria `ApiResponse`, or changing public URLs away from `/api/v1/<service>/...` (for example `v1.0` in the path). Asp.Versioning controllers use `api/v{version:apiVersion}/...`, which keeps those URLs
+- Editing a V1 controller or contract to ship a breaking change. Add a V2 folder and keep V1 working
 - Adding Identity Server clients, scopes, API resources, identity resources, redirect URIs, or secrets in `IdentityCatalog`, the seeder, appsettings, migrations, or SQL. Use the Identity console through `blogopedia-identity-config` unless the user explicitly asks to change the seeded baseline
 - Editing or deleting a seeded identity entry in the console without first finding the services, workers, Gateway settings, and SPAs that use it

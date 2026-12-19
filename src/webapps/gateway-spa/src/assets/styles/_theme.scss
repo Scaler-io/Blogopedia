@@ -1,0 +1,33 @@
+@use "@angular/material" as mat;
+@import "../../../../design-system/styles/variables";
+
+html {
+  color-scheme: light;
+
+  @include mat.theme((
+    color: (
+      primary: mat.$green-palette,
+      tertiary: mat.$cyan-palette,
+    ),
+    typography: $bp-font-sans,
+    density: -1,
+    theme-type: light,
+  ));
+
+  // Stitch dashboard controls use squared 8px corners and the Blogopedia accent, not Material pills.
+  @include mat.button-overrides((
+    filled-container-color: var(--bp-color-accent),
+    filled-label-text-color: var(--bp-color-nav-ink),
+    outlined-outline-color: var(--bp-color-line),
+    outlined-label-text-color: var(--bp-color-ink),
+    filled-container-shape: $bp-radius-sm,
+    outlined-container-shape: $bp-radius-sm,
+    protected-container-shape: $bp-radius-sm,
+    text-container-shape: $bp-radius-sm,
+    tonal-container-shape: $bp-radius-sm,
+  ));
+
+  @include mat.icon-button-overrides((
+    container-shape: $bp-radius-sm,
+  ));
+}

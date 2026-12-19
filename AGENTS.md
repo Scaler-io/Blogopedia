@@ -6,7 +6,7 @@ Read `Docs/blogopedia-build-plan.md` before changing architecture, contracts, au
 
 - Backend: one solution at `src/backend/Blogopedia.Backend.sln`
 - Shared .NET libraries: `src/backend/shared`
-  - `Blogopedia.Contracts` — envelopes, paging, cross-service constants and event names
+  - `Blogopedia.Contracts` — envelopes, shared result models (`Result<T>`, `ApiError`, `ApiException`), paging, cross-service constants and event names
   - `Blogopedia.Observability` — Serilog, enrichers, log sinks, logger helpers, and OpenTelemetry tracing to Jaeger
   - `Blogopedia.Hosting` — HTTP/worker bootstrap, OpenAPI/Swagger, health, correlation, and exception middleware
 - SPAs: `src/webapps/admin-spa` and `src/webapps/user-spa`
@@ -19,6 +19,8 @@ Read `Docs/blogopedia-build-plan.md` before changing architecture, contracts, au
 - `.cursor/rules/` guardrails
 - `.cursor/skills/` workflows for backend, shared libraries, frontend, design, change safety, verification, compose, CI/CD, and Identity Server configuration
 - New Identity Server clients, scopes, resources, and secrets are created in the Identity console (`/admin/identity`) through the Chrome DevTools MCP with `blogopedia-identity-config`, never through code, seed data, or SQL
+- New or changed service APIs are onboarded into Gateway (import, routes, clusters, publish, subscriptions) in the Gateway SPA portal through the Chrome DevTools MCP with `blogopedia-gateway-onboarding`, never through SQL, appsettings routes, or scripted management API writes
+- After finishing any feature, endpoint, auth change, or service, create or update its Postman collections in `docs/postman/<service>/` (one environment plus one collection per scenario, Identity Server login included) with `blogopedia-postman`, and run them with Newman when the stack is up. Never commit tokens, keys, or secrets
 
 ## Backend host shape
 

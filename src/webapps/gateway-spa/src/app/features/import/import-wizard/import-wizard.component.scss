@@ -1,0 +1,64 @@
+@use "variables" as *;
+
+.wizard {
+  border: 1px solid var(--bp-color-line);
+  border-radius: var(--bp-radius-md);
+  background: var(--bp-color-surface);
+}
+
+.wizard__step {
+  display: grid;
+  gap: var(--bp-space-3);
+  padding-top: var(--bp-space-2);
+}
+
+.wizard__heading {
+  margin: var(--bp-space-3) 0 0;
+  font-size: var(--bp-font-md);
+}
+
+.wizard__routes-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bp-space-2);
+}
+
+.wizard__routes {
+  display: grid;
+  gap: var(--bp-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wizard__route {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--bp-space-2);
+  align-items: center;
+  padding: var(--bp-space-2) 0;
+  border-bottom: 1px solid var(--bp-color-line);
+}
+
+.wizard__route-main {
+  display: grid;
+  gap: var(--bp-space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wizard__policy {
+  grid-column: 2;
+}
+
+@media (min-width: $bp-breakpoint-lg) {
+  .wizard__route {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 18rem);
+  }
+
+  .wizard__policy {
+    grid-column: auto;
+  }
+}

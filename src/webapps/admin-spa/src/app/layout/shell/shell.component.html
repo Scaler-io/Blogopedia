@@ -5,7 +5,9 @@
     <admin-topbar />
 
     <main class="shell__content">
-      <router-outlet />
+      <div class="shell__page" [@pageTransition]="pageKey()">
+        <router-outlet />
+      </div>
     </main>
   </section>
 </div>

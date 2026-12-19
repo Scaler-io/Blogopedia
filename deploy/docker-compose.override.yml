@@ -156,3 +156,7 @@ services:
   user-spa:
     ports:
       - "${USER_SPA_PORT:-4201}:8080"
+
+  gateway-spa:
+    ports:
+      - "${GATEWAY_SPA_PORT:-4202}:8080"
