@@ -1,0 +1,65 @@
+@import 'variables';
+
+.category,
+.featured {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem var(--bp-space-2);
+  border-radius: var(--bp-radius-pill);
+  font-size: var(--bp-font-xs);
+  font-weight: $bp-weight-semibold;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.category {
+  background: var(--bp-color-accent-soft);
+  color: var(--bp-color-accent);
+}
+
+a.category:hover,
+a.category:focus-visible {
+  color: var(--bp-color-accent-strong);
+}
+
+.featured {
+  background: var(--bp-color-success-soft);
+  color: var(--bp-color-success);
+}
+
+.tag,
+.tagSoft {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem var(--bp-space-2);
+  border-radius: var(--bp-radius-sm);
+  font-size: var(--bp-font-xs);
+  font-weight: $bp-weight-semibold;
+  line-height: 1.4;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tag {
+  border: 1px solid var(--bp-color-line);
+  background: var(--bp-color-paper);
+  color: var(--bp-color-ink-muted);
+}
+
+.tagSoft {
+  background: var(--bp-color-accent-soft);
+  color: var(--bp-color-accent);
+}
+
+a.tag:hover,
+a.tag:focus-visible,
+a.tagSoft:hover,
+a.tagSoft:focus-visible {
+  color: var(--bp-color-accent-strong);
+}
+
+.meta {
+  color: var(--bp-color-ink-muted);
+  font-size: var(--bp-font-sm);
+}

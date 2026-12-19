@@ -1,0 +1,32 @@
+@import 'index';
+
+:root {
+  --bp-font-sans: var(--font-titillium-web), 'Titillium Web', 'Segoe UI', sans-serif;
+  --bp-font-serif: var(--font-titillium-web), 'Titillium Web', 'Segoe UI', sans-serif;
+}
+
+.bp-page,
+.bp-container {
+  width: min(100% - (var(--bp-space-5) * 2), $bp-content-width);
+}
+
+.bp-page {
+  padding-block: var(--bp-space-5);
+}
+
+@include bp-up(lg) {
+  .bp-page {
+    padding-block: var(--bp-space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

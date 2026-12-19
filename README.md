@@ -6,8 +6,8 @@ The repository is scaffolded. Feature APIs, login, and GitHub Actions are still 
 
 ## What it includes
 
-- **User SPA** and a later mobile app for Readers and Content Creators
-- **Admin SPA** for Content Managers and Admins
+- **User web** (Next.js App Router with SSR and SEO) and a later mobile app for Readers and Content Creators
+- **Admin SPA** and **Gateway SPA** for Content Managers and Admins
 - **Gateway** as the only public API entry for browser and mobile clients
 - **Duende Identity Server** with two tenants: `user` and `admin`
 - Domain services for identity profiles, content, media, comments, engagement, search, notifications, settings, and audit
@@ -20,7 +20,7 @@ Publishing rule: Content Creators submit drafts. Content Managers review and pub
 Browser and mobile clients talk to Gateway for business APIs. Login happens on Identity Server. Domain services keep their own stores. Internal service calls use client-credentials tokens.
 
 ```text
-Admin SPA / User SPA / Mobile
+Admin SPA / Gateway SPA / User web / Mobile
         |  OIDC
         v
  Identity Server
@@ -61,7 +61,8 @@ src/backend/                                  .NET 10 solution
   shared/
 src/webapps/
   admin-spa/                      Angular 22, port 4200
-  user-spa/                       Angular 22, port 4201
+  gateway-spa/                    Angular 22, port 4202
+  user-web/                       Next.js 16 (SSR + SEO), port 4201
   design-system/                  shared theme and CSS
 deploy/                           compose stack, override ports, and env example
 .github/workflows/                CI and release workflows (planned)
@@ -93,21 +94,22 @@ Default local URLs:
 - Gateway: `http://localhost:5000`
 - Identity Server: `http://localhost:5100`
 - Admin SPA: `http://localhost:4200`
-- User SPA: `http://localhost:4201`
+- User web: `http://localhost:4201`
+- Gateway SPA: `http://localhost:4202`
 
-Start the SPAs:
+Start the webapps:
 
 ```bash
 cd src/webapps/admin-spa
 npm install
 npm start
 
-cd src/webapps/user-spa
+cd src/webapps/user-web
 npm install
-npm start
+npm run dev
 ```
 
-Both SPAs proxy `/api` to Gateway.
+Admin SPA and Gateway SPA proxy `/api` to Gateway. User web renders on the server and forwards API traffic to Gateway.
 
 ### Compose stack
 
@@ -118,14 +120,15 @@ cp deploy/.env.example deploy/.env
 docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.override.yml up --build
 ```
 
-The override file publishes Identity Server, Gateway, Admin SPA, User SPA, and local platform ports. Domain APIs and workers stay on the internal network.
+The override file publishes Identity Server, Gateway, Admin SPA, Gateway SPA, User web, and local platform ports. Domain APIs and workers stay on the internal network.
 
 Default compose URLs:
 
 - Gateway: `http://localhost:5000`
 - Identity Server: `http://localhost:5100`
 - Admin SPA: `http://localhost:4200`
-- User SPA: `http://localhost:4201`
+- User web: `http://localhost:4201`
+- Gateway SPA: `http://localhost:4202`
 - Jaeger UI: `http://localhost:16686`
 - Kibana: `http://localhost:5601`
 - RedisInsight: `http://localhost:5540`
@@ -148,13 +151,15 @@ dotnet test src/backend/Blogopedia.Backend.sln
 
 ```bash
 cd src/webapps/admin-spa && npm test
-cd src/webapps/user-spa && npm test
+cd src/webapps/gateway-spa && npm test
+cd src/webapps/user-web && npm run lint && npm run typecheck && npm test
 ```
 
 ## Documentation
 
-- Product services, auth, routes, and stores: [`Docs/blogopedia-build-plan.md`](Docs/blogopedia-build-plan.md)
-- Shared libraries and host reuse: [`Docs/shared-libraries-implementation-plan.md`](Docs/shared-libraries-implementation-plan.md)
+- Product services, auth, routes, and stores: [`docs/blogopedia-build-plan.md`](docs/blogopedia-build-plan.md)
+- User web implementation plan: [`docs/user-web-implementation-plan.md`](docs/user-web-implementation-plan.md)
+- Shared libraries and host reuse: [`docs/shared-libraries-implementation-plan.md`](docs/shared-libraries-implementation-plan.md)
 - Agent and repo conventions: [`AGENTS.md`](AGENTS.md)
 
 ## License

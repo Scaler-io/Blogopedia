@@ -6,13 +6,14 @@ alwaysApply: false
 
 # Design system
 
-- One green Blogopedia theme for Admin SPA, User SPA, and Identity Server pages. Density may differ. Colors, type, and primitives may not.
+- One green Blogopedia theme for Admin SPA, Gateway SPA, User web, and Identity Server pages. Density may differ. Colors, type, and primitives may not.
 - Source of truth: `src/webapps/design-system/styles`. Token names stay `--bp-*`. Do not invent a second palette.
 - Identity Server loads `wwwroot/css/blogopedia.css`, copied from `design-system/styles/blogopedia.css`. Keep those files identical when tokens change.
 - Use design-system tokens and utility classes. Do not hardcode hex, font sizes, or spacing in feature styles.
 - Shared primitives: `bp-page`, `bp-card`, `bp-row`, `bp-col-*`, `bp-nav`, `bp-button`, `bp-field`, `bp-input`, `bp-field-error`, `bp-alert`, `bp-badge`.
 - Identity Server field errors use `bp-field-error` under the input. Do not restore a validation summary banner for those messages.
-- Angular Material supplies SPA controls. Identity Server Razor pages use the same tokens and `bp-*` classes. Override Material through theme tokens and `--mat-sys-*`. Avoid `::ng-deep` and scattered `!important`.
+- Angular Material supplies Admin SPA and Gateway SPA controls. Identity Server Razor pages use the same tokens and `bp-*` classes. Override Material through theme tokens and `--mat-sys-*`. Avoid `::ng-deep` and scattered `!important`.
+- User web (Next.js) has no Material. It imports the design-system entry once in the root layout, uses `bp-*` classes, and writes component styles as CSS Modules that reference `--bp-*` tokens. Radix UI Primitives supply behavior only. No Tailwind, CSS-in-JS runtime, or themed component library.
 - Add a new global class only when two or more screens need it. Keep the framework small.
 - Admin SPA shell and screens follow the Stitch dashboard screens (`screens/dashboard-desktop|mobile`, see `.cursor/skills/blogopedia-design-system/admin-dashboard.md`): hairline cards with no shadow, 8px controls, `bp:*` 1.5px stroke SVG icons, and the shared `admin-*` components.
 

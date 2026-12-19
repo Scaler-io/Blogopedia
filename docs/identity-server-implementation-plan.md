@@ -26,11 +26,13 @@ This tracker sits beside [`blogopedia-build-plan.md`](blogopedia-build-plan.md) 
 | Admin email delivery through Notification Service (Mailtrap SMTP) | Done |
 | Admin Account Center: change password, phone verification, 2FA settings, SMS delivery | Done |
 | Identity console: `Identity-Admin` role, clients, grant types, scopes, API and identity resources, secrets | Done |
-| User tenant login, register, and user 2FA | Pending (next) |
-| Account-management write APIs | Pending |
-| Gateway JWT validation and SPA OIDC | Pending |
+| Gateway JWT validation and SPA OIDC: Gateway validates tokens and forwards identity headers; Admin SPA and Gateway SPA sign in with PKCE. User web server-side OIDC moves to feature F03 ([User web plan](user-web-implementation-plan.md)) | Done |
+| User tenant: register as Reader or Author, email activation gate, user account center (feature F02). User 2FA stays deferred | Pending (next) |
+| User profile page `/user/profile` over Identity Service profile data (feature F05) | Pending |
+| Account-management write APIs (feature F06) | Pending |
+| Author registration approval (feature F07) | Pending |
 
-Progress: 5 of 8 slices done.
+Progress: 6 of 10 slices done. Remaining slices are tracked as features in the [build plan roadmap](blogopedia-build-plan.md#feature-roadmap).
 
 ## Done
 
@@ -275,8 +277,8 @@ Notes:
 - Seeded secrets for every `svc-*` and `worker-*` client (the Identity console can register them during development)
 - Identity console: CIBA, token exchange, DPoP, PAR, client claims, external identity providers, and export of console changes back into `IdentityCatalog`
 - Assigning `Identity-Admin` from the Admin SPA (waits for account-management write APIs)
-- Account-management write APIs, including ADMIN-initiated reset
-- Gateway JWT validation and forwarded identity headers
-- Admin SPA and User SPA OIDC wiring
+- Account-management write APIs, including ADMIN-initiated reset (feature F06)
+- User web OIDC wiring with the confidential `blogopedia-user-web` client (feature F03)
+- User-tenant 2FA
 - Authenticator apps and recovery codes
 - Production certificate and Duende license key

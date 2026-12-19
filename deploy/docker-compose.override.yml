@@ -153,9 +153,9 @@ services:
     ports:
       - "${ADMIN_SPA_PORT:-4200}:8080"
 
-  user-spa:
+  user-web:
     ports:
-      - "${USER_SPA_PORT:-4201}:8080"
+      - "${USER_WEB_PORT:-4201}:8080"
 
   gateway-spa:
     ports:

@@ -35,7 +35,7 @@ Apps: Identity Server, Gateway, Identity Service, Content, Media, Comment, Engag
 
 Workers: Search Indexer, Notification Dispatcher, Media Processor, Engagement Aggregator, Audit Projector.
 
-Clients: Admin SPA, User SPA, Gateway SPA. Mobile is out of compose until that client exists.
+Clients: Admin SPA, Gateway SPA, User web (`user-web`, replacing `user-spa`). Mobile is out of compose until that client exists.
 
 Then add a Dockerfile for every image this repo builds. Platform images stay official upstream images.
 
@@ -68,7 +68,8 @@ Then add a Dockerfile for every image this repo builds. Platform images stay off
 - Use BuildKit cache mounts for NuGet and npm.
 - .NET HTTP hosts: `sdk` build stage, `aspnet` runtime stage.
 - .NET workers: `sdk` build stage, `runtime` stage.
-- SPAs: Node build stage, nginx Alpine runtime stage. Copy production `dist` only.
+- Angular SPAs: Node build stage, nginx Alpine runtime stage. Copy production `dist` only.
+- User web: Node build stage, Node 24 Alpine runtime stage running the Next.js `standalone` output (`node server.js`) as a non-root user on port 8080. Copy `.next/standalone`, `.next/static`, and `public` only. Healthcheck on `/api/health`. Joins `blogopedia-edge` and `blogopedia-internal` because the server reaches Gateway, Identity Server, and Redis. Client secret and session secret come from `deploy/.env`.
 - Pin major runtime tags that match `global.json` / Angular 22 (`dotnet/sdk:10.0`, `dotnet/aspnet:10.0`, `dotnet/runtime:10.0`, current Node LTS).
 - `EXPOSE` the container port the process actually listens on.
 

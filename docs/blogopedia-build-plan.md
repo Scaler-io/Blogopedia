@@ -6,11 +6,42 @@ The present solution already splits **Identity Server** (`src/backend/identity-s
 
 ## Delivery tracking
 
-This document is the architecture and contract source. Slice status, completed work, next todos, and deferred items live in the delivery trackers below. Update the matching tracker when a slice changes.
+This document is the architecture and contract source. Slice status, completed work, next todos, and deferred items live in the delivery trackers below. Update the matching tracker when a slice changes. From the feature roadmap onwards, work is delivered feature by feature (see [Feature roadmap](#feature-roadmap)).
 
-- Identity Server: [`identity-server-implementation-plan.md`](identity-server-implementation-plan.md) — admin tenant, auth UX, email delivery, Admin Account Center, user tenant, account write APIs, Gateway and SPA OIDC
+- Shared libraries: [`shared-libraries-implementation-plan.md`](shared-libraries-implementation-plan.md) — `Blogopedia.Contracts`, `Blogopedia.Observability`, `Blogopedia.Hosting`
+- Identity Server: [`identity-server-implementation-plan.md`](identity-server-implementation-plan.md) — admin tenant, auth UX, email delivery, Admin Account Center, Identity console, user tenant, account write APIs
+- Notification Service: [`notification-implementation-plan.md`](notification-implementation-plan.md) — identity email and SMS, later inbox and dispatcher
+- User web: [`user-web-implementation-plan.md`](user-web-implementation-plan.md) — Next.js app replacing the Angular User SPA scaffold: SSR, SEO, server-side OIDC session, Redux Toolkit
 - Gateway control plane: [`gateway-implementation-plan.md`](gateway-implementation-plan.md) — YARP config in `gateway_db`, management API, OpenAPI import, subscription keys, Gateway SPA
 - Admin SPA (`src/webapps/admin-spa`): dashboard shell, tracked below
+
+### Completed so far
+
+Status as of 19 Dec 2026.
+
+| Area | Delivered |
+|---|---|
+| Shared libraries | `Blogopedia.Contracts` (envelopes, `Result<T>`, `ApiError`, paging, roles, permissions, client ids, header names, event contracts), `Blogopedia.Observability` (Serilog `Here()`, Elasticsearch sink, OpenTelemetry to Jaeger), `Blogopedia.Hosting` (`AddBlogopediaHost`, `AddBlogopediaWorkerHost`, API versioning, OpenAPI/Swagger, health, correlation, exception middleware, MassTransit RabbitMQ). Every host and worker boots through them |
+| Identity Server: admin tenant | Duende 8.1 on Postgres (`ids_config_db`, `ids_operational_db`, `admin_users_db`), admin login, generated six-digit 2FA, forgot and reset password, seeder for admin roles, permission maps, and bootstrap accounts, access tokens with `tenant`, `role`, and `permission` |
+| Identity Server: Admin Account Center | Change password, SMS phone verification, 2FA enable, disable, and channel switch through the shared `AdminSecurityCodeService` |
+| Identity Server: Identity console | `Identity-Admin` role and `identity-*` permissions; clients, grant types, scopes, API and identity resources, and show-once secrets at `/admin/identity/**` with step-up codes |
+| Notification Service: identity email and SMS | Consumes the admin security events over RabbitMQ, renders Azure Blob templates, records Azure Table history, sends through Mailtrap email and SMS, retries unsent mail |
+| Gateway control plane | YARP routes and clusters from `gateway_db` with a polling refresh job, JWT validation, tenant and permission route policies, forwarded identity headers, subscription keys, management API, OpenAPI import, `Gateway-Admin` role |
+| Gateway SPA | `blogopedia-gateway-spa` OIDC client; dashboard, APIs, import wizard, route and cluster editors, live config, subscriptions with show-once keys |
+| Admin SPA shell | OIDC login and logout, Stitch dashboard on mock data, permission-gated menu and placeholder routes (detail below) |
+| User web boilerplate | Next.js 16 App Router (`src/webapps/user-web`) replacing `user-spa`: standalone Node 24 container, design-system styling, Redux Toolkit + RTK Query store, OTel + `pino`, Gateway client, blog layout and routes on contract-shaped mock fixtures, SEO metadata, sitemap, Vitest and Playwright tests (feature F00). Header, footer, home, archive, and article pages restyled to the Stitch "Blogopedia Home" and "Blogopedia Article" desktop and mobile screens (`screens/blogopedia-*`, reference `.cursor/skills/blogopedia-design-system/user-web-blog.md`) |
+| Compose | Every host, worker, Admin SPA, Gateway SPA, User web (`user-web`), and platform container (Postgres, MongoDB, Redis, RabbitMQ, Azurite, Elasticsearch, Kibana, Jaeger, admin UIs) on `blogopedia-edge` and `blogopedia-internal` |
+| Postman | `docs/postman/identity-server` (discovery, machine token, admin login with PKCE) and `docs/postman/gateway` (six management and proxy scenarios) |
+
+Not started yet:
+
+- Identity, Content, Media, Comment, Engagement, Search, Settings, and Audit services are `Program.cs` scaffolds with empty layer projects
+- All five workers are `Program.cs` scaffolds
+- Identity Server user tenant (`user_users_db`, `/user/account/**`) and account-management write APIs
+- User web server-side OIDC sign-in, live Gateway data, and Stitch designs for the studio, account, and signed-in screens (scaffold, blog boilerplate, and the home and article designs are done; see [`user-web-implementation-plan.md`](user-web-implementation-plan.md)). Mobile app does not exist yet
+- Shared domain-API authorization (Gateway is the only host that validates JWTs), client-credentials `HttpClient` helper, and Redis cache helper
+- No domain service API is onboarded into Gateway yet
+- `.github/workflows` is empty
 
 ### Admin SPA
 
@@ -33,24 +64,241 @@ Deferred:
 - Checking the role-based menu against live tokens for each admin role (login with 2FA was not exercised in this slice)
 - XSS hardening (strict CSP, Trusted Types, sanitized Markdown rendering, short admin access-token and absolute refresh-token lifetimes) and an explicit decision on an Admin-only security BFF before the review queue or manager editor renders user-authored post bodies
 
+## Feature roadmap
+
+From here on, Blogopedia is built one feature at a time. A feature is a vertical slice: it delivers the backend API, events, and workers it needs, the Identity console and Gateway portal configuration, the Admin SPA and User web screens, tests, and Postman collections together, so that a user can exercise it end to end through Gateway.
+
+### Definition of done for every feature
+
+- Backend in the owning service, in the reserved folders, with unit and integration tests
+- New `svc-*` or `worker-*` clients and `*.internal` scopes registered in the Identity console, never in seed code
+- Service API onboarded into Gateway through the Gateway SPA portal, published, and verified with a proxied call
+- Admin SPA and User web screens wired to Gateway, gated by `permission` claims
+- Postman environment and one collection per scenario in `docs/postman/<service>/`, run with Newman against the stack
+- Compose service settings updated, containers rebuilt, desktop and mobile layouts checked
+- Matching tracker updated and this roadmap's status column changed
+
+### Feature list
+
+Order follows dependencies. Features in the same row band can run in parallel once their dependencies are done.
+
+Revised 19 Dec 2026 to add Reader and Author registration with email activation and ADMIN approval, the Identity Server profile page, the anonymous and member experience, and the author dashboard, then again to put the User web Next.js replacement first as F00. Feature numbers changed in these revisions; trackers use the numbers below.
+
+| # | Feature | Owning services and workers | Screens | Depends on | Status |
+|---|---|---|---|---|---|
+| F00 | User web Next.js app and blog boilerplate | User web | Blog layout, home, post, category, tag, author, search, studio, and sign-in placeholders on mock data | — | Done |
+| F01 | Domain-service platform kit | `Blogopedia.Hosting`, `Blogopedia.Contracts` | — | — | Pending (next) |
+| F02 | Registration and email activation | Identity Server, Notification Service | Identity Server register (Reader or Author), confirm email, activation notices, user account center | — | Pending (next) |
+| F03 | User web sign-in | User web | Sign-in, sign-out, account menu | F00, F02 | Pending |
+| F04 | Media upload and processing | Media Service, Media Processor Worker | Shared upload component | F01 | Pending |
+| F05 | User profiles and profile page | Identity Service, Identity Server, Media Service | Identity Server `/user/profile` | F02, F04 | Pending |
+| F06 | Directories and account management | Identity Service, Identity Server, Gateway | Admin SPA users and staff lists and actions | F05 | Pending |
+| F07 | Author registration approval | Identity Server, Identity Service, Notification Service | Admin SPA author applications; Identity Server application status and become-an-author request | F02, F06 | Pending |
+| F08 | Categories and tags | Content Service | Admin SPA categories and tags | F01 | Pending |
+| F09 | Creator workspace (drafts) | Content Service | User web studio drafts and editor | F03, F04, F07, F08 | Pending |
+| F10 | Editorial review and publishing | Content Service | Admin SPA review queue, posts, manager editor | F09 | Pending |
+| F11 | Public reading and member experience | Content, Identity, and Media services, User web | Home, post, category, tag, and author pages on live data; sign-in prompts; For you feed | F05, F10 | Pending |
+| F12 | Comments and moderation | Comment Service | User web thread with anonymous preview; Admin SPA moderation | F11 | Pending |
+| F13 | Likes, bookmarks, and views | Engagement Service, Engagement Aggregator Worker | User web buttons and bookmarks page | F11, F12 | Pending |
+| F14 | Author dashboard | Content, Engagement, and Comment services, Engagement Aggregator Worker | User web `/studio` dashboard | F10, F12, F13 | Pending |
+| F15 | Full-text search | Search Service, Search Indexer Worker | User web search and suggest | F11, F13 | Pending |
+| F16 | Site settings and maintenance mode | Settings Service, Gateway | Admin SPA settings; User web public settings | F01 | Pending |
+| F17 | In-app notifications | Notification Service, Notification Dispatcher Worker | Inbox and unread badge in Admin SPA and User web | F05, F07, F10, F12 | Pending |
+| F18 | Audit trail | Audit Service, Audit Projector Worker | Admin SPA audit log | F06, F07, F10, F16 | Pending |
+| F19 | Admin dashboard on live data | Admin SPA | Dashboard KPIs, pending author applications, review list, chart, moderation queue | F07, F10, F12, F13 | Pending |
+| F20 | Mobile app | `mobile-app` (React Native) | Reader and author screens | F11–F15, F17 | Pending |
+| F21 | CI/CD and production readiness | GitHub Actions, compose, Identity Server | — | runs alongside, finishes last | Pending |
+
+### Feature scope
+
+**F00. User web Next.js app and blog boilerplate** (first; no backend change, no sign-in)
+
+- Phase 1 of the [User web plan](user-web-implementation-plan.md): delete the Angular `src/webapps/user-spa`, scaffold `src/webapps/user-web` (Next.js 16 App Router, React 19, TypeScript strict, React Compiler, Cache Components, Turbopack, `output: 'standalone'`), design-system styles, Redux Toolkit store with RTK Query, Zod config, `server-only` Gateway client, OpenTelemetry and `pino`, Vitest, React Testing Library, MSW, and Playwright
+- Blog boilerplate pages on every User web route, rendered on the server from typed mock fixtures shaped like the Content Service `PostCard`, `PostDetail`, `Category`, and `Tag` contracts:
+  - Shared layout: header with brand, primary navigation (Home, categories, search), Register link to Identity Server `/user/account/register`, and a disabled Sign in button until F03; footer; mobile navigation drawer
+  - Home feed with a featured post and paged post cards; post detail with byline, cover placeholder, category, tags, body as plain paragraphs, and an empty comments area; category, tag, and author listing pages; search with a `q` filter over the fixtures
+  - `/me/bookmarks`, `/notifications`, and `/studio` pages with empty states; `not-found`, `error`, and `loading` pages
+- Page loaders live in `features/<feature>/server` behind the same signatures the Gateway calls will use, so F11 swaps the data source without changing pages
+- Basic SEO: title template, per-page `generateMetadata` from the fixtures, `robots.ts`, and a `sitemap.ts` over the fixtures
+- Boilerplate uses existing `bp-*` classes and `--bp-*` tokens only. It is structure, not the final design: the Stitch screens restyle these pages inside their features, and route paths become a public contract only when those screens are accepted
+- Dockerfile (Node 24 standalone), compose `user-web` replacing `user-spa` on ports 4201 and 4301, CI image `blogopedia-user-web` and npm test steps, README
+- Done when `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` pass, the container is healthy, a Playwright smoke test walks home, post, category, and search, and desktop and mobile layouts are checked. No Postman collection, because the feature adds no API
+
+**F01. Domain-service platform kit** (enabler, built once and reused)
+
+- Bearer-token validation for domain APIs in `Blogopedia.Hosting`: issuer, audience `blogopedia-api`, tenant and permission policies with the same `tenant:<tenant>|perm:<permission>` shape Gateway uses, and a current-user accessor for `sub`, `tenant`, roles, and permissions
+- Machine-token authorization for `/internal/v1/**` on scope plus `client_id`; user tokens rejected there
+- Client-credentials `HttpClient` handler with token caching for service-to-service and worker calls
+- Redis cache registration for the services that cache
+- Reuse the existing MassTransit helper, envelopes, paging, and OpenAPI examples. Unit tests for the policies and the token handler
+
+**F02. Registration and email activation** (rules in [Registration and activation](#registration-and-activation))
+
+- Identity Server: `user_users_db` with `AccountStatus` and `AccountType`, `USER` and `Content-Creator` roles with the user permission catalog, separate tenant cookie
+- `/user/account/register` with an account type choice, Reader or Author. Author applicants also fill a short application (motivation, writing topics, optional portfolio link)
+- Email confirmation for every new account: `UserEmailConfirmationRequested` drives a Notification Service email with a 24-hour link to `/user/account/confirm-email`; resend has a 60-second cooldown
+- Activation gate: login refuses unconfirmed, pending-approval, rejected, and deactivated accounts with a status-specific message; `IProfileService.IsActiveAsync` applies the same rule to token issue and refresh
+- Confirmed Readers become `Active`. Confirmed Author applicants become `PendingApproval` (the approval itself is F07)
+- `/user/account/login`, `forgot-password`, `reset-password`, `logout`, and the user account center `/user/account/manage` (overview, change password)
+- `blogopedia-user-web` (confidential) and `blogopedia-mobile` (public) clients registered in the Identity console
+- `AccountRegistered` (with `accountType`), `AccountEmailConfirmed`, and `AccountLoggedIn` events; Notification Service sends user-tenant confirmation and reset emails
+- Tests and Postman: register a Reader, confirm, sign in; unconfirmed and pending logins refused
+
+**F03. User web sign-in**
+
+- Phase 2 of the [User web plan](user-web-implementation-plan.md) on the `blogopedia-user-web` client registered in F02: server-side OIDC session in Redis, `/api/v1` proxy to Gateway, route protection for account and studio pages
+- Header sign-in and sign-out, account menu linking to the Identity Server profile page and account center
+- Postman: User web login in `docs/postman/identity-server/`
+
+**F04. Media upload and processing**
+
+- Media Service on MongoDB `media_db` with GridFS: upload with type and size rules, metadata, file, thumbnail, delete, admin list, internal metadata and processing routes
+- Internal avatar upload `POST /internal/v1/media/avatars` for the Identity Server profile page (`media.internal`)
+- Attachment files require a user or admin token; covers and avatars stay public ([Public and member experience](#public-and-member-experience))
+- Media Processor Worker: consumes `MediaUploaded`, builds thumbnail, square avatar, and cover derivatives, marks `Ready` or `Failed`
+- `MediaUploaded`, `MediaProcessed`, `MediaProcessingFailed`, `MediaDeleted` events
+- Screens: shared upload component
+
+**F05. User profiles and profile page** (rules in [User profiles](#user-profiles))
+
+- Identity Service: `user_profiles_db` profile records kept apart from the Identity Server user tables; a profile row is created on `AccountRegistered`
+- Profile fields: display name, headline, bio, photo, location, website, and social links
+- Internal profile routes `GET` and `PUT /internal/v1/identity/profiles/user/{userId}` for Identity Server, callable only by `svc-identity-server` (`identity.internal`, `media.internal`), registered in the Identity console
+- Identity Server `/user/profile` page, separate from the account center: edit details, upload, replace, or remove the photo through Media Service, live preview of the public author card
+- `GET /api/v1/identity/me`, `PUT /api/v1/identity/me` (kept for API clients), public author card and batch with the new fields, Redis cache, `UserProfileUpserted` event
+- Account center and profile page link to each other; the User web account menu links to the profile page
+- Tests and Postman: profile read and update, photo upload, field validation
+
+**F06. Directories and account management**
+
+- Identity Service read-only adapters over both tenant user stores: admin user list and detail (with `accountStatus` and `accountType`), staff list and detail, permission and role catalogs, `admin_profiles_db` for staff `/me`
+- Identity Server write APIs: create staff, set roles, activate or deactivate, ADMIN-initiated password reset
+- Gateway route `/api/v1/identity/admin/accounts/**` to Identity Server, onboarded in the portal
+- `AccountRolesChanged`, `AccountActivated`, `AccountDeactivated` events; Identity Service consumes them and publishes `UserDeactivated`
+- Internal author and recipient APIs (`identity.internal`)
+- Screens: Admin SPA users list and staff directory, create staff, grant or revoke `Content-Creator`, assign staff roles (including `Identity-Admin` and `Gateway-Admin`), activate or deactivate, reset password
+
+**F07. Author registration approval**
+
+- Identity Server: `AuthorApplication` records in `user_users_db`; approve (adds `Content-Creator`, sets `Active`) and reject with a reason; new admin permission `author-application:review`, held by `ADMIN` only
+- Identity Service: `GET /api/v1/identity/admin/author-applications` list and detail, read-only over the user store
+- Become an author: an `Active` Reader applies from `/user/account/manage/author` and stays a Reader while the application is pending
+- `AuthorApplicationSubmitted`, `AuthorApplicationApproved`, `AuthorApplicationRejected` events
+- Notification Service: email ADMINs when an application arrives (recipients from the Identity Service recipients API) and email the applicant on the decision
+- Screens: Admin SPA author applications queue with pending count, detail with approve and reject; Identity Server pending and rejected notices on login and in the account center
+
+**F08. Categories and tags**
+
+- Content Service foundation: `content_db`, Category and Tag entities, public `GET` routes, admin create, update, and activate routes
+- `CategoryChanged` and `TagChanged` events
+- Screen: Admin SPA categories and tags
+
+**F09. Creator workspace (drafts)**
+
+- Content Service: Post entity and `me/posts` routes (create, list, get, update, attach cover and attachments, delete draft)
+- `PostCreated` and `PostUpdated` events
+- Screens: User web studio with draft list, Markdown editor, cover upload, status badges; requires `post:create`, so only approved Authors see it
+
+**F10. Editorial review and publishing**
+
+- Content Service: submit and resubmit, review queue, open review, approve or reject with reason, unpublish, republish, manager edit, feature flag, full editorial state machine
+- Internal publication route (`content.internal`) for Comment, Engagement, and Media
+- `PostSubmitted`, `PostPublished`, `PostRejected`, `PostUnpublished`, `PostDeleted` events
+- Admin SPA hardening first: strict CSP, Trusted Types, sanitized Markdown, short admin token lifetimes, and the Admin security BFF decision
+- Screens: Admin SPA review queue, all-posts list, manager editor and preview; User web submit action and rejection reason
+
+**F11. Public reading and member experience** (rules in [Public and member experience](#public-and-member-experience))
+
+- Content Service: published list and post by slug with Redis cache, multi-category filter for the For you feed; Media Service public access for published-post covers
+- Identity Server profile page gains `preferredCategoryIds` (needs F08 categories)
+- User web: the F00 boilerplate pages switch from mock data to Gateway data: home feed with featured posts, post detail with rendered Markdown and cover, category and tag listings, public author page from the profile, anonymous browsing
+- Signed-in extras: For you feed from preferred categories, attachment downloads; gated actions show a sign-in prompt that returns to the same page
+- Tests: anonymous and signed-in rendering, attachment gate, server HTML carries metadata
+
+**F12. Comments and moderation**
+
+- Comment Service on MongoDB `comment_db`: thread for published posts, create, edit own, delete own, one reply level, moderation list, hide, restore, publication check over client credentials
+- Anonymous preview: anonymous thread requests return only the first `anonymousCommentPreviewCount` top-level comments (default 3) with `totalCount` and `isTruncated`
+- Comments store `postAuthorId` from the publication check; `GET /api/v1/comments/me/received` lists comments on the caller's posts for the author dashboard
+- `CommentCreated`, `CommentUpdated`, `CommentHidden`, `CommentDeleted` events
+- Screens: User web comment thread with anonymous preview and sign-in prompt; Admin SPA comment moderation
+
+**F13. Likes, bookmarks, and views**
+
+- Engagement Service: `engagement_db`, idempotent like and bookmark, anonymous view registration, summary and batch summaries, own bookmarks, admin raw counts, Redis hot counters
+- Engagement Service keeps a post-to-author map from `PostPublished`
+- Engagement Aggregator Worker: flushes counters into totals and `post_daily_stats`, keeps `commentCount` from comment events, publishes `EngagementCountsFlushed`
+- Screens: User web like and bookmark buttons, counts on cards, bookmarks page
+
+**F14. Author dashboard** (rules in [Author dashboard](#author-dashboard))
+
+- Content Service: `GET /api/v1/content/me/posts/summary` (counts by status) and `GET /api/v1/content/me/posts/activity` (review timeline from post status history)
+- Engagement Service: `GET /api/v1/engagement/me/author-stats` (totals, period change, daily series) and `.../top-posts`
+- Comment Service: recent comments on my posts (from F12)
+- Screen: User web `/studio` dashboard with posts by status, needs attention, totals, trend chart, top posts, recent comments, review timeline. Requires `post:read-own`; Readers see a become-an-author prompt instead
+
+**F15. Full-text search**
+
+- Search Indexer Worker: consumes post, media, profile, and engagement events, hydrates author names over `identity.internal`, maintains `blogopedia-posts`
+- Search Service: search with filters, sorts, and highlights; title suggestions
+- Screens: User web search page and header suggest box
+
+**F16. Site settings and maintenance mode**
+
+- Settings Service: `settings_db`, public and admin settings, Redis cache, `SettingsChanged` event
+- Gateway: maintenance mode returns 503 for non-admin writes
+- Consumers honour `commentsEnabled`, `likesEnabled`, `allowCreatorSubmissions`, `anonymousCommentPreviewCount`, and `defaultPageSize`
+- Screens: Admin SPA settings and featured posts; User web site name, tagline, and toggles from public settings
+
+**F17. In-app notifications**
+
+- Notification Service inbox on MongoDB `notification_db`: list, unread count, mark read, mark all read
+- Notification Dispatcher Worker: recipient rules for author application, submitted, published, rejected, unpublished, comment, and reply events, using the Identity Service recipients API
+- Screens: notification bell, unread badge, and inbox page in Admin SPA and User web
+
+**F18. Audit trail**
+
+- Audit Projector Worker: consumes every write-side event, including registration, author application, and `IdentityConfigurationChanged` events, and appends to `audit_db`
+- Audit Service: filtered, paged record query
+- Screen: Admin SPA audit log with actor, action, entity, and date filters
+
+**F19. Admin dashboard on live data**
+
+- Replace the mock `DASHBOARD_SERVICE_TOKEN` implementation with Gateway calls: KPIs, pending author applications, pending review list, weekly publishing chart, moderation queue
+- Check the role-based menu against live tokens for `ADMIN` and `Content-Manager`, with 2FA
+
+**F20. Mobile app**
+
+- React Native client on the user tenant with system-browser PKCE (`blogopedia-mobile`)
+- Feed, post detail, search, comments, likes, bookmarks, notifications, author dashboard, and creator drafts with cover picker and submit
+- Registration, account center, and profile editing open the Identity Server pages in the system browser
+
+**F21. CI/CD and production readiness**
+
+- GitHub Actions: build and test, code analysis, container validation, Docker Hub image matrix including `gateway-spa`, GitHub releases
+- Production signing certificate and Duende license key, production Azure Table and Blob storage, secrets outside source control
+- Security review of token lifetimes, CSP, and rate limits; load check of public read paths
+
 ## Product boundaries
 
 - **Admin SPA** (Angular 22, module-based): roles `ADMIN`, `Content-Manager`
-- **User SPA** (Angular 22, module-based): roles `USER` (Reader), `Content-Creator`
+- **User web** (Next.js App Router with SSR, Redux Toolkit): roles `USER` (Reader), `Content-Creator`. Replaces the earlier Angular User SPA scaffold so public pages are indexable
 - **Gateway SPA** (Angular 22, module-based): role `Gateway-Admin`; onboards APIs into the Gateway and issues subscription keys
-- **Mobile app** (React Native): same User SPA capabilities (read, comment, like, create/submit posts)
-- **Publishing rule**: Content Creators submit drafts. Content Managers review and publish.
-- **Features**: published post list/read, categories, tags, author profiles, full-text search, comments with moderation, likes/bookmarks/view counts, cover images and attachments, notifications
+- **Mobile app** (React Native): same User web capabilities (read, comment, like, create/submit posts)
+- **Registration rule**: people register on the Identity Server user register page as a Reader or an Author. Every account confirms its email before it can sign in. Author accounts also need ADMIN approval. See [Registration and activation](#registration-and-activation)
+- **Publishing rule**: Authors (Content Creators) submit drafts. Content Managers review and publish.
+- **Features**: published post list/read, categories, tags, author profiles, full-text search, comments with moderation, likes/bookmarks/view counts, cover images and attachments, notifications, Identity Server profile page, public reading with member extras ([Public and member experience](#public-and-member-experience)), author dashboard ([Author dashboard](#author-dashboard))
 - **Identity**: Duende IdentityServer. One IdentityServer process hosts two tenants: `user` and `admin`. App roles and permission maps live in those tenant stores. Runtime API authorization uses **permissions**. Roles remain the assignment groups that grant those permissions.
 
 ### Tenants and roles
 
-**User tenant** (`tenant = user`) — User SPA and Mobile
+**User tenant** (`tenant = user`) — User web and Mobile
 
 - Role `USER` → Reader
-- Role `Content-Creator` → Content Creator; also has Reader capabilities
+- Role `Content-Creator` → Content Creator, shown in the product as **Author**; also has Reader capabilities. The role name and token claim stay `Content-Creator`
 - Accounts are public Blogopedia users
-- Self-registration creates a `USER`. `Content-Creator` is granted by ADMIN
+- Self-registration offers two account types. **Reader** creates a `USER` that becomes active after email confirmation. **Author** creates a `USER` with an author application; after email confirmation and ADMIN approval the account becomes active and gains `Content-Creator`
+- ADMIN can still grant or revoke `Content-Creator` directly, and an active Reader can apply to become an Author
 
 **Admin tenant** (`tenant = admin`) — Admin SPA and Gateway SPA
 
@@ -60,7 +308,7 @@ Deferred:
 - Role `Gateway-Admin` → Gateway platform administrator; onboards APIs, edits YARP routes and clusters, publishes or disables APIs, and manages subscriptions and keys through the Gateway SPA. Like `Identity-Admin`, it is separate from `ADMIN`, and one staff account may hold several of these roles
 - Staff accounts are created by ADMIN. Admin SPA has no public self-registration
 
-A person may hold more than one role **inside one tenant**. The effective role set is the union of that account’s roles. The effective permission set is the union of the permissions mapped to those roles. A user-tenant account cannot sign in to Admin SPA. An admin-tenant account cannot sign in to User SPA or Mobile. The same email may exist in both tenants as two separate accounts with separate ids.
+A person may hold more than one role **inside one tenant**. The effective role set is the union of that account’s roles. The effective permission set is the union of the permissions mapped to those roles. A user-tenant account cannot sign in to Admin SPA. An admin-tenant account cannot sign in to User web or Mobile. The same email may exist in both tenants as two separate accounts with separate ids.
 
 ### Roles and permissions
 
@@ -73,16 +321,17 @@ Identity Server stores, per tenant:
 - role-permission maps
 - user-role assignments
 
-Identity Server computes effective permissions at token issue and refresh from the current role-permission maps. Domain APIs, Gateway permission gates, and both SPAs authorize on **permission claims**. Role claims stay on the token for UI labels, directory filters, and coarse product language. Ownership, tenant, publication state, and resource rules still live in the owning domain service.
+Identity Server computes effective permissions at token issue and refresh from the current role-permission maps. Domain APIs, Gateway permission gates, Admin SPA, Gateway SPA, and User web authorize on **permission claims**. Role claims stay on the token for UI labels, directory filters, and coarse product language. Ownership, tenant, publication state, and resource rules still live in the owning domain service.
 
 v1 does not assign permissions directly to a user. ADMIN assigns roles. Permission changes for a role take effect on the next access-token refresh. Per-user extra permissions and custom roles are deferred.
 
 ### Role capabilities
 
-- **Reader**: browse/search published posts, read comments, comment, like, bookmark, view own profile and notifications
-- **Content Creator**: Reader capabilities plus create/edit own drafts, upload media for own posts, submit for review, see own unpublished posts, receive review outcomes
+- **Anonymous visitor** (no account): browse and read published posts, search, see counts, and preview comments. See [Public and member experience](#public-and-member-experience)
+- **Reader**: browse/search published posts, read full comment threads, comment, like, bookmark, download attachments, For you feed, edit own profile, notifications, apply to become an Author
+- **Content Creator (Author)**: Reader capabilities plus create/edit own drafts, upload media for own posts, submit for review, see own unpublished posts, receive review outcomes, public author page, personal [author dashboard](#author-dashboard)
 - **Content Manager**: review queue, approve/publish/reject/unpublish any post, moderate comments, manage categories/tags, view engagement summaries, **view the normal (user-tenant) user list**
-- **ADMIN**: Content Manager capabilities plus site settings, maintenance flags, featured posts, staff directory, role assignment, account activate/deactivate, audit access
+- **ADMIN**: Content Manager capabilities plus site settings, maintenance flags, featured posts, staff directory, role assignment, account activate/deactivate, **approve or reject Author registrations**, audit access
 - **Identity-Admin**: Identity Server console only — read the OIDC configuration, manage API scopes, API resources, and identity resources, register clients with grant types, scopes, and redirect URIs, and generate or revoke client secrets. No content, settings, or staff capabilities
 - **Gateway-Admin**: Gateway SPA only — read stored and live Gateway config, import APIs from OpenAPI documents, edit routes and clusters, publish or disable APIs, create subscriptions, assign APIs, and issue, regenerate, suspend, or revoke subscription keys. No content, settings, staff, or Identity console capabilities
 
@@ -93,7 +342,7 @@ Permission names use `resource:action`. Each tenant has its own catalog. A permi
 **User tenant permissions**
 
 - `post:read-published` — read published posts, categories, tags, search
-- `post:read-own` — read own posts in any status
+- `post:read-own` — read own posts in any status, own post summary and activity, and own author dashboard statistics
 - `post:create` — create a draft
 - `post:update-own` — edit own `Draft`, `Rejected`, or `Unpublished` post and attach cover/attachments
 - `post:delete-own-draft` — delete own `Draft`
@@ -106,8 +355,10 @@ Permission names use `resource:action`. Each tenant has its own catalog. A permi
 - `like:write` — like or unlike
 - `bookmark:write` — bookmark or unbookmark and list own bookmarks
 - `profile:read-own` — read `/me`
-- `profile:update-own` — update own display name, bio, avatar
+- `profile:update-own` — update own profile details and photo (the Identity Server profile page checks the signed-in session; API clients use `PUT /me`)
 - `notification:read-own` — read and mark own inbox
+
+Signed-in access to attachment files needs only a valid user-tenant or admin-tenant token; no extra permission.
 
 **Admin tenant permissions**
 
@@ -129,6 +380,7 @@ Permission names use `resource:action`. Each tenant has its own catalog. A permi
 - `account:assign-roles` — grant or revoke roles in either tenant
 - `account:activate` — activate or deactivate accounts in either tenant
 - `account:reset-password` — ADMIN password reset
+- `author-application:review` — list, approve, and reject Author registrations and become-an-author requests
 - `settings:read` — read admin settings
 - `settings:update` — write settings, featured posts, maintenance
 - `audit:read` — query audit records
@@ -173,6 +425,7 @@ The four `identity-*` permissions authorize the Identity Server console (Razor P
 - every `Content-Manager` permission
 - `staff:list`, `staff:manage`
 - `account:assign-roles`, `account:activate`, `account:reset-password`
+- `author-application:review` (ADMIN only; `Content-Manager` does not receive it)
 - `settings:read`, `settings:update`
 - `audit:read`
 
@@ -186,7 +439,7 @@ The four `identity-*` permissions authorize the Identity Server console (Razor P
 - `gateway-config:read`, `gateway-api:manage`, `gateway-subscription:manage`
 - `profile:read-own`, `profile:update-own`, `notification:read-own`
 
-Anonymous browse still works without a token for published content, search, public settings, and ready media on published posts. Authenticated writes require the matching tenant token **and** the permission for that action.
+Anonymous browse still works without a token for published content, search, public settings, covers and avatars, and the anonymous comment preview. Attachment files need a signed-in token. Authenticated writes require the matching tenant token **and** the permission for that action.
 
 ## Target topology
 
@@ -194,7 +447,7 @@ Anonymous browse still works without a token for published content, search, publ
 flowchart TB
   subgraph clients [Clients]
     AdminSpa[AdminSpa]
-    UserSpa[UserSpa]
+    UserSpa[UserWebNextJs]
     MobileApp[MobileApp]
     GatewaySpa[GatewaySpa]
   end
@@ -234,7 +487,7 @@ flowchart TB
   GatewayDb[(gateway_db)]
 
   AdminSpa -->|"OIDC admin login"| IdentityServer
-  UserSpa -->|"OIDC user login"| IdentityServer
+  UserSpa -->|"OIDC user login, server-side session"| IdentityServer
   MobileApp -->|"OIDC user login"| IdentityServer
   GatewaySpa -->|"OIDC admin login"| IdentityServer
   AdminSpa --> Gateway
@@ -311,7 +564,9 @@ MassTransit tracing joins this shared setup when the broker is wired.
 - Two tenants in one process: `user` and `admin`
 - Two ASP.NET Identity stacks, one per tenant, following the dual-store pattern used by the Blogsphere IdentityService host
 - Two hosted login experiences:
-  - User login page: `/user/account/login` (also register, forgot password, logout)
+  - User login page: `/user/account/login` (also register as Reader or Author, confirm email, forgot password, logout). Login is refused until the account is active ([Registration and activation](#registration-and-activation))
+  - User Account Center: `/user/account/manage/**` for a signed-in user to see account status, change password, and apply to become an Author
+  - User profile page: `/user/profile`, separate from the Account Center, to edit profile details and photo. Identity Server renders the page; Identity Service owns the data ([User profiles](#user-profiles))
   - Admin login page: `/admin/account/login` (login, 2FA, forgot/reset password, and logout; no public register)
   - Admin Account Center: `/admin/account/manage/**` for a signed-in admin to change password, add and verify a phone number, and manage 2FA over email or SMS
   - Identity console: `/admin/identity/**` for `Identity-Admin` staff to manage `ids_config_db` (clients, grant types, scopes, API resources, identity resources, secrets). Writes need a fresh step-up code, behind the `IdentityAdmin:Enabled` switch
@@ -324,10 +579,10 @@ MassTransit tracing joins this shared setup when the broker is wired.
 - Postgres only:
   - `ids_config_db` — clients, API resources, scopes, identity resources
   - `ids_operational_db` — persisted grants, authorization codes, refresh tokens, signing key metadata
-  - `user_users_db` — user-tenant accounts, passwords, roles, permissions, role maps, claims
+  - `user_users_db` — user-tenant accounts, passwords, account status and type, author applications, roles, permissions, role maps, claims
   - `admin_users_db` — admin-tenant accounts, passwords, roles, permissions, role maps, claims
   - Data-protection keys persist with Identity Server so login cookies survive restarts
-- Does **not** own Blogopedia profile fields (bio, avatar, preferred categories)
+- Does **not** own Blogopedia profile fields (bio, avatar, preferred categories). It hosts the profile page UI and reads and writes those fields through Identity Service internal routes with the `svc-identity-server` machine client
 - Does **not** serve `/api/v1/identity/me`, author cards, or directory GETs
 
 Host shape, adapted from Blogsphere IdentityService onto the present `IdentityServer.Host` project:
@@ -354,7 +609,7 @@ What this plan does **not** copy from Blogsphere:
 
 **2. YARP Gateway (`gateway`)**
 
-- Single HTTP(S) front door for Admin SPA, User SPA, Mobile, and Gateway SPA **API** traffic
+- Single HTTP(S) front door for Admin SPA, User web, Mobile, and Gateway SPA **API** traffic
 - Path-based routing to domain APIs. Routes and clusters are stored in `gateway_db` and loaded into YARP by a background refresh job, not hardcoded in config
 - Management API under `/api/v1/gateway/**` to onboard APIs from an OpenAPI URL, edit every YARP route and cluster setting, publish or disable APIs, and manage subscriptions
 - Subscription keys: an onboarded API can require `X-Blogopedia-Subscription-Key`. Gateway checks the key hash against active subscriptions for that API before proxying
@@ -373,7 +628,7 @@ What this plan does **not** copy from Blogsphere:
 
 - Angular 22 NgModule app
 - Unauthenticated visit redirects to IdentityServer Admin login page
-- Screens: dashboard, review queue, post editor (manager), category/tag admin, comment moderation, **normal user list**, staff directory (ADMIN), settings, audit log, notifications
+- Screens: dashboard, review queue, post editor (manager), category/tag admin, comment moderation, **normal user list**, **author applications** (ADMIN, `author-application:review`), staff directory (ADMIN), settings, audit log, notifications
 - Talks to IdentityServer for OIDC and to Gateway for APIs
 - Hides or disables actions from `permission` claims; role names remain labels
 
@@ -385,19 +640,23 @@ What this plan does **not** copy from Blogsphere:
 - Talks to IdentityServer for OIDC and to Gateway `/api/v1/gateway/**` only
 - Hides or disables actions from `gateway-*` permission claims
 
-**4. User SPA (`user-spa`)**
+**4. User web (`user-web`)**
 
-- Angular 22 NgModule app
+- Next.js App Router app with server rendering for SEO, Redux Toolkit and RTK Query for client state. Decisions and phases: [`user-web-implementation-plan.md`](user-web-implementation-plan.md)
+- Public pages (feed, post, category, tag, author) render on the server with metadata, Open Graph, JSON-LD, and a sitemap
+- The Next.js server is the confidential OIDC client `blogopedia-user-web`. Tokens stay in a server-side session (Redis); the browser holds only an `HttpOnly` session cookie
 - Unauthenticated protected actions redirect to IdentityServer User login page
-- Screens: home/feed, post detail, search, author profile, comments, likes/bookmarks, notifications, creator workspace (drafts, editor, submit), register via User login host
-- Talks to IdentityServer for OIDC and to Gateway for APIs
+- Screens: home/feed and For you feed, post detail, search, author profile, comments, likes/bookmarks, notifications, author studio with the [author dashboard](#author-dashboard), drafts, editor, and submit. Register, account center, and profile editing link to the Identity Server pages
+- Anonymous visitors get the limited experience in [Public and member experience](#public-and-member-experience)
+- Browser code calls the User web server only. The server calls IdentityServer for OIDC and Gateway for APIs, never a domain service directly
+- Shares the green design system through `bp-*` classes and `--bp-*` tokens; no Angular Material, no Tailwind
 - Hides creator workspace unless the token has `post:create`
 
 **5. Mobile app (`mobile-app`)**
 
 - React Native client for Readers and Content Creators
 - Uses the **user tenant** and the User login page (system browser / custom tab)
-- Same User Gateway contracts as User SPA
+- Same User Gateway contracts as User web
 - Cover image picker uses Media Service upload contract
 
 ### Domain APIs (.NET 10)
@@ -541,13 +800,18 @@ IdentityServer is the token authority. Gateway trusts IdentityServer user tokens
 Interactive public clients (Authorization Code + PKCE, no client secret in the browser/app):
 
 - `blogopedia-admin-spa` — tenant `admin`, redirect to Admin SPA, Admin login page
-- `blogopedia-user-spa` — tenant `user`, redirect to User SPA, User login page
+- `blogopedia-user-spa` — tenant `user`, seeded for the earlier Angular User SPA. Unused once User web lands; removal is deferred because seeded clients cannot be deleted from the console
 - `blogopedia-mobile` — tenant `user`, redirect to Mobile, User login page
 - `blogopedia-gateway-spa` — tenant `admin`, redirect to Gateway SPA, Admin login page. Registered in the Identity console, not seed data
+
+Interactive confidential client (Authorization Code + PKCE with a client secret held by a server):
+
+- `blogopedia-user-web` — tenant `user`, the User web Next.js server, User login page. Registered in the Identity console, not seed data. The secret lives in the server environment, never in the browser or the repo
 
 Confidential clients (Client Credentials). Each has its own `client_id` and secret, stored outside source control:
 
 - `svc-gateway` is **not** a token consumer for user calls; Gateway validates tokens and does not swap them
+- `svc-identity-server` — Identity Server calling Identity Service profile internals and the Media Service avatar upload (`identity.internal`, `media.internal`) for the profile page
 - `svc-identity-profile`
 - `svc-content`
 - `svc-media`
@@ -599,7 +863,7 @@ A confidential client receives only the internal scopes it needs. Example: Notif
 - `name`
 - `role` — one or more tenant roles
 - `permission` — one or more effective permission names for those roles
-- `client_id` — `blogopedia-admin-spa`, `blogopedia-user-spa`, `blogopedia-mobile`, or `blogopedia-gateway-spa`
+- `client_id` — `blogopedia-admin-spa`, `blogopedia-user-web`, `blogopedia-user-spa` (legacy), `blogopedia-mobile`, or `blogopedia-gateway-spa`
 
 Gateway rejects a token whose `tenant` does not match the route family. Gateway also rejects an authenticated route when the required `permission` claim is missing.
 
@@ -621,7 +885,7 @@ Internal endpoints authorize on scope + calling `client_id`. They do not accept 
 Tenant and user store are selected from the `tenant` property of the `client_id` on `/connect/authorize`:
 
 - `blogopedia-admin-spa` or `blogopedia-gateway-spa` (tenant `admin`) → admin store, `/admin/account/login`
-- `blogopedia-user-spa` or `blogopedia-mobile` (tenant `user`) → user store, `/user/account/login`
+- `blogopedia-user-web`, `blogopedia-user-spa`, or `blogopedia-mobile` (tenant `user`) → user store, `/user/account/login`
 
 If an already signed-in user-tenant cookie hits an Admin authorize request, IdentityServer does not reuse that session. It sends the browser to the Admin login page. The reverse is also true. Each tenant has its own authentication cookie name so the two login sessions can coexist in one browser.
 
@@ -631,7 +895,8 @@ Store selection never uses email domain. The same email may exist in both stores
 
 Each tenant store is an ASP.NET Identity database:
 
-- `User` with account fields, `IsActive`, `LastLoginAt`, lockout, confirmation flags
+- `User` with account fields, `IsActive`, `LastLoginAt`, lockout, confirmation flags. The user-tenant `User` also has `AccountStatus` (`PendingEmailConfirmation`, `PendingApproval`, `Active`, `Rejected`, `Deactivated`) and `AccountType` (`Reader`, `Author`). It holds no profile fields
+- `AuthorApplication` (user tenant only): `applicationId`, `userId`, `source` (`Registration` or `Upgrade`), `motivation`, `topics[]`, `portfolioUrl`, `status` (`Pending`, `Approved`, `Rejected`), `submittedAt`, `decidedAt`, `decidedBy`, `rejectionReason`
 - `Role` with description and system-role flag
 - `Permission` with name, description, category, system-permission flag
 - `UserRole` and `RolePermission` join rows
@@ -644,7 +909,7 @@ Identity Server `IProfileService`:
 3. Loads assigned roles
 4. Loads distinct permissions from the role-permission map
 5. Issues `role` and `permission` claims
-6. `IsActiveAsync` is false when the user is missing, inactive, or locked out
+6. `IsActiveAsync` is false when the user is missing, inactive, or locked out, and for user-tenant accounts whose `AccountStatus` is not `Active`. This blocks token issue and refresh, not just the login page
 
 ### User login workflow
 
@@ -659,7 +924,7 @@ sequenceDiagram
   participant Store as user_users_db
 
   User->>Spa: Open protected action
-  Spa->>Ids: /connect/authorize client_id=blogopedia-user-spa
+  Spa->>Ids: /connect/authorize client_id=blogopedia-user-web or blogopedia-mobile
   Ids->>Ids: Show /user/account/login
   User->>Ids: Credentials against user_users_db
   Ids->>Store: Load user, roles, permissions
@@ -707,7 +972,8 @@ Rules:
 
 ### Account lifecycle
 
-- User SPA / Mobile: register on the User login host → `USER` in `user_users_db`, with the `USER` permission map
+- User web / Mobile: register on the User login host as a Reader or an Author → `USER` in `user_users_db` with status `PendingEmailConfirmation`. Activation follows [Registration and activation](#registration-and-activation)
+- ADMIN approves or rejects Author applications; approval grants `Content-Creator`
 - ADMIN grants or revokes `Content-Creator` on user-tenant accounts
 - ADMIN creates admin-tenant accounts and assigns `Content-Manager` or `ADMIN`
 - ADMIN can deactivate accounts in either tenant
@@ -718,6 +984,39 @@ Rules:
 - Deactivating an account in IdentityServer sets `isActive = false` on the matching profile through `AccountDeactivated`
 - Role assignment changes the effective permission set on the next token refresh
 - Identity Service directory reads the current roles and permissions from the tenant store, so admin screens show the store state even before the target user refreshes a token
+
+### Registration and activation
+
+User-tenant registration happens only on the Identity Server page `/user/account/register`. The page asks for an account type.
+
+| Account type | Role at creation | Becomes `Active` when | Extra fields |
+|---|---|---|---|
+| Reader | `USER` | The email address is confirmed | — |
+| Author | `USER` | The email address is confirmed **and** an ADMIN approves the application. Approval adds `Content-Creator` | Motivation (50–1000 characters), up to 5 writing topics, optional `https` portfolio link |
+
+```mermaid
+stateDiagram-v2
+  [*] --> PendingEmailConfirmation: Register
+  PendingEmailConfirmation --> Active: ConfirmEmail_Reader
+  PendingEmailConfirmation --> PendingApproval: ConfirmEmail_Author
+  PendingApproval --> Active: AdminApprove
+  PendingApproval --> Rejected: AdminReject
+  Active --> Deactivated: AdminDeactivate
+  Deactivated --> Active: AdminActivate
+  Rejected --> Active: AdminActivateAsReader
+```
+
+Rules:
+
+- Only `Active` accounts can sign in or receive and refresh tokens. The login page checks the password first, then shows a status message: confirm your email (with a resend link), application awaiting review, application not approved, or account deactivated. A wrong password never reveals the status
+- Email confirmation uses the ASP.NET Identity email-confirmation token with a 24-hour lifetime. Identity Server publishes `UserEmailConfirmationRequested`; Notification Service sends the email. Resend has a 60-second server-enforced cooldown
+- Author applications are stored as `AuthorApplication` rows in `user_users_db`, separate from profile data. They are listed by Identity Service and decided through Identity Server account-management APIs
+- Only `ADMIN` (`author-application:review`) approves or rejects. `Content-Manager` cannot
+- Approve: add `Content-Creator`, set `Active`, publish `AuthorApplicationApproved`, email the applicant
+- Reject: a reason is required and shown to the applicant. Status becomes `Rejected`, `AuthorApplicationRejected` is published, the applicant is emailed, and the account cannot sign in. ADMIN may later activate it as a Reader from the user directory
+- Become an author: an `Active` Reader applies from `/user/account/manage/author` with the same fields (`source = Upgrade`). The account stays an active Reader while pending. Approval adds `Content-Creator`; rejection leaves the Reader account unchanged
+- Registration publishes `AccountRegistered` with `accountType`. Identity Service creates the profile row from it
+- Admin-tenant staff are not affected. They are still created by ADMIN and need no approval
 
 ## Editorial state machine
 
@@ -744,6 +1043,54 @@ Rules:
 - Content Manager/ADMIN see all posts
 - Unpublish immediately removes the post from public list, search, and comments-write
 
+## Public and member experience
+
+Published posts stay fully readable without an account, so search engines index the whole article and shared links work. Signing in unlocks participation and personalization, not the article itself. There is no metered paywall in v1.
+
+| Capability | Anonymous visitor | Signed-in Reader | Author |
+|---|---|---|---|
+| Home feed (latest and featured), category, tag, and author pages | Yes | Yes | Yes |
+| For you feed from preferred categories | — | Yes | Yes |
+| Read a full published post with cover | Yes | Yes | Yes |
+| Search with filters and sorts | Yes | Yes | Yes |
+| Like and view counts | See counts | Like, see liked-by-me | Same |
+| Comments | First 3 top-level comments, read-only, with the total count | Full thread, comment, reply, edit and delete own | Same |
+| Bookmarks | — | Save and list | Same |
+| Attachment downloads | Listed; download asks to sign in | Download | Download |
+| Notifications | — | Inbox | Inbox with editorial outcomes |
+| Profile | — | Edit own on `/user/profile` | Edit own; public author page |
+| Studio and author dashboard | — | Become-an-author prompt | Yes |
+
+Rules:
+
+- A gated action (like, bookmark, comment, download, See all comments) shows a sign-in prompt and returns to the same place after login (`/auth/login?returnUrl=` in User web)
+- Limits are enforced by the owning service, not only hidden in the UI. Comment Service truncates anonymous threads. Media Service requires a user-tenant or admin-tenant token for attachment files
+- The preview size is the public setting `anonymousCommentPreviewCount` (default 3; 0 hides comments from anonymous visitors)
+- Anonymous pages render from cache. Signed-in parts (liked by me, bookmark state, For you, unread count) stream after the cached shell
+- Readers' display name and photo appear on their comments. Only Authors get a public profile page
+
+## Author dashboard
+
+User web `/studio` opens on the author's personal dashboard. It needs a user-tenant token with `post:read-own`, which only `Content-Creator` holds. A Reader who opens `/studio` sees a become-an-author prompt that links to `/user/account/manage/author`; Gateway and the services still reject a Reader's calls to the author endpoints.
+
+| Widget | Shows | Source |
+|---|---|---|
+| Posts by status | Counts of `Draft`, `Submitted`, `InReview`, `Published`, `Rejected`, `Unpublished` | `GET /api/v1/content/me/posts/summary` |
+| Needs attention | Rejected posts with the reviewer's reason, drafts untouched for 14 days | `GET /api/v1/content/me/posts?status=…` |
+| Totals | Views, likes, comments, and bookmarks across my published posts, with change against the previous period | `GET /api/v1/engagement/me/author-stats` |
+| Trend | Daily views and likes for 7, 30, or 90 days | `GET /api/v1/engagement/me/author-stats` (`series`) |
+| Top posts | Top 5 posts by views or likes in the period | `GET /api/v1/engagement/me/author-stats/top-posts` |
+| Recent comments | Latest 10 comments on my posts, with links | `GET /api/v1/comments/me/received` |
+| Review timeline | Latest submit, review, publish, reject, and unpublish events on my posts | `GET /api/v1/content/me/posts/activity` |
+
+Data rules:
+
+- Every author endpoint filters by `authorId = sub` from the token. No author can read another author's statistics
+- Engagement Service learns each post's author from `PostPublished` and keeps a post-to-author map. Engagement Aggregator Worker writes `post_daily_stats (postId, date, views, likes, comments, bookmarks)` on each flush
+- Comment Service stores `postAuthorId` on each comment from the Content publication check
+- Content Service records a `PostStatusChange` row on every editorial transition for the review timeline
+- Statistics are eventually consistent with the aggregator interval. The dashboard shows when the numbers were last updated
+
 ## End-to-end workflows
 
 ### A. Browse and read (Reader)
@@ -758,7 +1105,7 @@ Anonymous browse does not require a token. Like, comment, and bookmark require U
 
 ### B. Create and submit (Content Creator)
 
-1. Creator signs in on the User login page
+1. Creator (an approved, active Author) signs in on the User login page
 2. Creator creates a draft in Content Service (`Draft`) when the token has `post:create`
 3. Creator uploads cover via Media Service; Media Processor marks it `Ready`
 4. Creator attaches `coverMediaId` on the draft
@@ -796,7 +1143,41 @@ Anonymous browse does not require a token. Like, comment, and bookmark require U
 
 ### F. Mobile parity
 
-Mobile uses the User login page, user-tenant tokens, and the same User Gateway routes as User SPA. No mobile-specific domain service.
+Mobile uses the User login page, user-tenant tokens, and the same User Gateway routes as User web. No mobile-specific domain service.
+
+### G. Register and activate (Reader and Author)
+
+1. Visitor opens `/user/account/register` from User web, Mobile, or the login page and picks Reader or Author. Authors also fill the application
+2. Identity Server creates the `USER` account with status `PendingEmailConfirmation`, stores the `AuthorApplication` for Authors, and publishes `AccountRegistered` and `UserEmailConfirmationRequested`
+3. Identity Service creates the profile row; Notification Service emails the confirmation link
+4. Visitor opens the link. A Reader becomes `Active` and can sign in. An Author becomes `PendingApproval`, `AuthorApplicationSubmitted` is published, and Notification Service emails the ADMINs
+5. ADMIN opens the author applications queue in Admin SPA and approves or rejects with a reason through Gateway → Identity Server
+6. Approval adds `Content-Creator` and sets `Active`; rejection sets `Rejected`. Either way the applicant is emailed and Audit Projector records the decision
+7. The new account completes its details on `/user/profile`
+
+```mermaid
+sequenceDiagram
+  participant Visitor
+  participant Ids as IdentityServer
+  participant Profile as IdentityService
+  participant Notify as NotificationService
+  participant AdminSpa
+  participant Gateway
+
+  Visitor->>Ids: POST /user/account/register type=Author
+  Ids-->>Notify: UserEmailConfirmationRequested
+  Ids-->>Profile: AccountRegistered
+  Notify-->>Visitor: Confirmation email
+  Visitor->>Ids: GET /user/account/confirm-email
+  Ids-->>Notify: AuthorApplicationSubmitted
+  Notify-->>AdminSpa: Email to ADMINs
+  AdminSpa->>Gateway: GET identity/admin/author-applications
+  Gateway->>Profile: Read pending applications
+  AdminSpa->>Gateway: POST identity/admin/accounts/user/userId/author-application/decision
+  Gateway->>Ids: Approve or reject
+  Ids-->>Notify: AuthorApplicationApproved
+  Notify-->>Visitor: Approval email
+```
 
 ## Gateway routing contract
 
@@ -832,11 +1213,13 @@ IdentityServer public endpoints (separate host/port):
 - `/connect/userinfo`
 - `/connect/endsession`
 - `/connect/revocation`
-- `/user/account/login`, `/user/account/register`, `/user/account/logout`
+- `/user/account/login`, `/user/account/register`, `/user/account/confirm-email`, `/user/account/resend-confirmation`, `/user/account/forgot-password`, `/user/account/reset-password`, `/user/account/logout`
+- `/user/account/manage`, `/user/account/manage/change-password`, `/user/account/manage/author` (signed-in user-tenant session only)
+- `/user/profile` (signed-in user-tenant session only)
 - `/admin/account/login`, `/admin/account/login-with-2fa`, `/admin/account/forgot-password`, `/admin/account/reset-password`, `/admin/account/logout`
 - `/admin/account/manage`, `/admin/account/manage/change-password`, `/admin/account/manage/phone`, `/admin/account/manage/two-factor` (signed-in admin-tenant session only)
 
-Public GET routes (published content, search, public settings, ready media for published posts) allow anonymous read. All writes require a valid user access token. Admin routes require an admin-tenant token and the permission for that route. Creator write routes require a user-tenant token and the matching creator permission. Role names remain on the token; Gateway does not treat role presence as sufficient without the permission.
+Public GET routes (published content, search, public settings, ready covers and avatars, the anonymous comment preview) allow anonymous read. Attachment files need a signed-in token. All writes require a valid user access token. Admin routes require an admin-tenant token and the permission for that route. Creator write routes require a user-tenant token and the matching creator permission. Role names remain on the token; Gateway does not treat role presence as sufficient without the permission.
 
 Common error envelope:
 
@@ -886,6 +1269,10 @@ Domain services re-check permission, tenant, and ownership. They do not trust Ga
 
 **AdminTenantRole**: `Content-Manager | ADMIN`
 
+**AccountStatus** (user tenant): `PendingEmailConfirmation | PendingApproval | Active | Rejected | Deactivated`
+
+**AccountType** (user tenant): `Reader | Author`
+
 **Permission**
 - `permissionId: string`
 - `name: string`
@@ -912,9 +1299,23 @@ Domain services re-check permission, tenant, and ownership. They do not trust Ga
 - `emailConfirmed: bool`
 - `lockoutEnd: datetime | null`
 - `createdAt`, `lastLoginAt`
+- `accountStatus: AccountStatus | null`, `accountType: AccountType | null` (user tenant only; additive)
 
-**RegisterUserRequest**
+**RegisterUserRequest** (posted by the register page form)
 - `email`, `userName`, `password`, `displayName`
+- `accountType: AccountType`
+- `application: { motivation, topics[], portfolioUrl? }` — required when `accountType = Author`
+
+**AuthorApplication**
+- `applicationId: guid`, `userId`, `email`, `displayName`
+- `source: Registration | Upgrade`
+- `motivation: string`, `topics: string[]`, `portfolioUrl: string | null`
+- `status: Pending | Approved | Rejected`
+- `submittedAt`, `decidedAt`, `decidedBy`, `rejectionReason`
+
+**AuthorApplicationDecision** (ADMIN)
+- `decision: Approve | Reject`
+- `reason: string | null` (required on Reject, 10–500 characters)
 
 **CreateStaffRequest** (ADMIN)
 - `email`, `userName`, `password`, `displayName`, `roles: AdminTenantRole[]`
@@ -936,7 +1337,9 @@ Domain services re-check permission, tenant, and ownership. They do not trust Ga
 - `POST /connect/token` — `authorization_code` + PKCE, `refresh_token`, or `client_credentials`
 - `GET /connect/userinfo` — user claims for a user access token, including roles and permissions
 - `GET /connect/endsession` — logout; post-logout redirect returns to the calling SPA or Mobile
-- User pages: login, register, forgot password, logout
+- User pages: login, register (Reader or Author), confirm email, resend confirmation, forgot/reset password, logout
+- User Account Center pages (signed-in user only): overview with account status, change password, become an Author
+- User profile page (signed-in user only): `/user/profile`, backed by Identity Service internal profile routes
 - Admin pages: login, 2FA challenge, forgot/reset password, logout
 - Admin Account Center pages (signed-in admin only): overview, change password, phone verification, 2FA settings
 - ADMIN-initiated password reset of another account stays an account-management write
@@ -959,18 +1362,28 @@ These IdentityServer management endpoints require an admin-tenant user token wit
 - `PATCH /api/v1/identity/admin/accounts/{tenant}/{userId}/roles` — body `SetRolesRequest` (`account:assign-roles`)
 - `PATCH /api/v1/identity/admin/accounts/{tenant}/{userId}/active` — body `{ isActive }` (`account:activate`)
 - `POST /api/v1/identity/admin/accounts/{tenant}/{userId}/reset-password` — ADMIN initiated reset (`account:reset-password`)
+- `POST /api/v1/identity/admin/accounts/user/{userId}/author-application/decision` — body `AuthorApplicationDecision` (`author-application:review`); only for a `Pending` application
 
 Content Manager cannot call these write endpoints. After a successful write, Identity Server emits the account event. Identity Service then re-reads the store on the next directory or `/me` request.
 
 ### Events
 
-- `AccountRegistered { userId, tenant, email, roles, permissions, occurredAt }`
+- `AccountRegistered { userId, tenant, email, displayName, accountType, roles, permissions, occurredAt }`
+- `AccountEmailConfirmed { userId, tenant, accountStatus, occurredAt }`
 - `AccountRolesChanged { userId, tenant, roles, permissions, occurredAt }`
 - `AccountDeactivated { userId, tenant, occurredAt }`
 - `AccountActivated { userId, tenant, occurredAt }`
 - `AccountLoggedIn { userId, tenant, clientId, occurredAt }`
+- `AuthorApplicationSubmitted { applicationId, userId, email, displayName, source, submittedAt }`
+- `AuthorApplicationApproved { applicationId, userId, email, displayName, decidedBy, occurredAt }`
+- `AuthorApplicationRejected { applicationId, userId, email, displayName, reason, decidedBy, occurredAt }`
 
-`permissions` on these events is the effective set after the write. Existing consumers that only read `roles` stay compatible.
+`permissions` on these events is the effective set after the write. Existing consumers that only read `roles` stay compatible. `displayName` and `accountType` on `AccountRegistered` are additive.
+
+User-tenant email delivery events (consumed by Notification Service):
+
+- `UserEmailConfirmationRequested { accountId, tenant, email, displayName, confirmUrl, expiresAt }`
+- `UserPasswordResetRequested { accountId, tenant, email, displayName, resetUrl, expiresAt }`
 
 Admin security delivery events (consumed by Notification Service):
 
@@ -1009,6 +1422,30 @@ Identity Service query rules:
 
 Profile fields that Blogopedia owns stay in `user_profiles_db` and `admin_profiles_db`. Blogsphere stores bio and avatar on the Identity user; Blogopedia keeps those fields in Identity Service so Media Service remains the owner of avatar binaries and Identity Server stays an authentication host.
 
+### User profiles
+
+Profile details are kept apart from the user tables. The `user_users_db` user row holds credentials, status, and roles only. Everything a person shows about themselves lives in the Identity Service `user_profiles_db` profile row, keyed by `sub` + `tenant`.
+
+- **Where people edit it**: the Identity Server page `/user/profile`. It is separate from the Account Center (`/user/account/manage`), which covers security and account status. Both pages link to each other, and the User web account menu links to the profile page
+- **Who owns the data**: Identity Service. The profile page reads and writes through `GET` and `PUT /internal/v1/identity/profiles/user/{userId}` using the `svc-identity-server` machine client, with `userId` taken from the signed-in Identity Server session, never from the form
+- **Photo**: the page posts the file to Identity Server, which forwards it to Media Service `POST /internal/v1/media/avatars` with the owner id. Media Processor makes the square avatar and thumbnail. The profile then stores `avatarMediaId`. Replacing or removing a photo deletes the old asset
+- **When the row appears**: Identity Service creates it from `AccountRegistered` with the registration display name, and still upserts on first `/me` if the event was missed
+- **After a save**: Identity Service publishes `UserProfileUpserted`, refreshes the Redis cache for `/me` and author cards, and Search Indexer updates author names
+- **Mobile**: opens `/user/profile` in the system browser. `PUT /api/v1/identity/me` stays for API clients
+
+| Field | Rules | Public |
+|---|---|---|
+| `displayName` | Required, 2–60 characters | Yes, on comments and the author page |
+| `headline` | Optional, up to 100 characters, for example "Food writer in Sydney" | Author page |
+| `bio` | Optional plain text, up to 1000 characters | Author page |
+| `avatarMediaId` | JPEG, PNG, or WebP, up to 2 MB | Yes, on comments and the author page |
+| `location` | Optional, up to 80 characters | Author page |
+| `websiteUrl` | Optional `https` URL | Author page |
+| `socialLinks` | Optional `x`, `linkedin`, `github`, `instagram`; each an `https` URL on that network's domain | Author page |
+| `preferredCategoryIds` | Optional, up to 10 active categories; drives the For you feed | No |
+
+Reader profiles are not public pages. Author profiles feed the public author page and `AuthorCard`. Staff profiles in `admin_profiles_db` keep the existing `/me` contract; an admin profile page is deferred.
+
 ### Models
 
 **UserProfile**
@@ -1017,18 +1454,29 @@ Profile fields that Blogopedia owns stay in `user_profiles_db` and `admin_profil
 - `email: string`
 - `userName: string`
 - `displayName: string`
+- `headline: string | null`
 - `bio: string | null`
 - `avatarMediaId: string | null`
+- `location: string | null`
+- `websiteUrl: string | null`
+- `socialLinks: { x?, linkedin?, github?, instagram? }`
+- `preferredCategoryIds: guid[]`
 - `roles: string[]`
 - `permissions: string[]`
 - `createdAt`, `updatedAt`, `lastSeenAt`
 - `isActive: bool`
 
+**UpdateProfileRequest**
+- `displayName`, `headline`, `bio`, `avatarMediaId`, `location`, `websiteUrl`, `socialLinks`, `preferredCategoryIds`
+
 **AuthorCard** (user tenant only)
-- `userId`, `displayName`, `bio`, `avatarUrl`, `postCount`
+- `userId`, `displayName`, `headline`, `bio`, `avatarUrl`, `location`, `websiteUrl`, `socialLinks`, `postCount`
 
 **UserDirectoryRow** (normal users)
-- `UserProfile` plus `roleNames`, `lastLoginAt`, `lockoutEnd`
+- `UserProfile` plus `roleNames`, `accountStatus`, `accountType`, `lastLoginAt`, `lockoutEnd`
+
+**AuthorApplicationRow**
+- `AuthorApplication` (Identity Server contract) plus the applicant's `accountStatus` and `avatarUrl`
 
 **StaffDirectoryRow**
 - `userId`, `email`, `displayName`, `roles`, `permissions`, `isActive`, `lastLoginAt`
@@ -1036,15 +1484,19 @@ Profile fields that Blogopedia owns stay in `user_profiles_db` and `admin_profil
 ### HTTP contract
 
 - `GET /api/v1/identity/me` — user or admin token with `profile:read-own`; returns `UserProfile` for the caller’s tenant, with account fields from the matching user store
-- `PUT /api/v1/identity/me` — body `{ displayName, bio, avatarMediaId }`; requires `profile:update-own`
+- `PUT /api/v1/identity/me` — body `UpdateProfileRequest`; requires `profile:update-own`. The earlier `{ displayName, bio, avatarMediaId }` body stays valid because the new fields are optional
 - `GET /api/v1/identity/authors/{userId}` — public `AuthorCard` from `user_profiles_db`
 - `POST /api/v1/identity/authors/batch` — body `{ userIds: string[] }`; public; returns `AuthorCard[]`
-- `GET /api/v1/identity/admin/users` — admin-tenant token with `user:list`; lists **normal user-tenant accounts**; query `q`, `role` (`USER` | `Content-Creator`), `isActive`, paging; returns paged `UserDirectoryRow`
+- `GET /api/v1/identity/admin/users` — admin-tenant token with `user:list`; lists **normal user-tenant accounts**; query `q`, `role` (`USER` | `Content-Creator`), `isActive`, `accountStatus`, paging; returns paged `UserDirectoryRow`
 - `GET /api/v1/identity/admin/users/{userId}` — `user:read`; one normal user
 - `GET /api/v1/identity/admin/staff` — `staff:list`; lists admin-tenant staff
 - `GET /api/v1/identity/admin/staff/{userId}` — `staff:list`
 - `GET /api/v1/identity/admin/permissions` — `staff:list` or `account:assign-roles`; returns the permission catalog for a query `tenant`
 - `GET /api/v1/identity/admin/roles` — same permission; returns roles and mapped permissions for a query `tenant`
+- `GET /api/v1/identity/admin/author-applications` — `author-application:review`; query `status` (default `Pending`), `source`, `q`, paging; returns paged `AuthorApplicationRow`, oldest first
+- `GET /api/v1/identity/admin/author-applications/{applicationId}` — `author-application:review`
+
+Approve and reject are Identity Server writes under `/api/v1/identity/admin/accounts/**`. Identity Service only reads `AuthorApplication` rows from `user_users_db`.
 
 Directory GETs compose Identity Service profile rows with user-store account rows. If a profile row is missing, Identity Service still returns the store account and creates the profile on the next `/me` for that user.
 
@@ -1052,15 +1504,19 @@ Directory GETs compose Identity Service profile rows with user-store account row
 
 - `GET /internal/v1/identity/authors/{userId}` — author card for Search Indexer
 - `POST /internal/v1/identity/authors/batch` — body `{ userIds[] }`
-- `GET /internal/v1/identity/recipients` — query `tenant=admin`, `role=Content-Manager|ADMIN`; returns `{ userId, tenant }[]` for Notification Dispatcher
+- `GET /internal/v1/identity/recipients` — query `tenant=admin`, `role=Content-Manager|ADMIN`; returns `{ userId, tenant, email, displayName }[]` for Notification Dispatcher and the Notification Service author-application email
 - Recipient lookup reads active admin-store users by role. It does not open Identity Server HTTP directory APIs.
+- `GET /internal/v1/identity/profiles/user/{userId}` — `UserProfile` for the Identity Server profile page; only `client_id = svc-identity-server`
+- `PUT /internal/v1/identity/profiles/user/{userId}` — body `UpdateProfileRequest`; only `client_id = svc-identity-server`. Same validation as `PUT /me`
 
 ### Events
 
-- `UserProfileUpserted { userId, tenant, displayName, roles, permissions, occurredAt }`
+- `UserProfileUpserted { userId, tenant, displayName, avatarMediaId, roles, permissions, occurredAt }`
 - `UserDeactivated { userId, tenant, occurredAt }`
 
-`permissions` on `UserProfileUpserted` is additive. Search Indexer can continue to consume `displayName` only.
+`permissions` and `avatarMediaId` on `UserProfileUpserted` are additive. Search Indexer can continue to consume `displayName` only.
+
+Consumed: `AccountRegistered` (create the profile row), `AccountRolesChanged`, `AccountActivated`, `AccountDeactivated`, `AuthorApplicationApproved` (refresh roles and cache).
 
 ---
 
@@ -1102,9 +1558,12 @@ Directory GETs compose Identity Service profile rows with user-store account row
 - `decision: Approve | Reject`
 - `reason: string | null` (required on Reject)
 
+**PostStatusChange**
+- `postId`, `fromStatus`, `toStatus`, `actorId`, `actorTenant`, `reason`, `occurredAt` — written on every editorial transition; feeds the author dashboard review timeline
+
 ### HTTP contract — public / reader
 
-- `GET /api/v1/content/posts` — published cards; query `category`, `tag`, `authorId`, `featured`, paging
+- `GET /api/v1/content/posts` — published cards; query `category`, `categories` (comma-separated ids, up to 10, used by the For you feed), `tag`, `authorId`, `featured`, paging
 - `GET /api/v1/content/posts/{slug}` — published `PostDetail`
 - `GET /api/v1/content/categories` — active categories
 - `GET /api/v1/content/tags` — tags
@@ -1121,6 +1580,8 @@ Requires user-tenant token.
 - `POST /api/v1/content/me/posts/{postId}/attachments` — `post:update-own`; body `{ mediaIds: string[] }`
 - `POST /api/v1/content/me/posts/{postId}/submit` — `post:submit`; `Draft|Unpublished` → `Submitted`
 - `DELETE /api/v1/content/me/posts/{postId}` — `post:delete-own-draft`; delete own `Draft` only
+- `GET /api/v1/content/me/posts/summary` — `post:read-own`; `{ draft, submitted, inReview, published, rejected, unpublished, staleDrafts }` for the author dashboard (`staleDrafts` = drafts untouched for 14 days)
+- `GET /api/v1/content/me/posts/activity` — `post:read-own`; latest `PostStatusChange` rows on own posts `{ postId, title, fromStatus, toStatus, reason, occurredAt }`, paging
 
 ### HTTP contract — manager / admin
 
@@ -1180,13 +1641,13 @@ Requires admin-tenant token.
 - `createdAt`, `processedAt`
 - `failureReason: string | null`
 
-Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 MB. Attachments also allow `application/pdf` up to 10 MB.
+Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 MB. Avatars use the same image types up to 2 MB and get a square derivative. Attachments also allow `application/pdf` up to 10 MB.
 
 ### HTTP contract
 
 - `POST /api/v1/media` — multipart `file`, `kind`; `media:upload-own` for owner uploads, including any authenticated user uploading `Avatar`; manager uploads use the same owner rule on their admin-tenant account
 - `GET /api/v1/media/{mediaId}` — metadata; public if attached to a published post or is a public avatar; otherwise owner/manager
-- `GET /api/v1/media/{mediaId}/file` — binary/redirect; same access rule
+- `GET /api/v1/media/{mediaId}/file` — binary/redirect; same access rule, except `Attachment` files on published posts need any valid user-tenant or admin-tenant token (anonymous gets `401`)
 - `GET /api/v1/media/{mediaId}/thumbnail`
 - `DELETE /api/v1/media/{mediaId}` — owner if not referenced by a published post; manager with `media:manage` always
 - `GET /api/v1/media/admin` — `media:manage`; query `ownerId`, `status`, paging
@@ -1194,6 +1655,7 @@ Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 M
 ### Internal HTTP contract (scope `media.internal`)
 
 - `GET /internal/v1/media/{mediaId}` — worker/service metadata
+- `POST /internal/v1/media/avatars` — multipart `file`, `ownerId`, `ownerTenant`; only `client_id = svc-identity-server`; creates an `Avatar` asset for the Identity Server profile page and returns `MediaAsset`
 - `PATCH /internal/v1/media/{mediaId}/processing` — Media Processor sets `Ready` or `Failed`
 
 ### Events
@@ -1217,6 +1679,7 @@ Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 M
 - `authorId: string`
 - `authorTenant: user | admin`
 - `parentCommentId: string | null`
+- `postAuthorId: string` (from the Content publication check; used for notifications and the author dashboard)
 - `body: string` (max 2000)
 - `status: CommentStatus`
 - `createdAt`, `updatedAt`
@@ -1228,7 +1691,8 @@ Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 M
 
 ### HTTP contract
 
-- `GET /api/v1/comments/posts/{postId}` — public for published posts; returns visible comments; hidden shown as tombstone without body
+- `GET /api/v1/comments/posts/{postId}` — public for published posts; returns visible comments; hidden shown as tombstone without body. Anonymous callers get only the first `anonymousCommentPreviewCount` top-level comments (newest first, with their replies) plus `totalCount` and `isTruncated: true`. Signed-in callers get the full paged thread
+- `GET /api/v1/comments/me/received` — user-tenant token with `post:read-own`; latest comments on the caller's posts (`postAuthorId = sub`), paging
 - `POST /api/v1/comments/posts/{postId}` — user-tenant token with `comment:write`; body `{ body, parentCommentId }`; only if post is Published and comments enabled
 - `PUT /api/v1/comments/{commentId}` — `comment:update-own`; author; body `{ body }`
 - `DELETE /api/v1/comments/{commentId}` — `comment:delete-own`; author soft-delete
@@ -1266,6 +1730,16 @@ Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 M
 **EngagementBatchRequest**
 - `postIds: guid[]`
 
+**AuthorStats** (author dashboard)
+- `from`, `to`
+- `totals: { views, likes, comments, bookmarks }`
+- `previousTotals: { views, likes, comments, bookmarks }` (same-length period before `from`)
+- `series: { date, views, likes }[]`
+- `lastFlushedAt`
+
+**PostDailyStats** (stored)
+- `postId`, `authorId`, `date`, `views`, `likes`, `comments`, `bookmarks`
+
 ### HTTP contract
 
 - `GET /api/v1/engagement/posts/{postId}` — summary; `likedByMe`/`bookmarkedByMe` false when anonymous
@@ -1277,6 +1751,10 @@ Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 M
 - `GET /api/v1/engagement/me/bookmarks` — user-tenant token with `bookmark:write`; paging of `postId` + `createdAt`
 - `POST /api/v1/engagement/posts/{postId}/view` — anonymous allowed; no PII required; returns 202
 - `GET /api/v1/engagement/admin/posts/{postId}` — `engagement:read-admin`; raw counts
+- `GET /api/v1/engagement/me/author-stats` — user-tenant token with `post:read-own`; query `from`, `to` (max 90 days); returns `AuthorStats` for the caller's posts
+- `GET /api/v1/engagement/me/author-stats/top-posts` — `post:read-own`; query `from`, `to`, `metric` (`views` | `likes`), `limit` (max 10); returns `{ postId, views, likes, comments, bookmarks }[]`
+
+Engagement Service keeps a post-to-author map from `PostPublished`. Engagement Aggregator Worker writes `PostDailyStats` on every flush.
 
 ### Events
 
@@ -1338,6 +1816,9 @@ Search Service does not accept writes. Index updates are worker-only.
 - `CommentOnPost`
 - `ReplyToComment`
 - `PostUnpublished`
+- `AuthorApplicationSubmitted`
+- `AuthorApplicationApproved`
+- `AuthorApplicationRejected`
 
 **Notification**
 - `notificationId: string`
@@ -1346,7 +1827,7 @@ Search Service does not accept writes. Index updates are worker-only.
 - `type: NotificationType`
 - `title: string`
 - `body: string`
-- `entityType: Post | Comment`
+- `entityType: Post | Comment | AuthorApplication`
 - `entityId: string`
 - `isRead: bool`
 - `createdAt`
@@ -1375,10 +1856,20 @@ Search Service does not accept writes. Index updates are worker-only.
 
 ### Recipient rules (dispatcher)
 
+- `AuthorApplicationSubmitted` → all admin-tenant users with role `ADMIN`
+- `AuthorApplicationApproved` / `AuthorApplicationRejected` → the applicant (`tenant = user`)
 - `PostSubmitted` → all admin-tenant users with role `Content-Manager` or `ADMIN` (Identity Service store read through the internal recipients API)
 - `PostPublished` / `PostRejected` / `PostUnpublished` → post author (`tenant = user`)
 - `CommentCreated` with no parent → post author, unless commenter is the author
 - `CommentCreated` with parent → parent comment author, unless same user
+
+User-tenant account email (feature F02 and F07), sent by Notification Service consumers, not the dispatcher:
+
+- `UserEmailConfirmationRequested` → confirmation link email
+- `UserPasswordResetRequested` → reset link email
+- `AuthorApplicationSubmitted` → email to every active `ADMIN` (from the Identity Service recipients API) with a link to the Admin SPA applications queue
+- `AuthorApplicationApproved` → welcome-as-Author email to the applicant
+- `AuthorApplicationRejected` → decision email with the reason
 
 Inbox v1 remains in-app only. Identity email for admin 2FA and password reset is in the current notification slice. Admin security SMS joins with the Admin Account Center slice. Push stays deferred.
 
@@ -1394,6 +1885,7 @@ Inbox v1 remains in-app only. Identity email for admin 2FA and password reset is
 - `likesEnabled: bool`
 - `maintenanceMode: bool`
 - `defaultPageSize: int`
+- `anonymousCommentPreviewCount: int` (default 3, 0–10; 0 hides comments from anonymous visitors)
 - `featuredPostIds: guid[]`
 
 **AdminSettings**
@@ -1438,9 +1930,9 @@ Audit Service is query-only. Writes come from Audit Projector Worker.
 
 ## Cross-service read composition
 
-List/detail pages need data from several services. Clients compose after Gateway calls; there is no BFF aggregator in v1. Those browser calls use the user access token when the caller is signed in.
+List/detail pages need data from several services. Clients compose after Gateway calls; there is no separate BFF aggregator service in v1. Admin SPA and Mobile compose in the client. User web composes on its Next.js server: Server Components issue the same Gateway calls, in parallel where possible, using the session's user access token when the caller is signed in.
 
-Recommended User post-detail sequence:
+Recommended User post-detail sequence (`Client` is the User web server for User web, the app for Mobile):
 
 ```mermaid
 sequenceDiagram
@@ -1471,10 +1963,11 @@ Server-side fan-out (publication checks, author hydration, manager recipient loo
 - **Aggregation BFF — not used in v1**: screens stay within two HTTP rounds through Gateway via batch endpoints (`POST /api/v1/identity/authors/batch`, `POST /api/v1/engagement/posts/batch`) and event-projected read models (Search cards, Engagement summaries). Client-side composition also keeps per-widget permission gating in one place on Admin SPA. Revisit only if:
   1. a screen still needs more than two sequential round-trips after batching,
   2. Mobile misses latency or payload budgets on cellular networks,
-  3. User SPA and Mobile begin duplicating non-trivial read composition logic, or
-  4. SSR is adopted for public post SEO (the SSR host then becomes the natural User-side BFF).
+  3. User web and Mobile begin duplicating non-trivial read composition logic, or
+  4. SSR is adopted for public post SEO. **Triggered:** User web is a Next.js SSR app, and its server is the User-side BFF. It composes Gateway calls for its own pages only; it is not a shared aggregation service for Mobile.
 - **Security BFF (confidential OIDC client + `HttpOnly` cookie session)**:
-  - **User SPA and Mobile — not used**: User SPA uses Authorization Code + PKCE with one-time rotating refresh tokens over low-privilege user tokens; Mobile is native and uses system-browser PKCE, so a cookie BFF does not apply.
+  - **User web — adopted**: the Next.js server is the confidential client `blogopedia-user-web` (Authorization Code + PKCE + client secret), keeps tokens in a Redis session behind an `HttpOnly` `SameSite=Lax` cookie, and forwards browser `/api/v1/**` calls to Gateway with the bearer token. Gateway routes, YARP policies, and downstream permission checks are unchanged. See [`user-web-implementation-plan.md`](user-web-implementation-plan.md).
+  - **Mobile — not used**: Mobile is native and uses system-browser PKCE with `blogopedia-mobile`, so a cookie BFF does not apply.
   - **Admin SPA — harden first, decide before rendering user-authored post bodies**: Admin tokens carry high-impact permissions (`account:assign-roles`, `account:activate`, `staff:manage`, `settings:update`) while the review queue and manager post editor render untrusted user-tenant content. Before connecting real post bodies to Admin SPA, enforce strict CSP + Trusted Types, sanitize rendered Markdown, keep admin access-token and absolute refresh-token lifetimes short, and decide whether to add an Admin-only security BFF for defense in depth.
   - **Shape if Admin security BFF is adopted**: serves Admin SPA from its own origin, replaces public `blogopedia-admin-spa` with a confidential client registered in the Identity console, stores tokens server-side behind an `HttpOnly` `SameSite` cookie, and forwards `/api/v1/**` to Gateway with the bearer token. Gateway routes, YARP policies, and downstream permission checks stay unchanged. Confirm Duende.BFF licensing before choosing Duende.BFF over custom OIDC cookie + YARP token forwarding.
 
@@ -1482,8 +1975,9 @@ Server-side fan-out (publication checks, author hydration, manager recipient loo
 
 Producers and consumers:
 
-- IdentityServer → account events → Identity Service, Audit Projector
-- IdentityServer → `AdminTwoFactorCodeIssued`, `AdminPasswordResetRequested`, `AdminSecurityCodeIssued`, `AdminAccountSecurityChanged` → Notification Service
+- IdentityServer → account events (including `AccountEmailConfirmed`) → Identity Service, Audit Projector
+- IdentityServer → `AuthorApplicationSubmitted`, `AuthorApplicationApproved`, `AuthorApplicationRejected` → Notification Service, Notification Dispatcher, Identity Service, Audit Projector
+- IdentityServer → `AdminTwoFactorCodeIssued`, `AdminPasswordResetRequested`, `AdminSecurityCodeIssued`, `AdminAccountSecurityChanged`, `UserEmailConfirmationRequested`, `UserPasswordResetRequested` → Notification Service
 - Identity Service → `UserProfileUpserted`, `UserDeactivated` → Search Indexer, Audit Projector
 - Content Service → post/category/tag events → Search Indexer, Notification Dispatcher, Audit Projector, Engagement Aggregator (comment counts stay in Engagement via comment events)
 - Media Service / Media Processor → media events → Search Indexer, Audit Projector
@@ -1518,6 +2012,7 @@ Other stores:
 - Search documents: Elasticsearch `blogopedia-posts`
 - Application logs: Elasticsearch log indices, one index pattern per process
 - Hot cache and counters: Redis
+- User web server-side sessions: Redis keys under `user-web:session:` (User web only)
 - Traces: Jaeger, fed by OpenTelemetry OTLP from each host and worker
 
 Each service owns its store. Identity Server is the only **writer** and migrator of `ids_config_db`, `ids_operational_db`, `user_users_db`, and `admin_users_db`. Identity Service is the only process that opens `user_profiles_db` and `admin_profiles_db`. Identity Service is also a **read-only** consumer of the two tenant user stores so profile and directory APIs can load account and user details without turning Identity Server into a directory service.
@@ -1529,8 +2024,7 @@ This read exception is limited to Identity Service because that service is the i
 ## What is deferred
 
 - Push notifications
-- Editorial and comment email fan-out
-- In-app notification inbox HTTP APIs
+- Editorial and comment email fan-out (the in-app inbox is feature F17)
 - Follow graph / personalized feed
 - Multi-level nested comments beyond one reply level
 - Object storage outside Mongo GridFS for media binaries. Notification HTML templates use Azure Blob Storage.
@@ -1541,6 +2035,10 @@ This read exception is limited to Identity Service because that service is the i
 - Per-user permission overrides
 - Custom roles beyond `USER`, `Content-Creator`, `Content-Manager`, `ADMIN`, `Identity-Admin`, and `Gateway-Admin`
 - ADMIN UI to edit role-permission maps; v1 seeds system maps and assigns roles only
+- Email address change for user-tenant accounts, and automatic cleanup of accounts that never confirm their email
+- Re-applying as an Author after a rejection (ADMIN can activate the account as a Reader, then the Reader can apply again)
+- Admin staff profile page in Identity Server (staff keep the `/me` contract)
+- Reading history, follows, and a metered paywall for anonymous visitors
 - Multi-instance Gateway: distributed rate limiting, output cache, and config change notification (Redis or a broker). v1 runs one Gateway and polls `gateway_db`
 - Subscription usage analytics, quotas, and self-service key requests
 
@@ -1555,9 +2053,9 @@ This is the layout already scaffolded in the repo. Later implementation stays in
 - `src/backend/services/identity-service` — Api / Application / Domain / Infrastructure plus Tests
 - `src/backend/services/content`, `media`, `comments`, `engagement`, `search`, `notifications`, `settings`, `audit`
 - `src/backend/workers/search-indexer-worker`, `notification-dispatcher-worker`, `media-processor-worker`, `engagement-aggregator-worker`, `audit-projector-worker`
-- `src/webapps/admin-spa`, `src/webapps/user-spa`, `src/webapps/gateway-spa`, `src/webapps/design-system`
+- `src/webapps/admin-spa`, `src/webapps/gateway-spa` (Angular), `src/webapps/user-web` (Next.js, replacing the Angular `src/webapps/user-spa` scaffold), `src/webapps/design-system`
 - `deploy/docker-compose.yml` — IdentityServer, Gateway, services, workers, clients, Postgres, MongoDB, Redis, RabbitMQ, Azurite, Elasticsearch, Jaeger
 
 Identity Server stays a Duende host project, not a domain-service 4-layer API. Identity Service stays the 4-layer domain API that reads the user stores and owns profile data. Mobile remains a later client.
 
-Identity Server delivery status and the next slices are tracked in [`identity-server-implementation-plan.md`](identity-server-implementation-plan.md). The next Identity Server slice is the Admin Account Center.
+Identity Server delivery status is tracked in [`identity-server-implementation-plan.md`](identity-server-implementation-plan.md). Remaining Identity Server work is delivered through features F02 (registration and activation), F05 (profile page), F06 (account management), and F07 (author approval) in the [Feature roadmap](#feature-roadmap).

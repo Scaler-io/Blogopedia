@@ -9,7 +9,7 @@ description: Protects Blogopedia from silent breaking changes and contextless ed
 
 1. Identify the surface: contract, auth, event, shared library, route, token, or host helper.
 2. Read the current definition in the plan and in code.
-3. Search consumers in backend projects and both SPAs.
+3. Search consumers in backend projects, Admin SPA, Gateway SPA, and User web.
 4. Classify the change:
    - Compatible: additive field, new optional query, new screen using existing tokens
    - Breaking: rename, remove, type change, path change, claim change, token rename
@@ -20,7 +20,8 @@ description: Protects Blogopedia from silent breaking changes and contextless ed
 
 - Editing a DTO without checking SPA and service callers
 - Changing Gateway paths to match a new local preference
-- Renaming CSS tokens or utility classes without updating both SPAs
+- Renaming CSS tokens or utility classes without updating Admin SPA, Gateway SPA, and User web
+- Changing a released User web public URL (post, category, tag, author) without a permanent redirect and the user's agreement
 - Generating a second shared helper because the first one was not read
 - Copying Serilog, Swagger, health, correlation, request logging, or exception middleware into a service
 - Adding `Blogopedia.Shared` or `Blogopedia.Infrastructure` instead of using the existing shared projects

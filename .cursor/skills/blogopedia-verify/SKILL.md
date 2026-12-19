@@ -20,10 +20,13 @@ description: Verifies Blogopedia backend and frontend changes before finishing. 
 
 ## Frontend
 
-1. Build the touched SPA with `ng build`
-2. If both SPAs share a token or class change, build both
-3. Open the changed screens in the browser and check layout, theme, empty/error states, and navigation
-4. Confirm Admin and User still share the same palette, type, and Material theme
+1. Build the touched Angular SPA with `ng build`
+2. For User web, run `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` in `src/webapps/user-web`
+3. If a design-system token or class changed, build Admin SPA, Gateway SPA, and User web
+4. Open the changed screens in the browser and check layout, theme, empty/error states, and navigation
+5. Confirm all webapps still share the same palette and type
+6. For User web public pages, view the page source and confirm the content, `<title>`, description, canonical, Open Graph tags, and JSON-LD are in the server HTML. Run a mobile Lighthouse check on post detail when its rendering changed
+7. For User web auth or proxy changes, confirm no token appears in page source, Redux DevTools, `localStorage`, or browser network responses
 
 ## Compose and CI
 
@@ -38,6 +41,7 @@ description: Verifies Blogopedia backend and frontend changes before finishing. 
 - A controller reaches a repository or `DbContext`, or a service queries the store directly
 - Service Swagger examples were added to Hosting or Contracts
 - A screen introduces a local color or spacing system
+- User web sends a token to the browser, calls a domain service directly, or renders user Markdown without the sanitizer
 - Compose, Dockerfiles, or workflows were changed and the matching skill checks were skipped
 - Identity Server clients, scopes, resources, or secrets were added through code, seed data, migrations, or SQL instead of the Identity console, or a client secret appears in the diff
 - A feature or service was finished without creating or updating its `docs/postman/<service>/` collections, or a Postman file contains a token, key, or secret

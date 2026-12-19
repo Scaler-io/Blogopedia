@@ -9,15 +9,17 @@ Read `Docs/blogopedia-build-plan.md` before changing architecture, contracts, au
   - `Blogopedia.Contracts` — envelopes, shared result models (`Result<T>`, `ApiError`, `ApiException`), paging, cross-service constants and event names
   - `Blogopedia.Observability` — Serilog, enrichers, log sinks, logger helpers, and OpenTelemetry tracing to Jaeger
   - `Blogopedia.Hosting` — HTTP/worker bootstrap, OpenAPI/Swagger, health, correlation, and exception middleware
-- SPAs: `src/webapps/admin-spa` and `src/webapps/user-spa`
-- Shared frontend theme: `src/webapps/design-system` (green Blogopedia theme for both SPAs and Identity Server pages)
-- Do not add Angular apps to the .NET solution
+- Angular SPAs: `src/webapps/admin-spa` and `src/webapps/gateway-spa`
+- User web: `src/webapps/user-web`, a Next.js App Router app with SSR, Redux Toolkit, and a server-side OIDC session. It replaces the Angular `src/webapps/user-spa` scaffold; see `docs/user-web-implementation-plan.md`
+- Shared frontend theme: `src/webapps/design-system` (green Blogopedia theme for Admin SPA, Gateway SPA, User web, and Identity Server pages)
+- Do not add webapps to the .NET solution
 - Do not add `Blogopedia.Shared` or `Blogopedia.Infrastructure`. Reuse the three shared projects above.
 
 ## Always follow
 
 - `.cursor/rules/` guardrails
-- `.cursor/skills/` workflows for backend, shared libraries, frontend, design, change safety, verification, compose, CI/CD, and Identity Server configuration
+- `.cursor/skills/` workflows for backend, shared libraries, Angular frontend (`blogopedia-frontend`), User web (`blogopedia-user-web`), design, change safety, verification, compose, CI/CD, and Identity Server configuration
+- User web page designs come from the Stitch screens. Do not design User web pages before the matching screen is shared
 - New Identity Server clients, scopes, resources, and secrets are created in the Identity console (`/admin/identity`) through the Chrome DevTools MCP with `blogopedia-identity-config`, never through code, seed data, or SQL
 - New or changed service APIs are onboarded into Gateway (import, routes, clusters, publish, subscriptions) in the Gateway SPA portal through the Chrome DevTools MCP with `blogopedia-gateway-onboarding`, never through SQL, appsettings routes, or scripted management API writes
 - After finishing any feature, endpoint, auth change, or service, create or update its Postman collections in `docs/postman/<service>/` (one environment plus one collection per scenario, Identity Server login included) with `blogopedia-postman`, and run them with Newman when the stack is up. Never commit tokens, keys, or secrets
@@ -34,6 +36,7 @@ Read `Docs/blogopedia-build-plan.md` before changing architecture, contracts, au
 ## Ownership
 
 - Each service owns its store and models
-- Browser and mobile clients call Gateway only
-- Admin SPA uses the admin tenant. User SPA uses the user tenant
-- Both SPAs and Identity Server pages share one green visual theme from the design system
+- Browser and mobile clients call Gateway only. User web browser code calls its own Next.js server, which forwards to Gateway; it never calls a domain service
+- Admin SPA and Gateway SPA use the admin tenant. User web and Mobile use the user tenant
+- User web keeps tokens on its server. No token reaches the browser
+- All webapps and Identity Server pages share one green visual theme from the design system

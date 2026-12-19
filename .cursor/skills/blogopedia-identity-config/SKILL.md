@@ -69,6 +69,7 @@ If a secret is lost, generate a new one, update local storage, then revoke the o
 
 - Machine client: `POST http://localhost:5100/connect/token` with `grant_type=client_credentials`, the `client_id`, the secret from local storage, and the scope. Expect 200 and an access token whose `aud` is the API resource and whose `scope` contains the scope.
 - Interactive client: reopen `/admin/identity/clients/{id}` and confirm grant types, tenant, scopes, exact redirect URIs, and CORS origins. After the SPA OIDC work exists, sign in through the SPA.
+- User web uses the confidential web app template (`blogopedia-user-web`, tenant `user`, PKCE plus secret, no CORS origins). Its secret goes to `deploy/.env`; the settings are listed in `docs/user-web-implementation-plan.md`.
 - Take a screenshot of the saved client page.
 
 **Record.** The database is not in source control. Add the entries to the owning slice's todos in the plan: names, templates, grants, scopes, audience, redirect/post-logout/CORS URIs, and the secret's env key name. Never record secret values.

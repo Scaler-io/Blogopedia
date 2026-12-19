@@ -31,12 +31,12 @@ Do not add `Blogopedia.Shared` or `Blogopedia.Infrastructure`.
 
 ## Next implementation
 
-1. Continue with Gateway, Identity Service, and the remaining product APIs.
+1. Feature F01 in the [build plan roadmap](blogopedia-build-plan.md#feature-roadmap): shared bearer-token and permission policies for domain APIs, machine-token authorization for internal routes, a client-credentials `HttpClient` handler, and Redis cache registration.
+
+Gateway JWT validation and forwarded identity headers are done inside Gateway. The compose stack is in `deploy/`, and hosts enable Elasticsearch logging and Jaeger OTLP on the compose network.
 
 ## Deferred
 
-- Compose stack is in `deploy/`. Hosts enable Elasticsearch logging and Jaeger OTLP on the compose network.
-- Gateway JWT validation and forwarded identity headers
 - MassTransit logging enrichers
 - Per-service Swagger success examples on product controllers. Shared Hosting already documents versioned OpenAPI, correlation headers, and Blogopedia error examples. Each API adds its own `IOpenApiExample<T>` classes when that API's controllers land.
 - CI workflows

@@ -11,8 +11,8 @@ networks:
     internal: true
 ```
 
-- `blogopedia-edge`: Identity Server, Gateway, Admin SPA, User SPA. Notification Service also joins this network so Mailtrap SMTP can resolve and leave the host. Local override may also attach Postgres, MongoDB, Redis, RabbitMQ, Elasticsearch, and Jaeger when host ports are published for tooling.
-- `blogopedia-internal`: every app, worker, and platform container. Gateway, Identity Server, and Notification Service are dual-homed so they can reach APIs, stores, and outbound SMTP.
+- `blogopedia-edge`: Identity Server, Gateway, Admin SPA, Gateway SPA, User web. Notification Service also joins this network so Mailtrap SMTP can resolve and leave the host. Local override may also attach Postgres, MongoDB, Redis, RabbitMQ, Elasticsearch, and Jaeger when host ports are published for tooling.
+- `blogopedia-internal`: every app, worker, and platform container. Gateway, Identity Server, Notification Service, and User web are dual-homed. User web needs the internal network for Redis sessions and the internal Gateway and Identity Server URLs.
 
 Internal HTTP uses service DNS, for example `http://identity-service:8080`.
 
@@ -136,7 +136,7 @@ Same restore/publish pattern. Runtime image is `mcr.microsoft.com/dotnet/runtime
 
 ## SPA Dockerfile
 
-Place at `src/webapps/admin-spa/Dockerfile` or `src/webapps/user-spa/Dockerfile`. Context is `src/webapps`.
+For the Angular apps. Place at `src/webapps/admin-spa/Dockerfile` or `src/webapps/gateway-spa/Dockerfile`. Context is `src/webapps`.
 
 ```dockerfile
 FROM node:24-alpine AS build
@@ -156,6 +156,34 @@ EXPOSE 80
 
 Confirm the real `dist` output path from `angular.json` before writing the `COPY` line. nginx proxies `/api` to `http://gateway:8080`. SPAs still send OIDC browser redirects to the Identity Server public URL.
 
+## User web Dockerfile
+
+Place at `src/webapps/user-web/Dockerfile`. Context is `src/webapps` so the design system resolves. Requires `output: 'standalone'` in `next.config.ts`.
+
+```dockerfile
+FROM node:24-alpine AS build
+WORKDIR /src
+COPY design-system ./design-system
+COPY user-web/package.json user-web/package-lock.json ./user-web/
+WORKDIR /src/user-web
+RUN --mount=type=cache,id=blogopedia-npm,target=/root/.npm,sharing=locked npm ci
+COPY user-web ./
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm run build
+
+FROM node:24-alpine AS final
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=8080 HOSTNAME=0.0.0.0
+COPY --from=build --chown=node:node /src/user-web/.next/standalone ./
+COPY --from=build --chown=node:node /src/user-web/.next/static ./user-web/.next/static
+COPY --from=build --chown=node:node /src/user-web/public ./user-web/public
+USER node
+EXPOSE 8080
+CMD ["node", "user-web/server.js"]
+```
+
+With `turbopack.root` and `outputFileTracingRoot` set to `src/webapps`, `.next/standalone` places `server.js` under `user-web/`, so `.next/static` and `public` copy into `./user-web/` beside it. Secrets (OIDC client secret, session secret, Redis password) come from compose `environment` backed by `deploy/.env`, never build args. Healthcheck: `wget -q -O /dev/null http://127.0.0.1:8080/api/health`.
+
 ## Public vs internal ports
 
 Publish in the override file:
@@ -163,7 +191,8 @@ Publish in the override file:
 - Identity Server
 - Gateway
 - Admin SPA
-- User SPA
+- Gateway SPA
+- User web
 
 Keep unpublished in the base file:
 

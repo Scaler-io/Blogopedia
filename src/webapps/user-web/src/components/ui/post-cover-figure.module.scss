@@ -1,0 +1,95 @@
+@import 'mixins';
+
+.diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--bp-font-sans);
+  font-weight: $bp-weight-semibold;
+}
+
+.node-surface {
+  fill: var(--bp-color-surface);
+  stroke: var(--bp-color-line);
+}
+
+.node-accent {
+  fill: var(--bp-color-accent-soft);
+  stroke: var(--bp-color-accent);
+}
+
+.node-nav {
+  fill: var(--bp-color-nav);
+  stroke: var(--bp-color-nav);
+}
+
+.label-surface,
+.label-accent {
+  fill: var(--bp-color-ink);
+}
+
+.label-nav {
+  fill: var(--bp-color-nav-ink);
+}
+
+.arrow {
+  fill: none;
+  stroke: var(--bp-color-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.caption {
+  fill: var(--bp-color-ink-muted);
+  font-weight: $bp-weight-regular;
+}
+
+.cardFrame,
+.articleFrame {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--bp-color-line);
+  border-radius: var(--bp-radius-sm);
+  background: var(--bp-color-paper);
+}
+
+.cardFrame {
+  height: 100%;
+  padding: var(--bp-space-5);
+}
+
+.articleFrame {
+  gap: var(--bp-space-1);
+  margin: 0;
+  padding: var(--bp-space-4);
+}
+
+.articleFrame > div {
+  width: 100%;
+}
+
+.wide {
+  display: none;
+}
+
+.figcaption {
+  color: var(--bp-color-ink-muted);
+  font-size: var(--bp-font-sm);
+  text-align: center;
+}
+
+@include bp-up(lg) {
+  .articleFrame {
+    gap: var(--bp-space-2);
+    padding: var(--bp-space-5);
+  }
+
+  .wide {
+    display: block;
+  }
+
+  .compact {
+    display: none;
+  }
+}

@@ -1,0 +1,26 @@
+@import 'mixins';
+
+.searchForm:global(.bp-card) {
+  display: grid;
+  gap: var(--bp-space-3);
+  padding: var(--bp-space-4);
+  border-radius: var(--bp-radius-md);
+  box-shadow: none;
+}
+
+@include bp-up(md) {
+  .searchForm:global(.bp-card) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+
+.fieldNoMargin {
+  margin-bottom: 0;
+}
+
+.resultSummary {
+  margin: 0;
+  font-size: var(--bp-font-sm);
+  color: var(--bp-color-ink-muted);
+}

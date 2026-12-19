@@ -11,12 +11,12 @@ Treat these as breaking unless the user explicitly asks to change them:
 - Token claims, tenants, and role checks
 - Domain event names and payloads
 - Shared .NET public types
-- SPA routes and design-system tokens/class names
+- SPA routes, User web public URLs (post, category, tag, and author paths are indexed by search engines), and design-system tokens/class names
 
 Before editing a contract, DTO, event, route, or token:
 
 1. Read the current definition.
-2. Find consumers in services, workers, Gateway, and both SPAs.
+2. Find consumers in services, workers, Gateway, Admin SPA, Gateway SPA, and User web.
 3. Keep the change compatible, or stop and report the break.
 
 Do not rename public fields, routes, or CSS tokens as a drive-by cleanup.

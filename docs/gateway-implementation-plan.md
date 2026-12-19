@@ -83,6 +83,6 @@ The seeded bootstrap account `gateway-admin@blogopedia.dev` holds `Gateway-Admin
 
 - Multi-instance Gateway: distributed rate limiting and output cache, and push-based config change notification instead of polling
 - Subscription usage metrics, quotas, and per-subscription rate limits
-- Self-service subscription requests from the User SPA
+- Self-service subscription requests from User web
 - Onboarding the domain services' production routes (each service is imported once its API exists)
 - GitHub Actions workflows. When they are added, `blogopedia-gateway-spa` joins the container validate and Docker Hub matrices with the other images

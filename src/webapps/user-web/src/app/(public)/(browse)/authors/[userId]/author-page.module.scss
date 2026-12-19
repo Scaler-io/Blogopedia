@@ -1,0 +1,71 @@
+@import 'mixins';
+
+.profileCard {
+  display: grid;
+  gap: var(--bp-space-3);
+  padding: var(--bp-space-4);
+  border: 1px solid var(--bp-color-line);
+  border-radius: var(--bp-radius-md);
+  background: var(--bp-color-surface);
+}
+
+.avatarRow {
+  display: flex;
+  align-items: center;
+  gap: var(--bp-space-4);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--bp-space-8);
+  height: var(--bp-space-8);
+  border: 1px solid var(--bp-color-line);
+  border-radius: var(--bp-radius-pill);
+  background: var(--bp-color-accent-soft);
+  color: var(--bp-color-accent-strong);
+}
+
+.identity {
+  display: grid;
+  gap: var(--bp-space-1);
+}
+
+.kicker {
+  margin: 0;
+  color: var(--bp-color-accent);
+  font-size: var(--bp-font-xs);
+  font-weight: $bp-weight-semibold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--bp-font-xl);
+  font-weight: $bp-weight-semibold;
+  line-height: 1.2;
+}
+
+.headline {
+  margin: 0;
+  color: var(--bp-color-ink-muted);
+  font-size: var(--bp-font-sm);
+}
+
+.bio {
+  margin: 0;
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
+@include bp-up(lg) {
+  .profileCard {
+    padding: var(--bp-space-6);
+  }
+
+  .name {
+    font-size: var(--bp-font-2xl);
+  }
+}

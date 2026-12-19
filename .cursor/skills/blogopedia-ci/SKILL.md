@@ -38,8 +38,8 @@ Use `global.json` for the .NET SDK. Use Node 24 for every SPA.
 
 ## CI job order
 
-1. Build backend solution and every SPA (Admin, User, Gateway). Upload artifacts.
-2. Test: `dotnet test src/backend/Blogopedia.Backend.sln --filter "Category!=E2E"` and `ng test` for Admin SPA, User SPA, and Gateway SPA. Fail the pipeline on test failure. E2E tests run only in a job that starts the compose stack.
+1. Build backend solution, Admin SPA, Gateway SPA, and User web (`npm run build`). Upload artifacts.
+2. Test: `dotnet test src/backend/Blogopedia.Backend.sln --filter "Category!=E2E"`, `ng test` for Admin SPA and Gateway SPA, and `npm run lint`, `npm run typecheck`, `npm test` for User web. Fail the pipeline on test failure. E2E tests, including User web Playwright, run only in a job that starts the compose stack.
 3. Code analysis after a successful build.
 4. Container validate: `docker compose ... config` and build each Dockerfile. Do not push.
 
@@ -80,7 +80,7 @@ One image per runnable Blogopedia container this repo builds:
 - `blogopedia-engagement-aggregator`
 - `blogopedia-audit-projector`
 - `blogopedia-admin-spa`
-- `blogopedia-user-spa`
+- `blogopedia-user-web` (replaces `blogopedia-user-spa`)
 - `blogopedia-gateway-spa`
 
 When compose adds a new built image, add it to container validate and the Docker Hub matrix in the same change. Platform images such as Postgres stay upstream and are not pushed.

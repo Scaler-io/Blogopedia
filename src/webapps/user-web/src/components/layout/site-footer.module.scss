@@ -1,0 +1,75 @@
+@import 'mixins';
+
+.footer {
+  padding-block: var(--bp-space-6);
+  background: var(--bp-color-surface);
+  border-top: 1px solid var(--bp-color-line);
+}
+
+.grid {
+  display: grid;
+  gap: var(--bp-space-6);
+}
+
+@include bp-up(lg) {
+  .grid {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+}
+
+.brandColumn,
+.linkColumn {
+  display: grid;
+  align-content: start;
+  gap: var(--bp-space-1);
+}
+
+.brandRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bp-space-2);
+  font-family: var(--bp-font-serif);
+  font-size: var(--bp-font-lg);
+  font-weight: $bp-weight-semibold;
+  color: var(--bp-color-ink);
+  text-decoration: none;
+}
+
+.brandIcon {
+  color: var(--bp-color-accent);
+}
+
+.tagline {
+  margin: 0;
+  max-width: 24rem;
+  color: var(--bp-color-ink-muted);
+  font-size: var(--bp-font-sm);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--bp-font-xs);
+  font-weight: $bp-weight-semibold;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--bp-color-ink-muted);
+}
+
+.linkList {
+  display: grid;
+  gap: var(--bp-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--bp-font-sm);
+}
+
+.linkList a {
+  color: var(--bp-color-ink);
+  text-decoration: none;
+}
+
+.linkList a:hover,
+.linkList a:focus-visible {
+  color: var(--bp-color-accent);
+}

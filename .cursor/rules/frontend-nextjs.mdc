@@ -1,0 +1,33 @@
+---
+description: Next.js App Router guardrails for the Blogopedia User web app (SSR, SEO, server-side session, Redux Toolkit)
+globs: src/webapps/user-web/**
+alwaysApply: false
+---
+
+# Frontend Next.js (User web)
+
+User web lives in `src/webapps/user-web`. Follow `.cursor/skills/blogopedia-user-web/SKILL.md` and the decisions in `docs/user-web-implementation-plan.md`. Do not add Angular code to the old `src/webapps/user-spa` scaffold.
+
+- App Router only. Server Components by default; add `'use client'` only for state, effects, or browser events
+- Routes live in `src/app` route groups `(public)`, `(account)`, `(studio)`. Feature code lives in `src/features/<feature>/` (`components`, `server`, `state`). Shared UI in `src/components`, infrastructure in `src/lib`, store in `src/store`
+- The Next.js server is the confidential OIDC client `blogopedia-user-web`. Tokens stay in the Redis session. Never put an access token, refresh token, or secret in client code, Redux, `localStorage`, or a `NEXT_PUBLIC_` variable
+- Browser code calls only same-origin `/api/v1/**`. Server code calls Gateway through `src/lib/gateway`. Never call a domain service or Identity Server APIs from a component
+- Login, register, and password pages belong to Identity Server. Link to them; do not build them
+- Redux Toolkit and RTK Query for client state only, with a per-request store from `StoreProvider`. No Redux in Server Components, no module-level store
+- Server Actions for form writes that change server-rendered pages (validate with Zod, then `updateTag` or `revalidateTag`). RTK Query mutations for instant toggles
+- Every public page exports `generateMetadata`. Public reads use `'use cache'` with `cacheTag`; personalized parts stream in `<Suspense>`
+- Render user Markdown only through `src/lib/markdown` (sanitized). No `dangerouslySetInnerHTML` with user content
+- Styling: design-system `bp-*` classes and `--bp-*` tokens, plus CSS Modules that use tokens only. No Tailwind, CSS-in-JS runtime, Angular Material, or themed component library. Accessible behavior comes from Radix UI Primitives
+- Do not build page designs without the matching Stitch screen
+
+```tsx
+// BAD
+'use client';
+const token = localStorage.getItem('access_token');
+fetch('http://content-service:8080/api/v1/content/posts', { headers: { Authorization: `Bearer ${token}` } });
+<div style={{ color: '#1c1917' }} dangerouslySetInnerHTML={{ __html: post.bodyMarkdown }} />
+
+// GOOD (Server Component)
+const post = await getPublishedPost(slug); // src/lib/gateway, cached and tagged
+<article className={styles.article}><Markdown source={post.bodyMarkdown} /></article>
+```

@@ -1,0 +1,283 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keeping tokens off the browser with a Next.js BFF — Blogopedia</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="8289d4e029064841===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#10261d',
+        'ink-muted': '#4a675b',
+        'paper': '#eef6f1',
+        'surface': '#fbfefc',
+        'line': '#cfe0d6',
+        'accent': '#1b7a4a',
+        'accent-strong': '#146338',
+        'accent-soft': '#d9f3e4',
+        'on-accent': '#fbfefc',
+        'nav': '#0f3b2a',
+        'nav-ink': '#f4fbf7',
+        'success': '#166534',
+        'success-soft': '#dcfce7',
+        'warn': '#b42318',
+        'warn-soft': '#fee4e2',
+        'info': '#0f766e',
+        'info-soft': '#d7f3ef',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"STIX Two Text"', 'sans-serif'],
+        'headline': ['"STIX Two Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-paper text-ink font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Shared App Shell Header -->
+    <header class="bg-nav text-nav-ink border-b border-accent-strong">
+      <div class="max-w-6xl mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-lg min-w-0">
+          <a href="#home" class="inline-flex items-center gap-gutter-sm shrink-0">
+            <svg class="w-6 h-6 text-accent-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3c4.5 2.5 7 6.8 6.2 11.2-.5 2.7-2.6 5-6.2 6.8-3.6-1.8-5.7-4.1-6.2-6.8C5 9.8 7.5 5.5 12 3Z"></path>
+              <path d="M12 3v10"></path>
+              <circle cx="12" cy="14" r="1.25" fill="currentColor"></circle>
+            </svg>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-nav-ink tracking-tight">Blogopedia</span>
+          </a>
+
+          <nav aria-label="Primary" class="hidden lg:flex items-center gap-gutter-md">
+            <a href="#home" class="font-body text-body-sm text-accent-soft hover:text-nav-ink transition-colors duration-state-change ease-state-change py-1 shrink-0">
+              <span data-design-text-token="body-sm">Home</span>
+            </a>
+            <a href="#distributed-systems" class="font-body text-body-sm text-accent-soft hover:text-nav-ink transition-colors duration-state-change ease-state-change py-1 shrink-0">
+              <span data-design-text-token="body-sm">Distributed Systems</span>
+            </a>
+            <a href="#platform-security" aria-current="page" class="font-label text-label-sm text-nav-ink border-b-2 border-accent-soft py-1 shrink-0">
+              <span data-design-text-token="label-sm">Platform Security</span>
+            </a>
+            <a href="#frontend" class="font-body text-body-sm text-accent-soft hover:text-nav-ink transition-colors duration-state-change ease-state-change py-1 shrink-0">
+              <span data-design-text-token="body-sm">Frontend Engineering</span>
+            </a>
+            <a href="#data-search" class="font-body text-body-sm text-accent-soft hover:text-nav-ink transition-colors duration-state-change ease-state-change py-1 shrink-0">
+              <span data-design-text-token="body-sm">Data &amp; Search</span>
+            </a>
+            <a href="#search" class="font-body text-body-sm text-accent-soft hover:text-nav-ink transition-colors duration-state-change ease-state-change py-1 shrink-0">
+              <span data-design-text-token="body-sm">Search</span>
+            </a>
+            <a href="#studio" class="font-body text-body-sm text-accent-soft hover:text-nav-ink transition-colors duration-state-change ease-state-change py-1 shrink-0">
+              <span data-design-text-token="body-sm">Studio</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <a href="#register" class="inline-flex items-center px-gutter-md py-gutter-xs rounded border border-accent-soft text-nav-ink hover:bg-accent-strong transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Register</span>
+          </a>
+          <a href="#signin" class="inline-flex items-center px-gutter-md py-gutter-xs rounded bg-accent text-on-accent hover:bg-accent-strong transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Sign in</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Focused Editorial Reading Sheet -->
+    <main class="flex-1 px-page-margin py-section">
+      <article class="max-w-3xl mx-auto bg-surface border border-line rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+        <!-- Category & Back Link -->
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-accent-soft text-accent font-label text-label-sm">Platform Security</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Dec 12, 2026</span>
+          </div>
+          <a href="#home" class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-accent hover:text-accent-strong">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6"></path>
+            </svg>
+            <span data-design-text-token="label-sm">All articles</span>
+          </a>
+        </div>
+
+        <!-- Article Header -->
+        <header class="flex flex-col gap-gutter-md pb-gutter-lg border-b border-line">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-ink text-balance">
+            Keeping tokens off the browser with a Next.js BFF
+          </h1>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-ink-muted text-pretty">
+            Why Blogopedia pairs server-rendered public pages with an opaque HttpOnly session cookie and a Gateway proxy instead of storing OIDC tokens in browser storage.
+          </p>
+          <div class="flex items-center justify-between gap-gutter-md flex-wrap pt-gutter-xs">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-ink">
+              Written by <strong class="font-semibold">Claire Bennett</strong> · <span class="text-ink-muted">Principal Platform Architect</span>
+            </span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted tabular-nums">5 min read</span>
+          </div>
+        </header>
+
+        <!-- Minimal Inline SVG BFF Architecture Diagram (replaces boxy placeholder) -->
+        <figure class="bg-paper border border-line rounded p-gutter-lg flex flex-col gap-gutter-sm">
+          <svg viewBox="0 0 640 140" class="w-full h-32" role="img" aria-label="Next.js BFF and YARP Gateway token boundary architecture">
+            <rect x="16" y="28" width="144" height="72" rx="8" fill="#fbfefc" stroke="#cfe0d6" stroke-width="1.5"></rect>
+            <text x="88" y="58" text-anchor="middle" fill="#10261d" font-size="13" font-weight="600" font-family="Instrument Sans, sans-serif">Browser Client</text>
+            <text x="88" y="78" text-anchor="middle" fill="#4a675b" font-size="11" font-family="Source Code Pro, monospace">HttpOnly Cookie</text>
+
+            <path d="M160 64h46" stroke="#1b7a4a" stroke-width="1.5" stroke-linecap="round"></path>
+            <path d="m200 59 6 5-6 5" fill="none" stroke="#1b7a4a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+
+            <rect x="210" y="20" width="184" height="88" rx="8" fill="#d9f3e4" stroke="#1b7a4a" stroke-width="1.5"></rect>
+            <text x="302" y="52" text-anchor="middle" fill="#10261d" font-size="13" font-weight="600" font-family="Instrument Sans, sans-serif">Next.js BFF Server</text>
+            <text x="302" y="72" text-anchor="middle" fill="#146338" font-size="11" font-family="Source Code Pro, monospace">Confidential OIDC Client</text>
+            <text x="302" y="90" text-anchor="middle" fill="#146338" font-size="11" font-family="Source Code Pro, monospace">Tokens stored in Redis</text>
+
+            <path d="M394 64h46" stroke="#1b7a4a" stroke-width="1.5" stroke-linecap="round"></path>
+            <path d="m434 59 6 5-6 5" fill="none" stroke="#1b7a4a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+
+            <rect x="444" y="28" width="180" height="72" rx="8" fill="#0f3b2a"></rect>
+            <text x="534" y="58" text-anchor="middle" fill="#f4fbf7" font-size="13" font-weight="600" font-family="Instrument Sans, sans-serif">YARP Gateway &amp; APIs</text>
+            <text x="534" y="78" text-anchor="middle" fill="#d9f3e4" font-size="11" font-family="Source Code Pro, monospace">Bearer Header Attached</text>
+          </svg>
+          <figcaption data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted text-center">Figure 1 — Server-side token exchange keeps OIDC credentials off the browser while preserving correlation tracing.</figcaption>
+        </figure>
+
+        <!-- Clean Long-Form Essay Body (no extra box border) -->
+        <div class="flex flex-col gap-gutter-md max-w-prose">
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-ink text-pretty">
+            Public publishing platforms pull in two directions at once. Readers and search engines expect complete HTML on the first response, while signed-in members expect personalized feeds, bookmarks, and authoring tools without exposing bearer tokens to client scripts.
+          </p>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-ink text-pretty">
+            By treating the Next.js server as a confidential OIDC client, authorization codes are exchanged server-to-server and tokens stay inside Redis behind an opaque session cookie. Browser interactions call same-origin routes that attach the bearer header on the server before forwarding to the YARP Gateway.
+          </p>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-ink text-pretty">
+            This boundary keeps domain services completely unaware of cookies while giving every page clean Open Graph metadata, canonical links, and predictable correlation tracing from edge to database.
+          </p>
+        </div>
+
+        <!-- Tags -->
+        <div class="flex items-center gap-gutter-sm pt-gutter-sm">
+          <svg class="w-4 h-4 text-ink-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"></path>
+            <path d="M7 7h.01"></path>
+          </svg>
+          <span data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded bg-accent-soft text-accent font-mono text-mono-sm">#OIDC</span>
+          <span data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded bg-accent-soft text-accent font-mono text-mono-sm">#YARP</span>
+          <span data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded bg-accent-soft text-accent font-mono text-mono-sm">#Next.js</span>
+        </div>
+
+        <!-- Minimal Comments Empty State -->
+        <section class="pt-gutter-lg border-t border-line flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ink">Comments</h2>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted">0 replies</span>
+          </div>
+
+          <div class="p-gutter-lg rounded bg-paper border border-line flex items-start gap-gutter-md">
+            <div class="w-10 h-10 rounded bg-accent-soft text-accent flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10Z"></path>
+              </svg>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-ink">No comments yet</span>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Sign in to start a thoughtful discussion on this architecture note.</p>
+            </div>
+          </div>
+        </section>
+      </article>
+    </main>
+
+    <!-- Shared App Footer -->
+    <footer class="bg-surface border-t border-line">
+      <div class="max-w-6xl mx-auto px-page-margin py-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-gutter-xl">
+        <div class="md:col-span-6 flex flex-col gap-gutter-xs">
+          <div class="inline-flex items-center gap-gutter-sm">
+            <svg class="w-5 h-5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3c4.5 2.5 7 6.8 6.2 11.2-.5 2.7-2.6 5-6.2 6.8-3.6-1.8-5.7-4.1-6.2-6.8C5 9.8 7.5 5.5 12 3Z"></path>
+              <path d="M12 3v10"></path>
+            </svg>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ink">Blogopedia</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted max-w-sm">Editorial essays, engineering deep dives, and architecture notes published by the Blogopedia community.</p>
+        </div>
+        <div class="md:col-span-3 flex flex-col gap-gutter-xs">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted uppercase">Categories</span>
+          <a href="#distributed-systems" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Distributed Systems</span></a>
+          <a href="#platform-security" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Platform Security</span></a>
+          <a href="#frontend" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Frontend Engineering</span></a>
+          <a href="#data-search" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Data &amp; Search</span></a>
+        </div>
+        <div class="md:col-span-3 flex flex-col gap-gutter-xs">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted uppercase">Reader &amp; Studio</span>
+          <a href="#search" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Search articles</span></a>
+          <a href="#bookmarks" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Saved bookmarks</span></a>
+          <a href="#notifications" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Notifications</span></a>
+          <a href="#studio" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Author studio</span></a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+
+</body></html>

@@ -1,10 +1,12 @@
 ---
-description: Consistent Angular 22 NgModule frontend development for both Blogopedia SPAs
-globs: src/webapps/**/*.{ts,html,scss,json}
+description: Consistent Angular 22 NgModule frontend development for Admin SPA and Gateway SPA
+globs: src/webapps/admin-spa/**/*.{ts,html,scss,json},src/webapps/gateway-spa/**/*.{ts,html,scss,json}
 alwaysApply: false
 ---
 
 # Frontend Angular
+
+Applies to Admin SPA and Gateway SPA. User web is a Next.js app; see `frontend-nextjs.mdc`.
 
 Follow the Ecoeden-style SPA layout:
 
@@ -15,7 +17,7 @@ Follow the Ecoeden-style SPA layout:
 - Custom framework partials live in `src/assets/styles` and `src/webapps/design-system`
 - Images live in `src/assets/images`
 
-Admin SPA uses the admin tenant. User SPA uses the user tenant. Both call Gateway only.
+Admin SPA and Gateway SPA use the admin tenant and call Gateway only.
 
 Keep components `standalone: false`. Generate with the existing NgModule schematics.
 

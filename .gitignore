@@ -429,8 +429,13 @@ FodyWeavers.xsd
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
 
-# Angular / Node
+# Angular / Next.js / Node
 .angular/
+.next/
+out/
 dist/
 tmp/
 coverage/
+playwright-report/
+test-results/
+next-env.d.ts

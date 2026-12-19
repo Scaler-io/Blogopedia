@@ -1,0 +1,51 @@
+@import 'mixins';
+
+.intro {
+  display: grid;
+  gap: var(--bp-space-4);
+  padding-bottom: var(--bp-space-5);
+  border-bottom: 1px solid var(--bp-color-line);
+}
+
+.copy {
+  display: grid;
+  gap: var(--bp-space-1);
+  max-width: 42rem;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--bp-color-accent);
+  font-size: var(--bp-font-xs);
+  font-weight: $bp-weight-semibold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  color: var(--bp-color-ink);
+  font-size: var(--bp-font-xl);
+  font-weight: $bp-weight-semibold;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.lead {
+  margin: 0;
+  color: var(--bp-color-ink-muted);
+  font-size: var(--bp-font-sm);
+  text-wrap: pretty;
+}
+
+@include bp-up(lg) {
+  .title {
+    font-size: var(--bp-font-2xl);
+    line-height: 1.15;
+  }
+
+  .lead {
+    font-size: var(--bp-font-md);
+  }
+}

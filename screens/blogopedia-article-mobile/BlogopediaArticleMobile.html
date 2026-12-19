@@ -1,0 +1,185 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Keeping tokens off the browser — Blogopedia</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="8289d4e029064841===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#10261d',
+        'ink-muted': '#4a675b',
+        'paper': '#eef6f1',
+        'surface': '#fbfefc',
+        'line': '#cfe0d6',
+        'accent': '#1b7a4a',
+        'accent-strong': '#146338',
+        'accent-soft': '#d9f3e4',
+        'on-accent': '#fbfefc',
+        'nav': '#0f3b2a',
+        'nav-ink': '#f4fbf7',
+        'success': '#166534',
+        'success-soft': '#dcfce7',
+        'warn': '#b42318',
+        'warn-soft': '#fee4e2',
+        'info': '#0f766e',
+        'info-soft': '#d7f3ef',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"STIX Two Text"', 'sans-serif'],
+        'headline': ['"STIX Two Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-paper text-ink font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Contextual Mobile Header -->
+    <header class="bg-nav text-nav-ink border-b border-accent-strong px-page-margin h-14 flex items-center justify-between">
+      <a href="#home" class="inline-flex items-center gap-gutter-xs text-nav-ink">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"></path>
+        </svg>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">All articles</span>
+      </a>
+      <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-accent-strong text-accent-soft font-label text-label-sm">Platform Security</span>
+      <a href="#signin" class="font-label text-label-sm text-accent-soft">
+        <span data-design-text-token="label-sm">Sign in</span>
+      </a>
+    </header>
+
+    <!-- Main Mobile Article -->
+    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+      <article class="bg-surface border border-line rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Dec 12, 2026</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted tabular-nums">5 min read</span>
+        </div>
+
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-ink text-balance">
+          Keeping tokens off the browser with a Next.js BFF
+        </h1>
+
+        <p data-design-text-token="body-md" class="font-body text-body-md text-ink-muted text-pretty">
+          Why Blogopedia pairs server-rendered public pages with an opaque HttpOnly session cookie and a Gateway proxy.
+        </p>
+
+        <div class="py-gutter-sm border-y border-line flex flex-col gap-0.5">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink">Claire Bennett</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Principal Platform Architect</span>
+        </div>
+
+        <!-- Compact Inline SVG BFF Diagram -->
+        <figure class="bg-paper border border-line rounded p-gutter-md flex flex-col gap-gutter-xs">
+          <svg viewBox="0 0 300 96" class="w-full h-24" role="img" aria-label="Next.js BFF architecture diagram">
+            <rect x="6" y="20" width="76" height="48" rx="6" fill="#fbfefc" stroke="#cfe0d6" stroke-width="1.5"></rect>
+            <text x="44" y="42" text-anchor="middle" fill="#10261d" font-size="10" font-weight="600" font-family="Instrument Sans, sans-serif">Browser</text>
+            <text x="44" y="56" text-anchor="middle" fill="#4a675b" font-size="8.5" font-family="Source Code Pro, monospace">Cookie</text>
+
+            <path d="M84 44h22" stroke="#1b7a4a" stroke-width="1.5" stroke-linecap="round"></path>
+            <path d="m102 40 4 4-4 4" fill="none" stroke="#1b7a4a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+
+            <rect x="108" y="14" width="90" height="60" rx="6" fill="#d9f3e4" stroke="#1b7a4a" stroke-width="1.5"></rect>
+            <text x="153" y="40" text-anchor="middle" fill="#10261d" font-size="10" font-weight="600" font-family="Instrument Sans, sans-serif">Next.js BFF</text>
+            <text x="153" y="55" text-anchor="middle" fill="#146338" font-size="8.5" font-family="Source Code Pro, monospace">Redis Token</text>
+
+            <path d="M200 44h20" stroke="#1b7a4a" stroke-width="1.5" stroke-linecap="round"></path>
+            <path d="m216 40 4 4-4 4" fill="none" stroke="#1b7a4a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+
+            <rect x="222" y="20" width="72" height="48" rx="6" fill="#0f3b2a"></rect>
+            <text x="258" y="42" text-anchor="middle" fill="#f4fbf7" font-size="10" font-weight="600" font-family="Instrument Sans, sans-serif">YARP</text>
+            <text x="258" y="56" text-anchor="middle" fill="#d9f3e4" font-size="8.5" font-family="Source Code Pro, monospace">Bearer</text>
+          </svg>
+        </figure>
+
+        <div class="flex flex-col gap-gutter-md">
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-ink text-pretty">
+            Public publishing platforms pull in two directions at once. Readers and search engines expect complete HTML on the first response, while signed-in members expect personalized feeds and authoring tools without exposing bearer tokens.
+          </p>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-ink text-pretty">
+            By treating the Next.js server as a confidential OIDC client, authorization codes are exchanged server-to-server and tokens stay inside Redis behind an opaque session cookie.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-gutter-xs flex-wrap pt-gutter-xs">
+          <span data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded bg-accent-soft text-accent font-mono text-mono-sm">#OIDC</span>
+          <span data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded bg-accent-soft text-accent font-mono text-mono-sm">#YARP</span>
+          <span data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded bg-accent-soft text-accent font-mono text-mono-sm">#Next.js</span>
+        </div>
+
+        <section class="pt-gutter-md border-t border-line flex flex-col gap-gutter-sm">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ink">Comments</h2>
+          <div class="p-gutter-md rounded bg-paper border border-line flex items-center gap-gutter-sm">
+            <svg class="w-5 h-5 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10Z"></path>
+            </svg>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">No comments yet. Sign in to join the discussion.</span>
+          </div>
+        </section>
+      </article>
+    </main>
+  </div>
+
+
+</body></html>

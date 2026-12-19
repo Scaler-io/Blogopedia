@@ -1,0 +1,314 @@
+@import 'mixins';
+
+.header:global(.bp-nav) {
+  padding: 0;
+  border-bottom: 1px solid var(--bp-color-accent-strong);
+}
+
+.headerInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bp-space-3);
+  min-height: 3.5rem;
+}
+
+@include bp-up(xl) {
+  .headerInner {
+    gap: var(--bp-space-4);
+    min-height: 4rem;
+  }
+}
+
+.leftCluster {
+  display: flex;
+  align-items: center;
+  gap: var(--bp-space-5);
+  min-width: 0;
+}
+
+.header .brand {
+  gap: var(--bp-space-2);
+  font-weight: $bp-weight-semibold;
+  letter-spacing: -0.01em;
+  flex: 0 0 auto;
+}
+
+.desktopNav {
+  display: none;
+  align-items: center;
+  gap: var(--bp-space-4);
+}
+
+@include bp-up(xl) {
+  .desktopNav {
+    display: flex;
+  }
+}
+
+.header .navLink {
+  padding-block: var(--bp-space-1);
+  border-bottom: 2px solid transparent;
+  color: var(--bp-color-accent-soft);
+  font-size: var(--bp-font-sm);
+  white-space: nowrap;
+  transition: color 120ms ease-out;
+}
+
+.header .navLink:hover,
+.header .navLink:focus-visible {
+  color: var(--bp-color-nav-ink);
+}
+
+.header .navLinkActive {
+  border-bottom-color: var(--bp-color-accent-soft);
+  color: var(--bp-color-nav-ink);
+  font-weight: $bp-weight-semibold;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--bp-space-2);
+  flex: 0 0 auto;
+}
+
+.registerButton,
+.signInButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: auto;
+  padding: var(--bp-space-1) var(--bp-space-2);
+  border: 1px solid var(--bp-color-accent-soft);
+  border-radius: var(--bp-radius-sm);
+  font: inherit;
+  font-size: var(--bp-font-xs);
+  font-weight: $bp-weight-semibold;
+  line-height: 1.5;
+  white-space: nowrap;
+  transition: background-color 120ms ease-out;
+}
+
+// Mobile screens put Sign in (outlined) before Register (solid).
+.header .registerButton {
+  order: 2;
+  border-color: var(--bp-color-accent);
+  background: var(--bp-color-accent);
+  color: var(--bp-color-surface);
+}
+
+.header .registerButton:hover,
+.header .registerButton:focus-visible {
+  border-color: var(--bp-color-accent-strong);
+  background: var(--bp-color-accent-strong);
+}
+
+.signInButton {
+  order: 1;
+  background: transparent;
+  color: var(--bp-color-nav-ink);
+}
+
+.signInButton:disabled {
+  cursor: not-allowed;
+}
+
+.actions > :last-child {
+  order: 3;
+}
+
+@include bp-up(xl) {
+  .registerButton,
+  .signInButton {
+    padding: var(--bp-space-1) var(--bp-space-4);
+  }
+
+  .header .registerButton {
+    order: 1;
+    border-color: var(--bp-color-accent-soft);
+    background: transparent;
+    color: var(--bp-color-nav-ink);
+  }
+
+  .header .registerButton:hover,
+  .header .registerButton:focus-visible {
+    background: var(--bp-color-accent-strong);
+  }
+
+  .signInButton {
+    order: 2;
+    border-color: var(--bp-color-accent);
+    background: var(--bp-color-accent);
+    color: var(--bp-color-surface);
+  }
+}
+
+// Article context bar replaces brand and Register on mobile.
+.contextBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bp-space-2);
+  flex: 1;
+  min-width: 0;
+}
+
+.header .backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bp-space-1);
+  color: var(--bp-color-nav-ink);
+  font-size: var(--bp-font-xs);
+  font-weight: $bp-weight-semibold;
+  white-space: nowrap;
+}
+
+.contextBadge {
+  overflow: hidden;
+  padding: 0.125rem var(--bp-space-2);
+  border-radius: var(--bp-radius-pill);
+  background: var(--bp-color-accent-strong);
+  color: var(--bp-color-accent-soft);
+  font-size: var(--bp-font-xs);
+  font-weight: $bp-weight-semibold;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.withContext .leftCluster,
+.withContext .registerButton,
+.withContext .actions > :last-child {
+  display: none;
+}
+
+.withContext .signInButton {
+  padding-inline: 0;
+  border-color: transparent;
+  color: var(--bp-color-accent-soft);
+}
+
+@include bp-up(xl) {
+  .withContext .contextBar {
+    display: none;
+  }
+
+  .withContext .leftCluster,
+  .withContext .registerButton {
+    display: flex;
+  }
+
+  .withContext .signInButton {
+    padding-inline: var(--bp-space-4);
+    border-color: var(--bp-color-accent);
+    color: var(--bp-color-surface);
+  }
+}
+
+.mobileTrigger {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--bp-color-accent-soft);
+  border-radius: var(--bp-radius-sm);
+  background: transparent;
+  color: var(--bp-color-nav-ink);
+  cursor: pointer;
+}
+
+@include bp-up(xl) {
+  .mobileTrigger {
+    display: none;
+  }
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bp-color-ink);
+  opacity: 0.45;
+  z-index: 40;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(100%, var(--bp-auth-width));
+  padding: var(--bp-space-5);
+  background: var(--bp-color-surface);
+  color: var(--bp-color-ink);
+  border-left: 1px solid var(--bp-color-line);
+  box-shadow: var(--bp-shadow-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--bp-space-5);
+  overflow-y: auto;
+  z-index: 50;
+}
+
+.drawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bp-space-3);
+  padding-bottom: var(--bp-space-3);
+  border-bottom: 1px solid var(--bp-color-line);
+}
+
+.drawerTitle {
+  margin: 0;
+  font-size: var(--bp-font-lg);
+}
+
+.drawerDescription {
+  margin: var(--bp-space-1) 0 0;
+  font-size: var(--bp-font-xs);
+  color: var(--bp-color-ink-muted);
+}
+
+.drawerLinks {
+  display: grid;
+  gap: var(--bp-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drawerLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--bp-space-2) var(--bp-space-3);
+  border: 1px solid var(--bp-color-line);
+  border-radius: var(--bp-radius-sm);
+  color: var(--bp-color-ink);
+  font-weight: $bp-weight-semibold;
+  text-decoration: none;
+}
+
+.drawerLink:hover,
+.drawerLink:focus-visible {
+  border-color: var(--bp-color-accent);
+  background: var(--bp-color-accent-soft);
+  color: var(--bp-color-accent-strong);
+}
+
+.drawerSectionLabel {
+  margin: var(--bp-space-3) 0 var(--bp-space-1);
+  font-size: var(--bp-font-xs);
+  font-weight: $bp-weight-semibold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bp-color-ink-muted);
+}
+
+.drawerActions {
+  display: grid;
+  gap: var(--bp-space-2);
+  padding-top: var(--bp-space-4);
+  border-top: 1px solid var(--bp-color-line);
+}

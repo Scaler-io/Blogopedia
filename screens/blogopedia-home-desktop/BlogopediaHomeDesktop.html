@@ -1,0 +1,394 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blogopedia — Editorial Engineering Journal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="8289d4e029064841===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink': '#10261d',
+        'ink-muted': '#4a675b',
+        'paper': '#eef6f1',
+        'surface': '#fbfefc',
+        'line': '#cfe0d6',
+        'accent': '#1b7a4a',
+        'accent-strong': '#146338',
+        'accent-soft': '#d9f3e4',
+        'on-accent': '#fbfefc',
+        'nav': '#0f3b2a',
+        'nav-ink': '#f4fbf7',
+        'success': '#166534',
+        'success-soft': '#dcfce7',
+        'warn': '#b42318',
+        'warn-soft': '#fee4e2',
+        'info': '#0f766e',
+        'info-soft': '#d7f3ef',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"STIX Two Text"', 'sans-serif'],
+        'headline': ['"STIX Two Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-paper text-ink font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Shared App Shell Header -->
+    <header class="bg-nav text-nav-ink border-b border-accent-strong">
+      <div class="max-w-6xl mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-lg min-w-0">
+          <a href="#home" class="inline-flex items-center gap-gutter-sm shrink-0">
+            <svg class="w-6 h-6 text-accent-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3c4.5 2.5 7 6.8 6.2 11.2-.5 2.7-2.6 5-6.2 6.8-3.6-1.8-5.7-4.1-6.2-6.8C5 9.8 7.5 5.5 12 3Z"></path>
+              <path d="M12 3v10"></path>
+              <circle cx="12" cy="14" r="1.25" fill="currentColor"></circle>
+            </svg>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-nav-ink tracking-tight">Blogopedia</span>
+          </a>
+
+          <nav aria-label="Primary" class="hidden lg:flex items-center gap-gutter-md">
+            <a href="#home" aria-current="page" class="font-label text-label-sm text-nav-ink border-b-2 border-accent-soft py-1 shrink-0">
+              <span data-design-text-token="label-sm">Home</span>
+            </a>
+            <a href="#distributed-systems" class="font-body text-body-sm text-accent-soft hover:text-nav-ink transition-colors duration-state-change ease-state-change py-1 shrink-0">
+              <span data-design-text-token="body-sm">Distributed Systems</span>
+            </a>
+            <a href="#platform-security" class="font-body text-body-sm text-accent-soft hover:text-nav-ink transition-colors duration-state-change ease-state-change py-1 shrink-0">
+              <span data-design-text-token="body-sm">Platform Security</span>
+            </a>
+            <a href="#frontend" class="font-body text-body-sm text-accent-soft hover:text-nav-ink transition-colors duration-state-change ease-state-change py-1 shrink-0">
+              <span data-design-text-token="body-sm">Frontend Engineering</span>
+            </a>
+            <a href="#data-search" class="font-body text-body-sm text-accent-soft hover:text-nav-ink transition-colors duration-state-change ease-state-change py-1 shrink-0">
+              <span data-design-text-token="body-sm">Data &amp; Search</span>
+            </a>
+            <a href="#search" class="font-body text-body-sm text-accent-soft hover:text-nav-ink transition-colors duration-state-change ease-state-change py-1 shrink-0">
+              <span data-design-text-token="body-sm">Search</span>
+            </a>
+            <a href="#studio" class="font-body text-body-sm text-accent-soft hover:text-nav-ink transition-colors duration-state-change ease-state-change py-1 shrink-0">
+              <span data-design-text-token="body-sm">Studio</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <a href="#register" class="inline-flex items-center px-gutter-md py-gutter-xs rounded border border-accent-soft text-nav-ink hover:bg-accent-strong transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Register</span>
+          </a>
+          <a href="#signin" class="inline-flex items-center px-gutter-md py-gutter-xs rounded bg-accent text-on-accent hover:bg-accent-strong transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Sign in</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-page-margin py-gutter-xl flex flex-col gap-gutter-xl">
+      <!-- Editorial Intro & Topic Filter -->
+      <section class="flex flex-col gap-gutter-md pb-gutter-lg border-b border-line">
+        <div class="flex flex-col gap-gutter-xs max-w-2xl">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-accent tracking-wide uppercase">Editorial Engineering Journal</span>
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-ink text-balance">
+            Practical architecture, security, and frontend craft
+          </h1>
+          <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-ink-muted text-pretty">
+            Read long-form engineering articles reviewed and published by the Blogopedia editorial team.
+          </p>
+        </div>
+
+        <div id="journal-topics" class="flex items-center gap-gutter-sm flex-wrap pt-gutter-xs">
+          <button type="button" data-topic="all" class="journal-pill px-gutter-md py-gutter-xs rounded-full bg-accent text-on-accent font-label text-label-sm cursor-pointer transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-sm">All topics</span>
+          </button>
+          <button type="button" data-topic="Distributed Systems" class="journal-pill px-gutter-md py-gutter-xs rounded-full bg-surface border border-line text-ink-muted hover:text-ink hover:bg-accent-soft font-label text-label-sm cursor-pointer transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-sm">Distributed Systems</span>
+          </button>
+          <button type="button" data-topic="Platform Security" class="journal-pill px-gutter-md py-gutter-xs rounded-full bg-surface border border-line text-ink-muted hover:text-ink hover:bg-accent-soft font-label text-label-sm cursor-pointer transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-sm">Platform Security</span>
+          </button>
+          <button type="button" data-topic="Frontend Engineering" class="journal-pill px-gutter-md py-gutter-xs rounded-full bg-surface border border-line text-ink-muted hover:text-ink hover:bg-accent-soft font-label text-label-sm cursor-pointer transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-sm">Frontend Engineering</span>
+          </button>
+          <button type="button" data-topic="Data &amp; Search" class="journal-pill px-gutter-md py-gutter-xs rounded-full bg-surface border border-line text-ink-muted hover:text-ink hover:bg-accent-soft font-label text-label-sm cursor-pointer transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-sm">Data &amp; Search</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Featured Essay (Split Layout with Minimal SVG Architecture Graphic) -->
+      <section class="flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ink">Featured essay</h2>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-line rounded-md p-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <div class="lg:col-span-7 flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm flex-wrap">
+              <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-accent-soft text-accent font-label text-label-sm">Platform Security</span>
+              <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-success-soft text-success font-label text-label-sm">Featured</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Dec 12, 2026</span>
+            </div>
+
+            <h3 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink text-balance">
+              Keeping tokens off the browser with a Next.js BFF
+            </h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-ink-muted max-w-prose text-pretty">
+              Why Blogopedia pairs server-rendered public pages with an opaque HttpOnly session cookie and a Gateway proxy instead of storing OIDC tokens in browser storage.
+            </p>
+
+            <div class="pt-gutter-sm border-t border-line flex items-center justify-between gap-gutter-md flex-wrap">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-ink">By Claire Bennett</span>
+              <div class="flex items-center gap-gutter-xs">
+                <span data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded bg-paper border border-line font-mono text-mono-sm text-ink-muted">#OIDC</span>
+                <span data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded bg-paper border border-line font-mono text-mono-sm text-ink-muted">#YARP</span>
+                <span data-design-text-token="mono-sm" class="px-gutter-sm py-0.5 rounded bg-paper border border-line font-mono text-mono-sm text-ink-muted">#Next.js</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clean Inline SVG Architecture Illustration -->
+          <div class="lg:col-span-5 bg-paper border border-line rounded p-gutter-lg flex flex-col items-center justify-center gap-gutter-sm">
+            <svg viewBox="0 0 320 156" class="w-full h-36" role="img" aria-label="Next.js BFF token boundary diagram">
+              <!-- Browser Node -->
+              <rect x="12" y="44" width="84" height="56" rx="8" fill="#fbfefc" stroke="#cfe0d6" stroke-width="1.5"></rect>
+              <text x="54" y="68" text-anchor="middle" fill="#10261d" font-size="11" font-weight="600" font-family="Instrument Sans, sans-serif">Browser</text>
+              <text x="54" y="84" text-anchor="middle" fill="#4a675b" font-size="9.5" font-family="Source Code Pro, monospace">HttpOnly</text>
+              <!-- Arrow 1 -->
+              <path d="M96 72h26" stroke="#1b7a4a" stroke-width="1.5" stroke-linecap="round"></path>
+              <path d="m118 68 4 4-4 4" fill="none" stroke="#1b7a4a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+              <!-- BFF Node -->
+              <rect x="124" y="32" width="90" height="80" rx="8" fill="#d9f3e4" stroke="#1b7a4a" stroke-width="1.5"></rect>
+              <text x="169" y="62" text-anchor="middle" fill="#10261d" font-size="11" font-weight="600" font-family="Instrument Sans, sans-serif">Next.js BFF</text>
+              <text x="169" y="79" text-anchor="middle" fill="#146338" font-size="9.5" font-family="Source Code Pro, monospace">Redis Token</text>
+              <text x="169" y="93" text-anchor="middle" fill="#146338" font-size="9.5" font-family="Source Code Pro, monospace">Exchange</text>
+              <!-- Arrow 2 -->
+              <path d="M214 72h22" stroke="#1b7a4a" stroke-width="1.5" stroke-linecap="round"></path>
+              <path d="m232 68 4 4-4 4" fill="none" stroke="#1b7a4a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+              <!-- YARP Gateway -->
+              <rect x="238" y="44" width="70" height="56" rx="8" fill="#0f3b2a"></rect>
+              <text x="273" y="68" text-anchor="middle" fill="#f4fbf7" font-size="11" font-weight="600" font-family="Instrument Sans, sans-serif">YARP</text>
+              <text x="273" y="84" text-anchor="middle" fill="#d9f3e4" font-size="9.5" font-family="Source Code Pro, monospace">Bearer</text>
+              <text x="160" y="138" text-anchor="middle" fill="#4a675b" font-size="10" font-family="Instrument Sans, sans-serif">Zero OIDC tokens exposed in client storage</text>
+            </svg>
+          </div>
+        </article>
+      </section>
+
+      <!-- Latest Published Posts (2x2 Grid) -->
+      <section class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ink">Latest published posts</h2>
+          <a href="#search" class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-accent hover:text-accent-strong">
+            <span data-design-text-token="label-sm">Search archive</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"></path>
+              <path d="m13 6 6 6-6 6"></path>
+            </svg>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">
+          <!-- Post 1 -->
+          <article data-post-topic="Distributed Systems" class="journal-card h-full bg-surface border border-line hover:border-accent rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change ease-state-change">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-accent-soft text-accent font-label text-label-sm">Distributed Systems</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Dec 9, 2026</span>
+              </div>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ink">Designing editorial workflows with explicit state transitions</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-ink-muted text-pretty">Separating creator drafts from editorial approval prevents accidental publication and gives every status change a clear audit trail.</p>
+            </div>
+            <div class="pt-gutter-sm border-t border-line flex items-center justify-between gap-gutter-sm flex-wrap">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-ink">By Priya Nair</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted">#PostgreSQL #RabbitMQ</span>
+            </div>
+          </article>
+
+          <!-- Post 2 -->
+          <article data-post-topic="Frontend Engineering" class="journal-card h-full bg-surface border border-line hover:border-accent rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change ease-state-change">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-accent-soft text-accent font-label text-label-sm">Frontend Engineering</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Dec 7, 2026</span>
+              </div>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ink">One green theme across Next.js, Angular, and Razor pages</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-ink-muted text-pretty">How shared CSS custom properties and small semantic classes keep three different UI runtimes visually cohesive without duplicating palettes.</p>
+            </div>
+            <div class="pt-gutter-sm border-t border-line flex items-center justify-between gap-gutter-sm flex-wrap">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-ink">By Marcus Chen</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted">#Next.js #Design Systems</span>
+            </div>
+          </article>
+
+          <!-- Post 3 -->
+          <article data-post-topic="Distributed Systems" class="journal-card h-full bg-surface border border-line hover:border-accent rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change ease-state-change">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-accent-soft text-accent font-label text-label-sm">Distributed Systems</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Dec 5, 2026</span>
+              </div>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ink">Correlation IDs from edge request to background worker</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-ink-muted text-pretty">Propagating X-Correlation-Id through Next.js route handlers, YARP routes, domain APIs, and RabbitMQ consumers turns multi-service debugging into a single query.</p>
+            </div>
+            <div class="pt-gutter-sm border-t border-line flex items-center justify-between gap-gutter-sm flex-wrap">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-ink">By Claire Bennett</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted">#YARP #RabbitMQ #Observability</span>
+            </div>
+          </article>
+
+          <!-- Post 4 -->
+          <article data-post-topic="Data &amp; Search" class="journal-card h-full bg-surface border border-line hover:border-accent rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md transition-colors duration-state-change ease-state-change">
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-full bg-accent-soft text-accent font-label text-label-sm">Data &amp; Search</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted">Dec 3, 2026</span>
+              </div>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ink">Indexing published posts into Elasticsearch with workers</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-ink-muted text-pretty">Keeping full-text search eventually consistent through domain events so write latency on Content Service stays predictable.</p>
+            </div>
+            <div class="pt-gutter-sm border-t border-line flex items-center justify-between gap-gutter-sm flex-wrap">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-ink">By Priya Nair</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted">#RabbitMQ #Elasticsearch</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pt-gutter-sm flex items-center justify-between gap-gutter-md">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted tabular-nums">Page 1 of 2 (6 posts)</span>
+          <div class="flex items-center gap-gutter-sm">
+            <button type="button" disabled class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-surface border border-line text-ink-muted opacity-60 cursor-not-allowed">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6"></path>
+              </svg>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Previous</span>
+            </button>
+            <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-accent-soft border border-line text-accent hover:bg-accent hover:text-on-accent transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Next</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Shared App Footer -->
+    <footer class="bg-surface border-t border-line">
+      <div class="max-w-6xl mx-auto px-page-margin py-gutter-xl grid grid-cols-1 md:grid-cols-12 gap-gutter-xl">
+        <div class="md:col-span-6 flex flex-col gap-gutter-xs">
+          <div class="inline-flex items-center gap-gutter-sm">
+            <svg class="w-5 h-5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3c4.5 2.5 7 6.8 6.2 11.2-.5 2.7-2.6 5-6.2 6.8-3.6-1.8-5.7-4.1-6.2-6.8C5 9.8 7.5 5.5 12 3Z"></path>
+              <path d="M12 3v10"></path>
+            </svg>
+            <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-ink">Blogopedia</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-ink-muted max-w-sm">Editorial essays, engineering deep dives, and architecture notes published by the Blogopedia community.</p>
+        </div>
+        <div class="md:col-span-3 flex flex-col gap-gutter-xs">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted uppercase">Categories</span>
+          <a href="#distributed-systems" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Distributed Systems</span></a>
+          <a href="#platform-security" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Platform Security</span></a>
+          <a href="#frontend" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Frontend Engineering</span></a>
+          <a href="#data-search" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Data &amp; Search</span></a>
+        </div>
+        <div class="md:col-span-3 flex flex-col gap-gutter-xs">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-muted uppercase">Reader &amp; Studio</span>
+          <a href="#search" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Search articles</span></a>
+          <a href="#bookmarks" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Saved bookmarks</span></a>
+          <a href="#notifications" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Notifications</span></a>
+          <a href="#studio" class="font-body text-body-sm text-ink hover:text-accent"><span data-design-text-token="body-sm">Author studio</span></a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var pills = document.querySelectorAll('.journal-pill');
+      var cards = document.querySelectorAll('.journal-card');
+      pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          var topic = pill.getAttribute('data-topic');
+          pills.forEach(function (p) {
+            var active = p === pill;
+            p.classList.toggle('bg-accent', active);
+            p.classList.toggle('text-on-accent', active);
+            p.classList.toggle('bg-surface', !active);
+            p.classList.toggle('border', !active);
+            p.classList.toggle('border-line', !active);
+            p.classList.toggle('text-ink-muted', !active);
+          });
+          cards.forEach(function (c) {
+            var show = topic === 'all' || c.getAttribute('data-post-topic') === topic;
+            c.classList.toggle('hidden', !show);
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -85,7 +85,7 @@ jobs:
 
 ## build.yml
 
-Reusable. Check out, `actions/setup-dotnet` from `global.json`, restore and build `src/backend/Blogopedia.Backend.sln` in `Release`, publish hosts, `actions/setup-node` 24, `npm ci` and `ng build` for Admin SPA, User SPA, and Gateway SPA. Upload `build-output` and SPA `dist` artifacts with 14-day retention.
+Reusable. Check out, `actions/setup-dotnet` from `global.json`, restore and build `src/backend/Blogopedia.Backend.sln` in `Release`, publish hosts, `actions/setup-node` 24, `npm ci` and `ng build` for Admin SPA and Gateway SPA, `npm ci` and `npm run build` for User web (`src/webapps/user-web`). Upload `build-output`, SPA `dist`, and User web `.next/standalone` artifacts with 14-day retention.
 
 ## test.yml
 
@@ -93,7 +93,8 @@ Reusable. Download build artifacts only when tests need them. Always:
 
 - `dotnet test src/backend/Blogopedia.Backend.sln --configuration Release --no-restore --filter "Category!=E2E"` after restore, or restore then test. Tests marked `Category=E2E` need the compose stack and run only in a job that starts it
 - `npm ci` and `npm test -- --watch=false` in `src/webapps/admin-spa`
-- same for `src/webapps/user-spa` and `src/webapps/gateway-spa`
+- same for `src/webapps/gateway-spa`
+- `npm ci`, `npm run lint`, `npm run typecheck`, and `npm test` in `src/webapps/user-web` (Vitest, no watch). Playwright runs only in the compose E2E job
 
 Publish TRX or JUnit reports as artifacts. A failed test fails the job.
 
