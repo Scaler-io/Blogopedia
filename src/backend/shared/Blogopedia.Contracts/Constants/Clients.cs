@@ -7,6 +7,7 @@ public static class Clients
     public const string Mobile = "blogopedia-mobile";
     public const string GatewaySpa = "blogopedia-gateway-spa";
 
+    public const string IdentityServer = "svc-identity-server";
     public const string IdentityProfile = "svc-identity-profile";
     public const string Content = "svc-content";
     public const string Media = "svc-media";

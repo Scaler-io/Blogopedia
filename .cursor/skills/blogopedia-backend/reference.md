@@ -8,7 +8,7 @@ Groceteria-style hosts on Blogopedia layers. Copy the thin-host shape. Keep Blog
 |---|---|---|
 | `Groceteria.Shared` | `Blogopedia.Contracts` | Error envelope, paging, tenants, roles, permissions, clients, scopes, claims, header names, later event names |
 | `Groceteria.Infrastructure` logger | `Blogopedia.Observability` | Serilog, enrichers, console sink, optional Elasticsearch sink, OpenTelemetry tracing to Jaeger, `Here()`, `MethodEntered()`, `MethodExited()` |
-| Per-host Swagger, versioning, and middleware copies | `Blogopedia.Hosting` | `AddBlogopediaHost`, `UseBlogopediaHost`, worker host setup, Asp.Versioning registration, OpenAPI/Swagger UI, header attributes, example plumbing, `/health` |
+| Per-host Swagger, versioning, and middleware copies | `Blogopedia.Hosting` | `AddBlogopediaHost`, `UseBlogopediaHost`, worker host setup, Asp.Versioning registration, OpenAPI/Swagger UI, header attributes, example plumbing, `/health`, domain-API JWT policies, machine-token internals, client-credentials handler, Redis cache registration |
 
 Do not create `Blogopedia.Shared` or `Blogopedia.Infrastructure`.
 
@@ -28,6 +28,31 @@ app.Run();
 `AddBlogopediaHost` / `UseBlogopediaHost` are the shared Hosting entry points. Service DI registers only that host.
 
 Identity Server uses the same thin shape. It calls shared logging, correlation, health, and exception handling. It does not host Gateway `/api/v1` product APIs.
+
+## Domain-service platform kit (F01)
+
+Gateway and Identity Server keep their own authentication. A domain API opts in when it exposes endpoints:
+
+```csharp
+builder.AddBlogopediaHost();
+builder.Services.AddBlogopediaDomainApiAuthentication(builder.Configuration);
+builder.Services.AddBlogopediaClientCredentials(builder.Configuration);
+builder.Services.AddBlogopediaRedisCache(builder.Configuration); // only services that cache
+```
+
+A worker that calls an internal API opts in with:
+
+```csharp
+builder.AddBlogopediaWorkerHost();
+builder.Services.AddBlogopediaClientCredentials(builder.Configuration);
+builder.Services.AddHttpClient<IContentClient, ContentClient>()
+    .AddBlogopediaMachineToken(Scopes.ContentInternal);
+```
+
+- Public `/api/v1/**` validates audience `blogopedia-api` and uses `[Authorize(Policy = "tenant:user|perm:post:create")]`.
+- Internal `/internal/v1/**` accepts machine tokens only. User tokens are rejected. Use `[Authorize(Policy = "scope:content.internal|client:svc-comments")]` or `InternalApiPolicyName.For(...)`.
+- Inject `ICurrentUser` for `sub`, tenant, roles, and permissions. Do not trust Gateway identity headers as the authorization source.
+- Config sections: `Blogopedia:Authentication`, `Blogopedia:ClientCredentials`, `Blogopedia:Redis`. Redis can also read `REDIS_HOST`, `REDIS_PORT`, and `REDIS_PASSWORD`.
 
 ## Worker `Program.cs`
 

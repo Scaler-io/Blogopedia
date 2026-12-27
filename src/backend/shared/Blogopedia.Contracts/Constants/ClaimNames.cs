@@ -9,4 +9,5 @@ public static class ClaimNames
     public const string Role = "role";
     public const string Permission = "permission";
     public const string ClientId = "client_id";
+    public const string Scope = "scope";
 }

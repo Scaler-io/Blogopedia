@@ -20,15 +20,17 @@ public static class ElasticsearchLogConfiguration
         var indexName = ResolveIndexName(options.IndexPattern, environmentName);
         var dataSet = indexName.Replace(".", "-", StringComparison.Ordinal);
 
-        return logger.WriteTo.Elasticsearch(
-            [new Uri(options.Uri)],
-            opts =>
-            {
-                opts.DataStream = new DataStreamName("logs", dataSet);
-                opts.BootstrapMethod = options.AutoRegisterTemplate
-                    ? BootstrapMethod.Silent
-                    : BootstrapMethod.None;
-            });
+        return logger.WriteTo.Logger(sink => sink
+            .Filter.ByExcluding(HealthCheckLogFilter.IsHealthCheck)
+            .WriteTo.Elasticsearch(
+                [new Uri(options.Uri)],
+                opts =>
+                {
+                    opts.DataStream = new DataStreamName("logs", dataSet);
+                    opts.BootstrapMethod = options.AutoRegisterTemplate
+                        ? BootstrapMethod.Silent
+                        : BootstrapMethod.None;
+                }));
     }
 
     public static string ResolveIndexName(string indexPattern, string environmentName)

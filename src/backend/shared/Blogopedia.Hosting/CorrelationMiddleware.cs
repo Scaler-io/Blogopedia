@@ -18,6 +18,7 @@ public sealed class CorrelationMiddleware(RequestDelegate next)
         context.Response.Headers[HeaderNames.CorrelationId] = correlationId;
 
         using (LogContext.PushProperty("CorrelationId", correlationId))
+        using (LogContext.PushProperty("RequestPath", context.Request.Path.Value))
         {
             await next(context);
         }

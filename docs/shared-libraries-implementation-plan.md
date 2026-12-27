@@ -28,12 +28,13 @@ Do not add `Blogopedia.Shared` or `Blogopedia.Infrastructure`.
 | Shared Contracts, Observability, Hosting implementation | Done |
 | Wire Identity Server, Gateway, APIs, and workers | Done |
 | Identity Server first slice | Done |
+| F01 domain-service platform kit | Done |
 
 ## Next implementation
 
-1. Feature F01 in the [build plan roadmap](blogopedia-build-plan.md#feature-roadmap): shared bearer-token and permission policies for domain APIs, machine-token authorization for internal routes, a client-credentials `HttpClient` handler, and Redis cache registration.
+1. Feature F02 in the [build plan roadmap](blogopedia-build-plan.md#feature-roadmap): registration and email activation. Domain APIs opt into the F01 kit when their first endpoints land: `AddBlogopediaDomainApiAuthentication`, `AddBlogopediaClientCredentials`, and `AddBlogopediaRedisCache`.
 
-Gateway JWT validation and forwarded identity headers are done inside Gateway. The compose stack is in `deploy/`, and hosts enable Elasticsearch logging and Jaeger OTLP on the compose network.
+F01 delivered shared bearer-token validation for domain APIs, `tenant:<tenant>|perm:<permission>` policies, `ICurrentUser`, machine-token checks on `/internal/v1/**`, a cached client-credentials `HttpClient` handler, and Redis cache registration. Gateway JWT validation and forwarded identity headers stay inside Gateway. The compose stack is in `deploy/`, and hosts enable Elasticsearch logging and Jaeger OTLP on the compose network.
 
 ## Deferred
 

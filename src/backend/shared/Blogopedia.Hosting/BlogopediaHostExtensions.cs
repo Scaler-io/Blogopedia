@@ -74,6 +74,12 @@ public static class BlogopediaHostExtensions
             app.UseHttpsRedirection();
         }
 
+        if (app.Services.GetService<BlogopediaDomainApiAuthenticationMarker>() is not null)
+        {
+            app.UseAuthentication();
+            app.UseMiddleware<InternalMachineTokenMiddleware>();
+        }
+
         app.UseAuthorization();
         app.MapHealthChecks(HealthPaths.Health);
 

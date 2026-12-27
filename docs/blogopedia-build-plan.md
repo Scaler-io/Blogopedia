@@ -17,11 +17,11 @@ This document is the architecture and contract source. Slice status, completed w
 
 ### Completed so far
 
-Status as of 19 Dec 2026.
+Status as of 27 Dec 2026.
 
 | Area | Delivered |
 |---|---|
-| Shared libraries | `Blogopedia.Contracts` (envelopes, `Result<T>`, `ApiError`, paging, roles, permissions, client ids, header names, event contracts), `Blogopedia.Observability` (Serilog `Here()`, Elasticsearch sink, OpenTelemetry to Jaeger), `Blogopedia.Hosting` (`AddBlogopediaHost`, `AddBlogopediaWorkerHost`, API versioning, OpenAPI/Swagger, health, correlation, exception middleware, MassTransit RabbitMQ). Every host and worker boots through them |
+| Shared libraries | `Blogopedia.Contracts` (envelopes, `Result<T>`, `ApiError`, paging, roles, permissions, client ids, header names, event contracts), `Blogopedia.Observability` (Serilog `Here()`, Elasticsearch sink, OpenTelemetry to Jaeger), `Blogopedia.Hosting` (`AddBlogopediaHost`, `AddBlogopediaWorkerHost`, API versioning, OpenAPI/Swagger, health, correlation, exception middleware, MassTransit RabbitMQ, domain-API JWT policies, machine-token internals, client-credentials `HttpClient` handler, Redis cache registration). Every host and worker boots through them. Domain APIs and workers opt into the F01 kit when their first endpoints land |
 | Identity Server: admin tenant | Duende 8.1 on Postgres (`ids_config_db`, `ids_operational_db`, `admin_users_db`), admin login, generated six-digit 2FA, forgot and reset password, seeder for admin roles, permission maps, and bootstrap accounts, access tokens with `tenant`, `role`, and `permission` |
 | Identity Server: Admin Account Center | Change password, SMS phone verification, 2FA enable, disable, and channel switch through the shared `AdminSecurityCodeService` |
 | Identity Server: Identity console | `Identity-Admin` role and `identity-*` permissions; clients, grant types, scopes, API and identity resources, and show-once secrets at `/admin/identity/**` with step-up codes |
@@ -39,7 +39,6 @@ Not started yet:
 - All five workers are `Program.cs` scaffolds
 - Identity Server user tenant (`user_users_db`, `/user/account/**`) and account-management write APIs
 - User web server-side OIDC sign-in, live Gateway data, and Stitch designs for the studio, account, and signed-in screens (scaffold, blog boilerplate, and the home and article designs are done; see [`user-web-implementation-plan.md`](user-web-implementation-plan.md)). Mobile app does not exist yet
-- Shared domain-API authorization (Gateway is the only host that validates JWTs), client-credentials `HttpClient` helper, and Redis cache helper
 - No domain service API is onboarded into Gateway yet
 - `.github/workflows` is empty
 
@@ -87,7 +86,7 @@ Revised 19 Dec 2026 to add Reader and Author registration with email activation 
 | # | Feature | Owning services and workers | Screens | Depends on | Status |
 |---|---|---|---|---|---|
 | F00 | User web Next.js app and blog boilerplate | User web | Blog layout, home, post, category, tag, author, search, studio, and sign-in placeholders on mock data | — | Done |
-| F01 | Domain-service platform kit | `Blogopedia.Hosting`, `Blogopedia.Contracts` | — | — | Pending (next) |
+| F01 | Domain-service platform kit | `Blogopedia.Hosting`, `Blogopedia.Contracts` | — | — | Done |
 | F02 | Registration and email activation | Identity Server, Notification Service | Identity Server register (Reader or Author), confirm email, activation notices, user account center | — | Pending (next) |
 | F03 | User web sign-in | User web | Sign-in, sign-out, account menu | F00, F02 | Pending |
 | F04 | Media upload and processing | Media Service, Media Processor Worker | Shared upload component | F01 | Pending |
@@ -543,7 +542,7 @@ YARP is the only public HTTP entry for **Blogopedia business APIs**. IdentitySer
 
 Logs and traces are shared platform concerns. Each HTTP host and worker owns only its process settings. Shared setup lives in `Blogopedia.Observability` and is started by `AddBlogopediaHost` or `AddBlogopediaWorkerHost`.
 
-- Application logs: Serilog console locally, optional Elasticsearch sink per process. Each host keeps its own `Observability:Elasticsearch:IndexPattern`.
+- Application logs: Serilog console locally, optional Elasticsearch sink per process. Each host keeps its own `Observability:Elasticsearch:IndexPattern`. Logs whose request path is `/health` stay out of Elasticsearch so compose probes do not fill the log store.
 - Traces: OpenTelemetry tracing exported to Jaeger over OTLP. Jaeger is the trace store. The old Jaeger agent protocol is not the Blogopedia export path.
 - Trigger: each host keeps `Observability:OpenTelemetry`. Tracing starts only when that host sets `Enabled` to `true`.
 - Identity: each host sets its own `Observability:OpenTelemetry:ServiceName`, matching the process identity used in log index names, for example `Blogopedia.ContentService.Api` or `Blogopedia.Gateway`.
