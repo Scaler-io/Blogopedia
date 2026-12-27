@@ -8,7 +8,7 @@ This tracker sits beside [`blogopedia-build-plan.md`](blogopedia-build-plan.md) 
 - Shared logging, health, correlation, and exception handling come from `Blogopedia.Hosting` and `Blogopedia.Observability`.
 - Admin staff accounts are created by the seeder. Admin SPA has no public registration.
 - Persistence is Postgres only: `ids_config_db`, `ids_operational_db`, `admin_users_db`, and `user_users_db`.
-- Admin 2FA and password-reset publish `AdminTwoFactorCodeIssued` and `AdminPasswordResetRequested`. Development still logs the plaintext code and reset URL as a local fallback.
+- Admin 2FA and password-reset publish `AdminTwoFactorCodeIssued` and `AdminPasswordResetRequested`. Security codes are never logged. Development still logs the reset URL as a local fallback.
 - Identity Server pages use the shared design system (`bp-*` classes, Titillium Web). Field errors render under the input with `bp-field-error`, not in a banner.
 - Account forms post with antiforgery and validate on the server. jQuery AJAX (`wwwroot/js/auth-portal.js`) avoids full page refreshes but never replaces server checks. Store access goes through ASP.NET Identity or EF parameters only.
 - Every security code expires after 5 minutes and cannot be resent for 60 seconds. The server enforces the cooldown; the page timer only reflects it.
@@ -27,12 +27,13 @@ This tracker sits beside [`blogopedia-build-plan.md`](blogopedia-build-plan.md) 
 | Admin Account Center: change password, phone verification, 2FA settings, SMS delivery | Done |
 | Identity console: `Identity-Admin` role, clients, grant types, scopes, API and identity resources, secrets | Done |
 | Gateway JWT validation and SPA OIDC: Gateway validates tokens and forwards identity headers; Admin SPA and Gateway SPA sign in with PKCE. User web server-side OIDC moves to feature F03 ([User web plan](user-web-implementation-plan.md)) | Done |
-| User tenant: register as Reader or Author, email activation gate, user account center (feature F02). User 2FA stays deferred | Done |
+| User tenant: register as Reader or Author, email activation gate, user account center (feature F02) | Done |
+| User optional 2FA, phone verification, and User web OIDC (feature F03) | Done |
 | User profile page `/user/profile` over Identity Service profile data (feature F05) | Pending (next) |
 | Account-management write APIs (feature F06) | Pending |
 | Author registration approval (feature F07) | Pending |
 
-Progress: 7 of 10 slices done. Remaining slices are tracked as features in the [build plan roadmap](blogopedia-build-plan.md#feature-roadmap).
+Progress: 8 of 11 slices done. Remaining slices are tracked as features in the [build plan roadmap](blogopedia-build-plan.md#feature-roadmap).
 
 ## Done
 
@@ -56,6 +57,7 @@ Progress: 7 of 10 slices done. Remaining slices are tracked as features in the [
 - ~~Identity console at `/admin/identity/**` for the `Identity-Admin` role: clients from templates, grant types, scopes, redirect/CORS URIs, token lifetimes, API scopes, API resources, identity resources, and show-once hashed secrets~~
 - ~~DB-backed `identity-*` permission policies, 10-minute session-bound step-up unlock, `IdentityAdmin:Enabled` 404 switch, and `IdentityConfigurationChanged` audit events~~
 - ~~User tenant: `user_users_db`, Reader/Author registration, email activation, login gate, and `/user/account/manage` (feature F02)~~
+- ~~Optional user-tenant 2FA: Email or SMS, phone verification, `/user/account/login-with-2fa`, `/user/account/manage/phone`, `/user/account/manage/two-factor` (feature F03). 2FA stays off until the user enables it~~
 
 ## Admin tenant slice
 
@@ -74,9 +76,9 @@ Delivered:
 - Structured auth logs and OpenTelemetry traces to Jaeger
 - Identity Server pages use the shared green design-system theme, including the home page
 
-Admin 2FA is implemented in this slice even though the architecture plan originally listed two-factor authentication as deferred. The build plan now defers only user-tenant 2FA.
+Admin 2FA is implemented in this slice even though the architecture plan originally listed two-factor authentication as deferred. Optional user-tenant 2FA lands with feature F03. Authenticator apps stay deferred.
 
-After a successful admin password check, Identity Server generates a six-digit code, stores a hash for five minutes, and starts the 2FA challenge. Identity Server publishes `AdminTwoFactorCodeIssued` so Notification Service can email the code. Forgot-password publishes `AdminPasswordResetRequested` with the reset URL. Publish failures are logged and do not fail login. Development also logs the plaintext code and reset URL as a local fallback. Authenticator enrollment and recovery codes are not used.
+After a successful admin password check, Identity Server generates a six-digit code, stores a hash for five minutes, and starts the 2FA challenge. Identity Server publishes `AdminTwoFactorCodeIssued` so Notification Service can email the code. Forgot-password publishes `AdminPasswordResetRequested` with the reset URL. Publish failures are logged and do not fail login. Security codes are never logged. Development still logs the reset URL as a local fallback. Authenticator enrollment and recovery codes are not used.
 
 ## Admin Account Center slice
 
@@ -145,7 +147,7 @@ Navigation:
   - Generate a six-digit code with `RandomNumberGenerator`
   - Store only a SHA-256 hash of account id, security stamp, purpose, and code as an Identity authentication token, with its expiry and `IssuedAt`
   - Verify with a fixed-time hash compare, then remove the code token
-  - Publish `AdminSecurityCodeIssued` so Notification Service sends the code by email or SMS. Development also logs the code as the local fallback
+  - Publish `AdminSecurityCodeIssued` so Notification Service sends the code by email or SMS. Logs never include the code
   - `Purpose`: `Login`, `PasswordChange`, `PhoneVerify`, `TwoFactorToggle`
   - `Channel`: `Email`, `Sms`
   - Code tokens and `IssuedAt` scoped per purpose, so a code issued for one purpose never satisfies another
@@ -154,7 +156,7 @@ Navigation:
 - No authenticator apps, TOTP, recovery codes, or ASP.NET Identity token-provider codes (`GenerateTwoFactorTokenAsync`, `GenerateChangePhoneNumberTokenAsync`, `GeneratePasswordResetTokenAsync`) in Account Center flows. Forgot-password keeps its existing emailed reset link.
 - `Identity/AdminUser.cs`: add `TwoFactorChannel` and `PasswordChangedAt`. EF migration `AddAdminAccountSecurity` in `admin_users_db`. Existing admins default to `TwoFactorEnabled = true` and channel `Email`, so current behavior does not change.
 - After a password or 2FA change: `UpdateSecurityStampAsync`, re-sign the current session, and publish `AdminAccountSecurityChanged` for a security-notice email.
-- Safety: antiforgery on every POST, server-side validation, ASP.NET Identity or EF parameterized calls only, and `Here()` logs that never include codes or passwords outside the Development fallback.
+- Safety: antiforgery on every POST, server-side validation, ASP.NET Identity or EF parameterized calls only, and `Here()` logs that never include codes or passwords.
 
 ### Contracts
 
@@ -282,14 +284,23 @@ Delivered in feature F02:
 - `AccountRegistered`, `AccountEmailConfirmed`, `AccountLoggedIn`, `UserEmailConfirmationRequested`, `UserPasswordResetRequested`, and `AuthorApplicationSubmitted`
 - Identity console clients `blogopedia-user-web` and `blogopedia-mobile`
 
+## User optional 2FA slice
+
+Delivered in feature F03:
+
+- Optional user 2FA, off by default, matching the admin generated six-digit code pipeline
+- User 2FA cookie `blogopedia.ids.user.2fa` because the user tenant uses `AddIdentityCore`
+- `/user/account/login-with-2fa` when the account has 2FA enabled
+- Account center phone verification and two-factor enable, disable, and channel switch
+- `UserTwoFactorCodeIssued`, `UserSecurityCodeIssued`, and `UserAccountSecurityChanged`
+- Signed User web return tickets on register, confirm, login, and Account Center, with a user-tenant fallback to User web `/auth/login`
+
 ## Deferred
 
-- Account-event publishing beyond admin security events and the F02 user-tenant confirmation, reset, and account events
+- Account-event publishing beyond admin security events and the F02/F03 user-tenant confirmation, reset, 2FA, and account events
 - Seeded secrets for every `svc-*` and `worker-*` client (the Identity console can register them during development)
 - Identity console: CIBA, token exchange, DPoP, PAR, client claims, external identity providers, and export of console changes back into `IdentityCatalog`
 - Assigning `Identity-Admin` from the Admin SPA (waits for account-management write APIs)
 - Account-management write APIs, including ADMIN-initiated reset (feature F06)
-- User web OIDC wiring with the confidential `blogopedia-user-web` client (feature F03)
-- User-tenant 2FA
 - Authenticator apps and recovery codes
 - Production certificate and Duende license key

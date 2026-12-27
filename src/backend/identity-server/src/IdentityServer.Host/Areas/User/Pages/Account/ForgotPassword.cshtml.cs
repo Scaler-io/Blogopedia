@@ -11,7 +11,10 @@ namespace IdentityServer.Host.Areas.User.Pages.Account;
 
 [AllowAnonymous]
 [SecurityHeaders]
-public sealed class ForgotPasswordModel(UserAccountService accounts, Serilog.ILogger logger) : PageModel
+public sealed class ForgotPasswordModel(
+    UserAccountService accounts,
+    UserAuthReturnService authReturn,
+    Serilog.ILogger logger) : PageModel
 {
     [BindProperty]
     public InputModel Input { get; set; } = new();
@@ -48,7 +51,7 @@ public sealed class ForgotPasswordModel(UserAccountService accounts, Serilog.ILo
                 (user, token) => Url.Page(
                     "/Account/ResetPassword",
                     pageHandler: null,
-                    values: new { area = "User", userId = user.Id, token },
+                    values: new { area = "User", userId = user.Id, token, rid = authReturn.CurrentRid(HttpContext) },
                     protocol: Request.Scheme) ?? string.Empty,
                 cancellationToken);
 

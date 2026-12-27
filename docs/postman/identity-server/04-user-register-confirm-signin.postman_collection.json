@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "8d2c4f61-9b7a-4c3e-ae21-5f0b7d18c904",
     "name": "Identity Server / 04 User register, confirm, sign in",
-    "description": "Registers a Reader on the user tenant, refuses sign-in until email confirmation, then confirms and signs in.\n\nRun the requests in order. Confirmation uses a 24-hour link. After register, copy the confirmation URL from the Identity Server Development log into `confirmationUrl`:\n\ndocker logs blogopedia-identity-server-1 2>&1 | rg -o \"Development user email confirmation URL for .+: .+\" | tail -1\n\nThe collection creates a unique `postman-` email on each run. Identity Server has no public delete API for these test accounts, so leftover rows stay in `user_users_db`.\n\nPasswords and confirmation tokens stay in the environment as secrets and are never committed.",
+    "description": "Registers a Reader on the user tenant, refuses sign-in until email confirmation, then confirms and signs in.\n\nRun the requests in order. Open register with the User web returnUrl. Confirmation uses a 24-hour link that keeps a signed rid ticket. After register, copy the confirmation URL from the Identity Server Development log into `confirmationUrl`:\n\ndocker logs blogopedia-identity-server-1 2>&1 | rg -o \"Development user email confirmation URL for .+: .+\" | tail -1\n\nThe collection creates a unique `postman-` email on each run. Identity Server has no public delete API for these test accounts, so leftover rows stay in `user_users_db`.\n\nPasswords and confirmation tokens stay in the environment as secrets and are never committed.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -44,7 +44,7 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{identityUrl}}/user/account/register"
+        "url": "{{identityUrl}}/user/account/register?returnUrl=http%3A%2F%2Flocalhost%3A4301%2F"
       },
       "event": [
         {
@@ -91,7 +91,7 @@
             { "key": "__RequestVerificationToken", "value": "{{requestVerificationToken}}" }
           ]
         },
-        "url": "{{identityUrl}}/user/account/register"
+        "url": "{{identityUrl}}/user/account/register?returnUrl=http%3A%2F%2Flocalhost%3A4301%2F"
       },
       "event": [
         {
@@ -273,6 +273,11 @@
             "exec": [
               "pm.test('Confirmed Reader is redirected after sign-in', () => {",
               "    pm.expect(pm.response.code).to.be.oneOf([302, 303]);",
+              "});",
+              "pm.test('Sign-in returns through User web login', () => {",
+              "    const location = pm.response.headers.get('Location') || '';",
+              "    pm.expect(location).to.include('/auth/login');",
+              "    pm.expect(location).to.not.eql('/');",
               "});"
             ]
           }
@@ -309,6 +314,10 @@
               "});",
               "pm.test('Account center has a Back button', () => {",
               "    pm.expect(pm.response.text()).to.include('bp-account-back');",
+              "});",
+              "pm.test('Account center Back returns to User web', () => {",
+              "    pm.expect(pm.response.text()).to.include('http://localhost:4301');",
+              "    pm.expect(pm.response.text()).to.not.include('href=\"/\"');",
               "});"
             ]
           }

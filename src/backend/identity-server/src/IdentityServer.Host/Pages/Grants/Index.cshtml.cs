@@ -30,8 +30,13 @@ public class Index : PageModel
 
     public ViewModel View { get; set; } = default!;
 
-    public async Task OnGetAsync(CancellationToken ct)
+    public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
+        if (!IdentityServer.Host.Services.IdentityStaffAccess.IsStaff(User))
+        {
+            return NotFound();
+        }
+
         var grants = await _interaction.GetAllUserGrantsAsync(ct);
 
         var list = new List<GrantViewModel>();
@@ -63,6 +68,7 @@ public class Index : PageModel
         {
             Grants = list
         };
+        return Page();
     }
 
     [BindProperty]
@@ -70,6 +76,11 @@ public class Index : PageModel
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
+        if (!IdentityServer.Host.Services.IdentityStaffAccess.IsStaff(User))
+        {
+            return NotFound();
+        }
+
         await _interaction.RevokeUserConsentAsync(ClientId, ct);
         await _events.RaiseAsync(new GrantsRevokedEvent(User.GetSubjectId(), ClientId), ct);
         Telemetry.Metrics.GrantsRevoked(ClientId);

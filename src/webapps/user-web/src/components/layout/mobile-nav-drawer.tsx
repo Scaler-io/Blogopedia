@@ -5,15 +5,25 @@ import Link from 'next/link';
 import { BpIcon } from '@/components/icons/bp-icon';
 import type { Category } from '@/features/posts/types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import type { SessionUserSummary } from '@/store/slices/session-slice';
 import { selectMobileNavOpen, setMobileNavOpen } from '@/store/slices/ui-slice';
 import styles from './site-header.module.scss';
 
 export interface MobileNavDrawerProps {
   categories: readonly Category[];
   registerUrl: string;
+  accountCenterUrl: string;
+  isAuthenticated: boolean;
+  user: SessionUserSummary | null;
 }
 
-export function MobileNavDrawer({ categories, registerUrl }: MobileNavDrawerProps) {
+export function MobileNavDrawer({
+  categories,
+  registerUrl,
+  accountCenterUrl,
+  isAuthenticated,
+  user,
+}: MobileNavDrawerProps) {
   const open = useAppSelector(selectMobileNavOpen);
   const dispatch = useAppDispatch();
 
@@ -60,19 +70,24 @@ export function MobileNavDrawer({ categories, registerUrl }: MobileNavDrawerProp
                 </Link>
               </li>
               <li>
-                <Link href="/studio" className={styles.drawerLink} onClick={closeDrawer}>
+                <Link href="/studio" prefetch={false} className={styles.drawerLink} onClick={closeDrawer}>
                   <span>Author studio</span>
                   <BpIcon name="studio" size={16} />
                 </Link>
               </li>
               <li>
-                <Link href="/me/bookmarks" className={styles.drawerLink} onClick={closeDrawer}>
+                <Link href="/me/bookmarks" prefetch={false} className={styles.drawerLink} onClick={closeDrawer}>
                   <span>Bookmarks</span>
                   <BpIcon name="bookmark" size={16} />
                 </Link>
               </li>
               <li>
-                <Link href="/notifications" className={styles.drawerLink} onClick={closeDrawer}>
+                <Link
+                  href="/notifications"
+                  prefetch={false}
+                  className={styles.drawerLink}
+                  onClick={closeDrawer}
+                >
                   <span>Notifications</span>
                   <BpIcon name="notifications" size={16} />
                 </Link>
@@ -97,17 +112,28 @@ export function MobileNavDrawer({ categories, registerUrl }: MobileNavDrawerProp
           </div>
 
           <div className={styles.drawerActions}>
-            <a href={registerUrl} className="bp-button bp-button-block">
-              Register
-            </a>
-            <button
-              type="button"
-              className="bp-button-secondary bp-button-block"
-              disabled
-              title="Sign-in connects in feature F03"
-            >
-              Sign in (coming in F03)
-            </button>
+            {isAuthenticated && user ? (
+              <>
+                <p className={styles.drawerDescription}>Signed in as {user.name}</p>
+                <a href={accountCenterUrl} className="bp-button-secondary bp-button-block">
+                  Account center
+                </a>
+                <form action="/auth/logout" method="post">
+                  <button type="submit" className="bp-button bp-button-block">
+                    Sign out
+                  </button>
+                </form>
+              </>
+            ) : (
+              <>
+                <a href={registerUrl} className="bp-button bp-button-block">
+                  Register
+                </a>
+                <a href="/auth/login" className="bp-button-secondary bp-button-block">
+                  Sign in
+                </a>
+              </>
+            )}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

@@ -9,7 +9,7 @@ export interface EmptyStateProps {
   title: string;
   description: string;
   actionLabel?: string;
-  actionHref?: Route;
+  actionHref?: Route | (string & {});
 }
 
 export function EmptyState({
@@ -30,9 +30,15 @@ export function EmptyState({
       <p className={styles.description}>{description}</p>
       {actionLabel && actionHref ? (
         <div className="bp-actions mt-2">
-          <Link href={actionHref} className="bp-button-secondary">
-            {actionLabel}
-          </Link>
+          {typeof actionHref === 'string' && /^https?:\/\//.test(actionHref) ? (
+            <a href={actionHref} className="bp-button-secondary">
+              {actionLabel}
+            </a>
+          ) : (
+            <Link href={actionHref as Route} className="bp-button-secondary">
+              {actionLabel}
+            </Link>
+          )}
         </div>
       ) : null}
     </section>

@@ -49,6 +49,7 @@ public static class IdentityServerServiceCollectionExtensions
         services.PostConfigure<CookieAuthenticationOptions>(IdentityConstants.ApplicationScheme, ConfigureAdminCookie);
         services.AddAuthentication()
             .AddCookie(IdentityAuthenticationSchemes.User, ConfigureUserCookie)
+            .AddCookie(IdentityAuthenticationSchemes.UserTwoFactor, ConfigureUserTwoFactorCookie)
             .AddPolicyScheme(IdentityAuthenticationSchemes.Selector, "Blogopedia Identity", options =>
             {
                 options.ForwardDefaultSelector = SelectAuthenticationScheme;
@@ -132,12 +133,16 @@ public static class IdentityServerServiceCollectionExtensions
         services.AddScoped<UserAccountService>();
         services.AddScoped<AdminSecurityCodeService>();
         services.AddScoped<AdminTwoFactorCodeService>();
+        services.AddScoped<UserSecurityCodeService>();
+        services.AddScoped<UserTwoFactorCodeService>();
         services.AddScoped<IdentityConfigStepUpService>();
         services.AddScoped<IdentityConfigurationService>();
         services.AddScoped<IdentityConsoleContext>();
         services.AddScoped<AccountReturnService>();
+        services.AddScoped<UserAuthReturnService>();
         services.AddScoped<IIdentityEmailEventPublisher, MassTransitIdentityEmailEventPublisher>();
         services.AddSingleton<AdminTwoFactorCodeInbox>();
+        services.AddSingleton<UserTwoFactorCodeInbox>();
         services.AddSingleton<ClientTenantResolver>();
         services.AddTransient<IProfileService, TenantProfileService>();
         services.PostConfigure<AuthenticationOptions>(options =>
@@ -188,6 +193,15 @@ public static class IdentityServerServiceCollectionExtensions
         options.LogoutPath = "/user/account/logout";
         options.AccessDeniedPath = "/Account/AccessDenied";
         options.SlidingExpiration = true;
+    }
+
+    private static void ConfigureUserTwoFactorCookie(CookieAuthenticationOptions options)
+    {
+        options.Cookie.Name = IdentityAuthenticationSchemes.UserTwoFactorCookieName;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(10);
+        options.SlidingExpiration = false;
     }
 
     private static string SelectAuthenticationScheme(HttpContext context)

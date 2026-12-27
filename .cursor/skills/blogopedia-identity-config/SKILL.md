@@ -44,14 +44,7 @@ Copy this checklist:
 
 **Sign in.** `list_pages`, then `navigate_page` to `http://localhost:5100/admin/account/login`. Fill `Input.Username` = `identity-admin`, `Input.Password` = `Blogopedia-Identity-1!`, and submit. Do not use `admin` or `manager`; they are forbidden from the console by design.
 
-**Read codes.** Development logs every security code. Read only the code:
-
-```bash
-docker logs blogopedia-identity-server-1 2>&1 | rg -o "purpose Login channel \w+: \d{6}" | tail -1
-docker logs blogopedia-identity-server-1 2>&1 | rg -o "purpose IdentityConfigChange channel \w+: \d{6}" | tail -1
-```
-
-When Identity Server runs with `dotnet run`, read the same line from its console output. Do not query `AspNetUserTokens` or brute-force code hashes.
+**Read codes.** Security codes are never logged. Open Mailtrap Local at `http://127.0.0.1:3550`, read the latest matching email or SMS capture for the signed-in account, and use only the six-digit code. Do not print the code in chat, commits, logs, or docs. Do not query `AspNetUserTokens` or brute-force code hashes.
 
 **Unlock.** On any console page, click the unlock card's **Send code** button (`[data-resend]`), read the `IdentityConfigChange` code, fill `UnlockInput.Code`, and click **Unlock editing**. The unlock lasts 10 minutes for this browser session. "Editing is locked" means unlock again. Resend has a 60-second cooldown; five wrong codes void the code.
 

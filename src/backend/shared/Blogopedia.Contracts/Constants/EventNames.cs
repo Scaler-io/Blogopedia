@@ -10,6 +10,9 @@ public static class EventNames
     public const string AccountLoggedIn = "AccountLoggedIn";
     public const string UserEmailConfirmationRequested = "UserEmailConfirmationRequested";
     public const string UserPasswordResetRequested = "UserPasswordResetRequested";
+    public const string UserTwoFactorCodeIssued = "UserTwoFactorCodeIssued";
+    public const string UserSecurityCodeIssued = "UserSecurityCodeIssued";
+    public const string UserAccountSecurityChanged = "UserAccountSecurityChanged";
     public const string AuthorApplicationSubmitted = "AuthorApplicationSubmitted";
     public const string AdminTwoFactorCodeIssued = "AdminTwoFactorCodeIssued";
     public const string AdminPasswordResetRequested = "AdminPasswordResetRequested";

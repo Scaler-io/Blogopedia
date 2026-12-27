@@ -41,6 +41,7 @@ export function PrimaryNavLinks({
           <Link
             key={item.href}
             href={item.href}
+            prefetch={item.href === '/studio' ? false : undefined}
             className={active ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink}
             aria-current={active ? 'page' : undefined}
           >

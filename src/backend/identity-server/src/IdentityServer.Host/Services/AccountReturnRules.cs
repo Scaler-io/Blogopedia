@@ -10,8 +10,7 @@ public static class AccountReturnRules
     public const string ProtectorPurpose = "Blogopedia.Identity.AccountReturn";
 
     public static bool IsManagePath(PathString path) =>
-        path.StartsWithSegments("/admin/account/manage")
-        || path.StartsWithSegments("/user/account/manage");
+        path.StartsWithSegments("/admin/account/manage");
 
     public static bool IsSafeLocalReturnUrl(string? value)
     {

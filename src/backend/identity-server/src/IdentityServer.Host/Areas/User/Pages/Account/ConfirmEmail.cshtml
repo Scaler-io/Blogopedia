@@ -4,7 +4,7 @@
     ViewData["Title"] = "Confirm email — Blogopedia";
     ViewData["AuthEmblem"] = "email";
     ViewData["AuthHeaderActionText"] = "Sign in";
-    ViewData["AuthHeaderActionHref"] = "/user/account/login";
+    ViewData["AuthHeaderActionHref"] = UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/login");
 }
 
 <section class="bp-auth-split">
@@ -20,12 +20,12 @@
             <h2>@(Model.Succeeded ? "Email confirmed" : "Confirmation failed")</h2>
             <p class="bp-muted">@Model.Message</p>
         </header>
-        <a class="bp-button bp-button-block" href="/user/account/login">Sign in</a>
+        <a class="bp-button bp-button-block" href="@UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/login")">Sign in</a>
         @if (!Model.Succeeded)
         {
             <footer class="bp-auth-footer">
                 <span class="bp-muted">Need another link?</span>
-                <a href="/user/account/resend-confirmation">Resend confirmation</a>
+                <a href="@UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/resend-confirmation")">Resend confirmation</a>
             </footer>
         }
     </article>

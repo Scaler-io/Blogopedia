@@ -1,0 +1,54 @@
+@page "/user/account/login-with-2fa"
+@model IdentityServer.Host.Areas.User.Pages.Account.LoginWith2faModel
+@{
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
+    ViewData["Title"] = "Verify sign in — Blogopedia";
+    ViewData["AuthEmblem"] = "lock";
+    ViewData["AuthHeaderActionText"] = "Back to sign in";
+    ViewData["AuthHeaderActionHref"] = UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/login");
+    ViewData["AuthHeaderShowBack"] = true;
+}
+
+<section class="bp-auth-split">
+    <div class="bp-auth-intro">
+        <partial name="_AuthEmblem" />
+        <h1>Confirm this sign-in.</h1>
+        <p class="bp-muted">Enter the verification code issued for this login.</p>
+    </div>
+
+    <article class="bp-card bp-auth-card">
+        <header class="bp-auth-card-head">
+            <h2>Two-factor verification</h2>
+            <p class="bp-muted">Enter the verification code issued for this login and sent to <strong>@Model.MaskedDestination</strong>.</p>
+        </header>
+
+        <partial name="_FormErrors" />
+
+        <div class="bp-alert bp-alert-info" role="status" data-auth-status @(string.IsNullOrWhiteSpace(Model.StatusMessage) ? "hidden" : null)>
+            <partial name="/Pages/Shared/_AlertIcon.cshtml" model='"info"' />
+            <span data-auth-status-text>@Model.StatusMessage</span>
+        </div>
+
+        <form method="post" asp-page="/Account/LoginWith2fa">
+            <input type="hidden" asp-for="Input.ReturnUrl" />
+            <input type="hidden" asp-for="Input.RememberLogin" />
+            <input type="hidden" name="rid" value="@UserAuthReturn.CurrentRid(ViewContext.HttpContext)" />
+            <div class="bp-field">
+                <label asp-for="Input.Code">Verification code</label>
+                <div class="bp-field-control">
+                    <partial name="/Pages/Shared/_FieldIcon.cshtml" model='"code"' />
+                    <input class="bp-input bp-input-with-icon" asp-for="Input.Code" autocomplete="one-time-code" inputmode="numeric" placeholder="000000" autofocus required />
+                </div>
+                <span class="bp-field-error" asp-validation-for="Input.Code" data-field-error="Input.Code"></span>
+            </div>
+            <button class="bp-button bp-button-block" type="submit">Verify</button>
+            <button class="bp-button-link" type="submit" asp-page="/Account/LoginWith2fa" asp-page-handler="Resend" formnovalidate data-resend data-resend-wait="@Model.ResendWaitSeconds">Resend code</button>
+            <p class="bp-hint" data-resend-status hidden></p>
+        </form>
+
+        <footer class="bp-auth-footer">
+            <span class="bp-muted">Need to start over?</span>
+            <a href="@UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/login")">Back to sign in</a>
+        </footer>
+    </article>
+</section>

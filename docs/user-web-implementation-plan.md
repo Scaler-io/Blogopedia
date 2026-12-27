@@ -32,7 +32,7 @@ Scope of this plan is the foundation: scaffold, tooling, blog boilerplate pages 
 | Fonts | `next/font/google` Titillium Web 400, 600, 700, wired into `--bp-font-sans` | Self-hosted font, no layout shift, same type as the design system |
 | Images | `next/image` with a loader for Media Service URLs served through Gateway | Responsive images and Core Web Vitals |
 | Markdown | Rendered on the server with `react-markdown`, `remark-gfm`, and `rehype-sanitize` | User-authored content is untrusted. No `dangerouslySetInnerHTML` with raw content |
-| Security headers | `proxy.ts` sets a per-request CSP nonce (`script-src 'nonce-…' 'strict-dynamic'`, `frame-ancestors 'none'`). `next.config.ts` sets the other security headers. Mutating `/api/v1` calls check `Origin` | Defense in depth for a site that renders user content |
+| Security headers | `src/proxy.ts` sets a per-request CSP nonce (`script-src 'nonce-…' 'strict-dynamic'`, `frame-ancestors 'none'`). `next.config.ts` sets the other security headers. Mutating `/api/v1` calls check `Origin` | Defense in depth for a site that renders user content |
 | Configuration | Environment variables validated with Zod at startup in `src/lib/config`. Secrets never use the `NEXT_PUBLIC_` prefix | Fails fast and keeps secrets out of the client bundle |
 | Observability | `instrumentation.ts` registers the OpenTelemetry Node SDK, OTLP to Jaeger, service name `Blogopedia.UserWeb`. Structured JSON logs to stdout with `pino`, carrying the correlation id. `X-Correlation-Id` is created or forwarded on every Gateway call | Joins the existing Jaeger and log pipeline. Tokens, codes, and secrets are never logged |
 | Testing | Vitest, React Testing Library, and MSW for unit and component tests. Playwright for E2E against the compose stack. `tsc --noEmit`, ESLint flat config with `eslint-config-next`, Prettier | Fast unit loop plus real browser checks |
@@ -60,7 +60,7 @@ flowchart LR
 Request flows:
 
 1. Anonymous public page: a Server Component calls Gateway without a token through a cached fetcher tagged by entity. The response is HTML with metadata and JSON-LD.
-2. Signed-in page: `proxy.ts` sends a visitor without a session cookie to `/auth/login?returnUrl=…`. The route group layout loads the session, refreshes the access token when it is close to expiry, checks the required permission, and renders with data fetched using the bearer token.
+2. Signed-in page: `src/proxy.ts` sends a visitor without a session cookie to `/auth/login?returnUrl=…`. The route group layout loads the session, refreshes the access token when it is close to expiry, checks the required permission, and renders with data fetched using the bearer token.
 3. Client interaction: an RTK Query endpoint calls `/api/v1/...`. The route handler reads the session, adds the bearer token and correlation id, forwards to Gateway, and returns Gateway's status and envelope unchanged.
 
 Issuer split: inside compose the server reaches Identity Server at `http://identity-server:8080`, but tokens carry the browser-facing issuer `http://localhost:${IDENTITY_SERVER_PORT}`. The OIDC client discovers metadata over the internal URL, sends the browser to the public `authorize` and `endsession` endpoints, and validates the public issuer. This is the same split Gateway uses (`Gateway__Authentication__ValidIssuers`).
@@ -74,7 +74,7 @@ Issuer split: inside compose the server reaches Identity Server at `http://ident
 - The session stores access token, refresh token, id token, expiry, and a user summary: `sub`, `name`, `email`, `roles`, `permissions`. Its TTL follows the refresh token's absolute lifetime.
 - Refresh uses one-time rotating refresh tokens behind a per-session Redis lock so parallel requests do not reuse a spent token.
 - Logout deletes the session, revokes the refresh token at `/connect/revocation`, and redirects to `/connect/endsession` with `id_token_hint`.
-- Permission gating: `proxy.ts` checks only that a session exists. Route group layouts check permissions on the server (`requirePermission('post:create')`). Client components hide actions with a `selectHasPermission` selector. Gateway and the domain services still enforce every permission.
+- Permission gating: `src/proxy.ts` checks only that a session exists. Route group layouts check permissions on the server (`requirePermission('post:create')`). Client components hide actions with a `selectHasPermission` selector. Gateway and the domain services still enforce every permission.
 
 ## Routes
 
@@ -95,7 +95,7 @@ Profile editing (`/user/profile`), the account center (`/user/account/manage`), 
 ```text
 src/webapps/user-web/
   next.config.ts
-  proxy.ts                         # session presence check, CSP nonce
+  src/proxy.ts                     # session presence check, CSP nonce
   instrumentation.ts               # OpenTelemetry registration
   public/
   src/
@@ -164,7 +164,7 @@ src/webapps/user-web/
 - Gateway: no route or policy change. Tokens arrive with `client_id = blogopedia-user-web`. No CORS entry is needed because the browser only calls User web.
 - Compose: replace `user-spa` with `user-web`. Build context `src/webapps`, joins `blogopedia-edge` and `blogopedia-internal`, depends on healthy `gateway`, `identity-server`, and `redis`, healthcheck on `/api/health`, env for Gateway and Identity Server internal URLs, public issuer, client id, client secret, session secret, Redis connection, and OTLP endpoint.
 - CI: image `blogopedia-user-spa` becomes `blogopedia-user-web`. The test job runs `npm run lint`, `npm run typecheck`, and `npm test` for User web. Playwright runs only in the compose E2E job.
-- Postman: when phase 2 lands, add `docs/postman/identity-server/04-user-web-login-authorization-code.postman_collection.json` with the client secret as an empty `secret` variable.
+- Postman: `docs/postman/identity-server/05-user-web-login-authorization-code.postman_collection.json` with the client secret as an empty `secret` variable, plus `06-user-optional-2fa-pages` for the Identity Server 2FA page checks.
 - README: replace the `user-spa` Angular entries with `user-web` in phase 1.
 
 ## Phases
@@ -194,13 +194,13 @@ No authentication, no backend change, and no final page design. Pages are a work
 
 - [x] `blogopedia-user-web` client registered in the Identity console, secret stored outside the repo
 - [x] `Clients.UserWeb` constant
-- [ ] `openid-client` login, callback, and logout handlers with the issuer split
-- [ ] Redis session store, refresh with lock, revocation on logout
-- [ ] `proxy.ts` protection for `(account)` and `(studio)`, CSP nonce
-- [ ] `/api/v1/[...path]` proxy with bearer, correlation id, `Origin` check, and pass-through status and envelope
-- [ ] Session preload into Redux, `requirePermission` and `selectHasPermission`
-- [ ] Tests: session and refresh units, proxy handler, Playwright sign-in and sign-out with a seeded user-tenant account
-- [ ] Postman collection for the User web login
+- [x] `openid-client` login, callback, and logout handlers with the issuer split
+- [x] Redis session store, refresh with lock, revocation on logout
+- [x] `src/proxy.ts` protection for `(account)` and `(studio)`, CSP nonce
+- [x] `/api/v1/[...path]` proxy with bearer, correlation id, `Origin` check, and pass-through status and envelope
+- [x] Session preload into Redux, `requirePermission` and `selectHasPermission`
+- [x] Tests: session and refresh units, proxy handler. Playwright covers the Sign in link and anonymous `/me/bookmarks` redirect. Browser verification covers full Reader sign-in, optional 2FA, return URL, and sign-out
+- [x] Postman collection for the User web login
 
 ### Phase 3. Data and SEO plumbing (with roadmap F11)
 
@@ -222,7 +222,7 @@ Each remaining screen restyles or replaces its phase 1 boilerplate page inside i
 | Phase | Status |
 |---|---|
 | 1. Scaffold, tooling, and blog boilerplate | Done (roadmap F00) |
-| 2. Server-side authentication | Pending (next User web slice), roadmap F03 after the user tenant from F02 |
+| 2. Server-side authentication | Done (roadmap F03) |
 | 3. Data and SEO plumbing | Pending, lands with F11 |
 | 4. Screens | In progress: home and article screens done on mock data; other screens wait for Stitch |
 

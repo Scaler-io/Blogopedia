@@ -1,8 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using Blogopedia.Observability;
 using Duende.IdentityServer.Services;
+using IdentityServer.Host.Identity;
 using IdentityServer.Host.Pages;
 using IdentityServer.Host.Services;
+using Microsoft.AspNetCore.Identity;
 using IdentityServer.Host.Telemetry;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,8 +15,11 @@ namespace IdentityServer.Host.Areas.User.Pages.Account;
 [AllowAnonymous]
 [SecurityHeaders]
 public sealed class LoginModel(
+    UserManager<UserUser> userManager,
     UserSignInService signInService,
+    UserTwoFactorCodeService twoFactorCodes,
     IIdentityServerInteractionService interaction,
+    UserAuthReturnService authReturn,
     Serilog.ILogger logger) : PageModel
 {
     [BindProperty]
@@ -66,28 +71,32 @@ public sealed class LoginModel(
                 return this.Complete(Page());
             }
 
-            await signInService.CompleteSignInAsync(HttpContext, result.User, Input.RememberLogin, Input.ReturnUrl, cancellationToken);
-            return this.Complete(CompleteReturnUrl(Input.ReturnUrl));
+            if (!result.NeedsTwoFactor)
+            {
+                await userManager.ResetAccessFailedCountAsync(result.User);
+                await signInService.CompleteSignInAsync(HttpContext, result.User, Input.RememberLogin, Input.ReturnUrl, cancellationToken);
+                logger.Here().Information("User login completed without 2FA for {AccountId}", result.User.Id);
+                var destination = await authReturn.ResolveLoginRedirectAsync(
+                    HttpContext,
+                    interaction,
+                    Input.ReturnUrl,
+                    cancellationToken);
+                return this.Complete(Redirect(destination));
+            }
+
+            logger.Here().Information("User login requires 2FA for {AccountId}", result.User.Id);
+            await twoFactorCodes.IssueAndShareAsync(result.User, cancellationToken);
+            return this.Complete(RedirectToPage("/Account/LoginWith2fa", new
+            {
+                returnUrl = Input.ReturnUrl,
+                rememberLogin = Input.RememberLogin,
+                rid = authReturn.CurrentRid(HttpContext)
+            }));
         }
         finally
         {
             logger.Here().MethodExited();
         }
-    }
-
-    private IActionResult CompleteReturnUrl(string? returnUrl)
-    {
-        if (!string.IsNullOrWhiteSpace(returnUrl) && interaction.IsValidReturnUrl(returnUrl))
-        {
-            return Redirect(returnUrl);
-        }
-
-        if (Url.IsLocalUrl(returnUrl))
-        {
-            return Redirect(returnUrl!);
-        }
-
-        return Redirect("~/");
     }
 
     public sealed class InputModel

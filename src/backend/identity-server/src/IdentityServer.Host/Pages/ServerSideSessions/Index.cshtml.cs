@@ -35,7 +35,9 @@ public class IndexModel : PageModel
     public async Task<ActionResult> OnGetAsync(CancellationToken ct)
     {
         //Replace with an authorization policy check
-        if (HttpContext.Connection.IsRemote())
+        if (HttpContext.Connection.IsRemote()
+            || (User.Identity?.IsAuthenticated == true
+                && !IdentityServer.Host.Services.IdentityStaffAccess.IsStaff(User)))
         {
             return NotFound();
         }
@@ -61,7 +63,9 @@ public class IndexModel : PageModel
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
         //Replace with an authorization policy check
-        if (HttpContext.Connection.IsRemote())
+        if (HttpContext.Connection.IsRemote()
+            || (User.Identity?.IsAuthenticated == true
+                && !IdentityServer.Host.Services.IdentityStaffAccess.IsStaff(User)))
         {
             return NotFound();
         }

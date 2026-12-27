@@ -9,6 +9,10 @@ public static class EmailTemplateNames
     public const string AdminSecurityCodeSms = "admin-security-code-sms";
     public const string UserEmailConfirmation = "user-email-confirmation";
     public const string UserPasswordReset = "user-password-reset";
+    public const string UserTwoFactor = "user-two-factor";
+    public const string UserSecurityCode = "user-security-code";
+    public const string UserSecurityChanged = "user-security-changed";
+    public const string UserSecurityCodeSms = "user-security-code-sms";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -18,11 +22,15 @@ public static class EmailTemplateNames
         AdminSecurityChanged,
         AdminSecurityCodeSms,
         UserEmailConfirmation,
-        UserPasswordReset
+        UserPasswordReset,
+        UserTwoFactor,
+        UserSecurityCode,
+        UserSecurityChanged,
+        UserSecurityCodeSms
     ];
 
     public static string FileName(string templateName) =>
-        string.Equals(templateName, AdminSecurityCodeSms, StringComparison.OrdinalIgnoreCase)
+        templateName.EndsWith("-sms", StringComparison.OrdinalIgnoreCase)
             ? $"{templateName}.txt"
             : $"{templateName}.html";
 }

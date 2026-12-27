@@ -1,6 +1,7 @@
 using Duende.IdentityServer.Models;
 using Duende.IdentityServer.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace IdentityServer.Host.Pages.Ciba;
@@ -18,8 +19,14 @@ public class AllModel : PageModel
         _backchannelAuthenticationInteraction = backchannelAuthenticationInteractionService;
     }
 
-    public async Task OnGetAsync(CancellationToken ct)
+    public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
+        if (!IdentityServer.Host.Services.IdentityStaffAccess.IsStaff(User))
+        {
+            return NotFound();
+        }
+
         Logins = await _backchannelAuthenticationInteraction.GetPendingLoginRequestsForCurrentUserAsync(ct);
+        return Page();
     }
 }
