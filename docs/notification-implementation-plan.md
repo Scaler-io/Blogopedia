@@ -30,7 +30,7 @@ Deliver:
 - HTML templates in blob container `notification-templates` with `[placeholder]` tokens, Blogopedia green styling, Titillium Web, and inline unDraw illustrations
 - Pluggable `IEmailSender` with Mailtrap SMTP settings in configuration. Local compose sends to Mailtrap Local on `mailtrap-local:3535` with no SMTP auth
 - Retry of `Pending` and `Failed` rows, then `Dead` after max attempts
-- Development Identity Server logs of plaintext 2FA codes and reset URLs as a local fallback
+- Development Identity Server logs of reset URLs as a local fallback. Security codes stay out of logs and are read from Mailtrap
 - User-tenant confirmation, password-reset, optional 2FA, Account Center security codes, and security-change notices (`UserEmailConfirmationRequested`, `UserPasswordResetRequested`, `UserTwoFactorCodeIssued`, `UserSecurityCodeIssued`, `UserAccountSecurityChanged`)
 
 ## Deferred

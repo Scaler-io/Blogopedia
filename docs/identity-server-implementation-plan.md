@@ -8,7 +8,7 @@ This tracker sits beside [`blogopedia-build-plan.md`](blogopedia-build-plan.md) 
 - Shared logging, health, correlation, and exception handling come from `Blogopedia.Hosting` and `Blogopedia.Observability`.
 - Admin staff accounts are created by the seeder. Admin SPA has no public registration.
 - Persistence is Postgres only: `ids_config_db`, `ids_operational_db`, `admin_users_db`, and `user_users_db`.
-- Admin 2FA and password-reset publish `AdminTwoFactorCodeIssued` and `AdminPasswordResetRequested`. Development still logs the plaintext code and reset URL as a local fallback.
+- Admin 2FA and password-reset publish `AdminTwoFactorCodeIssued` and `AdminPasswordResetRequested`. Security codes are never logged. Development still logs the reset URL as a local fallback.
 - Identity Server pages use the shared design system (`bp-*` classes, Titillium Web). Field errors render under the input with `bp-field-error`, not in a banner.
 - Account forms post with antiforgery and validate on the server. jQuery AJAX (`wwwroot/js/auth-portal.js`) avoids full page refreshes but never replaces server checks. Store access goes through ASP.NET Identity or EF parameters only.
 - Every security code expires after 5 minutes and cannot be resent for 60 seconds. The server enforces the cooldown; the page timer only reflects it.
@@ -78,7 +78,7 @@ Delivered:
 
 Admin 2FA is implemented in this slice even though the architecture plan originally listed two-factor authentication as deferred. Optional user-tenant 2FA lands with feature F03. Authenticator apps stay deferred.
 
-After a successful admin password check, Identity Server generates a six-digit code, stores a hash for five minutes, and starts the 2FA challenge. Identity Server publishes `AdminTwoFactorCodeIssued` so Notification Service can email the code. Forgot-password publishes `AdminPasswordResetRequested` with the reset URL. Publish failures are logged and do not fail login. Development also logs the plaintext code and reset URL as a local fallback. Authenticator enrollment and recovery codes are not used.
+After a successful admin password check, Identity Server generates a six-digit code, stores a hash for five minutes, and starts the 2FA challenge. Identity Server publishes `AdminTwoFactorCodeIssued` so Notification Service can email the code. Forgot-password publishes `AdminPasswordResetRequested` with the reset URL. Publish failures are logged and do not fail login. Security codes are never logged. Development still logs the reset URL as a local fallback. Authenticator enrollment and recovery codes are not used.
 
 ## Admin Account Center slice
 
@@ -147,7 +147,7 @@ Navigation:
   - Generate a six-digit code with `RandomNumberGenerator`
   - Store only a SHA-256 hash of account id, security stamp, purpose, and code as an Identity authentication token, with its expiry and `IssuedAt`
   - Verify with a fixed-time hash compare, then remove the code token
-  - Publish `AdminSecurityCodeIssued` so Notification Service sends the code by email or SMS. Development also logs the code as the local fallback
+  - Publish `AdminSecurityCodeIssued` so Notification Service sends the code by email or SMS. Logs never include the code
   - `Purpose`: `Login`, `PasswordChange`, `PhoneVerify`, `TwoFactorToggle`
   - `Channel`: `Email`, `Sms`
   - Code tokens and `IssuedAt` scoped per purpose, so a code issued for one purpose never satisfies another
@@ -156,7 +156,7 @@ Navigation:
 - No authenticator apps, TOTP, recovery codes, or ASP.NET Identity token-provider codes (`GenerateTwoFactorTokenAsync`, `GenerateChangePhoneNumberTokenAsync`, `GeneratePasswordResetTokenAsync`) in Account Center flows. Forgot-password keeps its existing emailed reset link.
 - `Identity/AdminUser.cs`: add `TwoFactorChannel` and `PasswordChangedAt`. EF migration `AddAdminAccountSecurity` in `admin_users_db`. Existing admins default to `TwoFactorEnabled = true` and channel `Email`, so current behavior does not change.
 - After a password or 2FA change: `UpdateSecurityStampAsync`, re-sign the current session, and publish `AdminAccountSecurityChanged` for a security-notice email.
-- Safety: antiforgery on every POST, server-side validation, ASP.NET Identity or EF parameterized calls only, and `Here()` logs that never include codes or passwords outside the Development fallback.
+- Safety: antiforgery on every POST, server-side validation, ASP.NET Identity or EF parameterized calls only, and `Here()` logs that never include codes or passwords.
 
 ### Contracts
 

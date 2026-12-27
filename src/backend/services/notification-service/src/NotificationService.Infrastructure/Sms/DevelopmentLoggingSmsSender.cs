@@ -12,9 +12,8 @@ public sealed class DevelopmentLoggingSmsSender(Serilog.ILogger logger) : ISmsSe
         {
             cancellationToken.ThrowIfCancellationRequested();
             logger.Here().Information(
-                "Development SMS sender recorded message to {RecipientPhone}: {SmsBody}",
-                MaskPhone(message.To),
-                message.Body);
+                "Development SMS sender recorded a message to {RecipientPhone}",
+                MaskPhone(message.To));
             return Task.CompletedTask;
         }
         finally

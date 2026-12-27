@@ -30,11 +30,7 @@ Never create or change Gateway APIs, routes, clusters, or subscriptions by SQL, 
 - [ ] Record the onboarding in the owning slice
 ```
 
-**Sign in.** `list_pages`, then `navigate_page` to `http://localhost:${GATEWAY_SPA_PORT}` (read the port from `deploy/.env`, default 4202). The SPA redirects to `/admin/account/login`. Use `gateway-admin` / `Blogopedia-Gateway-1!`. Read only the 2FA code:
-
-```bash
-docker logs blogopedia-identity-server-1 2>&1 | rg -o "purpose Login channel \w+: \d{6}" | tail -1
-```
+**Sign in.** `list_pages`, then `navigate_page` to `http://localhost:${GATEWAY_SPA_PORT}` (read the port from `deploy/.env`, default 4202). The SPA redirects to `/admin/account/login`. Use `gateway-admin` / `Blogopedia-Gateway-1!`. Read the 2FA code from Mailtrap Local at `http://127.0.0.1:3550`. Never read it from Identity Server logs, and never print it.
 
 **Import.** APIs → **Import from OpenAPI**.
 

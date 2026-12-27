@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "9a71c0e4-2d58-4b6f-8e13-4c0f91a7d306",
     "name": "Identity Server / 06 User optional 2FA pages",
-    "description": "Checks the user-tenant 2FA and account-center security pages. Anonymous visitors are sent to the user login page. A signed-in Reader can open phone and two-factor settings. Codes stay in the Identity Server Development log as `purpose Login channel ...` or the matching Account Center purpose.\n\nThis collection does not enable 2FA. Use the browser for the interactive code step when a test account has 2FA turned on.",
+    "description": "Checks the user-tenant 2FA and account-center security pages. Anonymous visitors are sent to the user login page. A signed-in Reader can open phone and two-factor settings. Security codes are never logged; read them from the Mailtrap Local inbox at http://127.0.0.1:3550.\n\nThis collection does not enable 2FA. Use the browser for the interactive code step when a test account has 2FA turned on.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [

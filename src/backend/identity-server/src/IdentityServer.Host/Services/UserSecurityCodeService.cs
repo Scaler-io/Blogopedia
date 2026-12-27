@@ -181,12 +181,6 @@ public sealed partial class UserSecurityCodeService(
 
             if (environment.IsDevelopment())
             {
-                logger.Here().Information(
-                    "Development user security code for {AccountId} purpose {Purpose} channel {Channel}: {TwoFactorCode}",
-                    user.Id,
-                    purpose,
-                    resolvedChannel,
-                    code);
                 codeInbox.Remember(user.Id, purpose, code);
             }
 
