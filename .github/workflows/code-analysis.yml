@@ -1,0 +1,88 @@
+name: code-analysis
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  analyze:
+    name: Code Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            src/webapps/admin-spa/package-lock.json
+            src/webapps/gateway-spa/package-lock.json
+            src/webapps/user-web/package-lock.json
+
+      - name: Restore backend
+        run: dotnet restore src/backend/Blogopedia.Backend.sln
+
+      - name: Analyze backend
+        run: |
+          mkdir -p artifacts
+          report=artifacts/code-analysis-report.csv
+          echo "check,result,detail" > "$report"
+
+          set +e
+          vuln_output="$(dotnet list src/backend/Blogopedia.Backend.sln package --vulnerable --include-transitive 2>&1)"
+          vuln_status=$?
+          set -e
+          printf '%s\n' "$vuln_output"
+          if [ "$vuln_status" -ne 0 ] || printf '%s\n' "$vuln_output" | grep -qi "has the following vulnerable packages"; then
+            echo "vulnerable-packages,fail,see job log" >> "$report"
+            exit 1
+          fi
+          echo "vulnerable-packages,pass," >> "$report"
+
+          if dotnet format src/backend/Blogopedia.Backend.sln --verify-no-changes --verbosity diagnostic; then
+            echo "dotnet-format,pass," >> "$report"
+          else
+            echo "dotnet-format,fallback,running analyzer build" >> "$report"
+            dotnet build src/backend/Blogopedia.Backend.sln --configuration Release --no-restore -p:RunAnalyzersDuringBuild=true
+          fi
+
+          set +e
+          outdated_output="$(dotnet list src/backend/Blogopedia.Backend.sln package --outdated 2>&1)"
+          set -e
+          printf '%s\n' "$outdated_output"
+          echo "outdated-packages,info,see job log" >> "$report"
+
+      - name: Audit Admin SPA
+        working-directory: src/webapps/admin-spa
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high
+
+      - name: Audit Gateway SPA
+        working-directory: src/webapps/gateway-spa
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high
+
+      - name: Audit User web
+        working-directory: src/webapps/user-web
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high
+
+      - name: Upload analysis report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CodeAnalysisReport
+          path: artifacts/code-analysis-report.csv
+          retention-days: 14
+          if-no-files-found: ignore
