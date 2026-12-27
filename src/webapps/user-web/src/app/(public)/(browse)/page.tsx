@@ -18,7 +18,7 @@ import {
 } from '@/features/posts/server/loaders';
 import { buildPageMetadata, DEFAULT_DESCRIPTION } from '@/lib/seo/metadata';
 
-export function generateMetadata(): Metadata {
+export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
     title: 'Home',
     description: DEFAULT_DESCRIPTION,

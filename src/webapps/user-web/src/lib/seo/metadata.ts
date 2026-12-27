@@ -1,5 +1,6 @@
 import 'server-only';
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import { getServerEnv } from '@/lib/config/env';
 
 export const SITE_NAME = 'Blogopedia';
@@ -16,15 +17,25 @@ export interface PageMetadataInput {
   authorName?: string;
 }
 
-export function buildAbsoluteUrl(pathname: string): string {
-  const { SITE_URL } = getServerEnv();
-  const base = SITE_URL.endsWith('/') ? SITE_URL.slice(0, -1) : SITE_URL;
+function normalizeSiteUrl(siteUrl: string): string {
+  return siteUrl.endsWith('/') ? siteUrl.slice(0, -1) : siteUrl;
+}
+
+export async function getSiteUrl(): Promise<string> {
+  // SITE_URL is a runtime env var. Reading it during prerender would bake the
+  // image-build default into canonical, Open Graph, sitemap, and robots URLs.
+  await connection();
+  return normalizeSiteUrl(getServerEnv().SITE_URL);
+}
+
+export async function buildAbsoluteUrl(pathname: string): Promise<string> {
+  const base = await getSiteUrl();
   const path = pathname.startsWith('/') ? pathname : `/${pathname}`;
   return `${base}${path}`;
 }
 
-export function buildPageMetadata(input: PageMetadataInput): Metadata {
-  const canonicalUrl = buildAbsoluteUrl(input.canonicalPath);
+export async function buildPageMetadata(input: PageMetadataInput): Promise<Metadata> {
+  const canonicalUrl = await buildAbsoluteUrl(input.canonicalPath);
 
   return {
     title: input.title,

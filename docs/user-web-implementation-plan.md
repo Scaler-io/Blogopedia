@@ -147,7 +147,7 @@ src/webapps/user-web/
 
 ## SEO
 
-- `generateMetadata` on every public page: title template `%s · Blogopedia`, description from the post summary, canonical URL, Open Graph and Twitter cards, `article:published_time` and `article:author`.
+- `generateMetadata` on every public page: title template `%s · Blogopedia`, description from the post summary, canonical URL, Open Graph and Twitter cards, `article:published_time` and `article:author`. Canonical, Open Graph, sitemap, and robots URLs read the runtime `SITE_URL`, so one image can serve `http://localhost:4201` in development and the published host port in compose.
 - JSON-LD: `BlogPosting` for posts, `Person` for authors, `BreadcrumbList` for category and tag pages.
 - `sitemap.ts` lists published posts, categories, tags, and authors through Gateway. It switches to `generateSitemaps` when one file would pass 50,000 URLs.
 - `robots.ts` disallows `/me`, `/studio`, `/notifications`, `/auth`, and `/api`. Search result pages are `noindex, follow`.

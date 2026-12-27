@@ -11,7 +11,7 @@ import { getPublishedPosts } from '@/features/posts/server/loaders';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import styles from './search-page.module.scss';
 
-export function generateMetadata(): Metadata {
+export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
     title: 'Search',
     description: 'Search published articles across Blogopedia.',

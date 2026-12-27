@@ -19,6 +19,10 @@ test.describe('Blogopedia User web boilerplate smoke flow', () => {
         name: 'Practical architecture, security, and frontend craft',
       }),
     ).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      new RegExp(`^${new URL(page.url()).origin}`),
+    );
 
     await page
       .getByRole('link', { name: 'Keeping tokens off the browser with a Next.js BFF' })

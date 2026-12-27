@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { Titillium_Web } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { RuntimeMetadataMarker } from '@/components/layout/runtime-metadata-marker';
 import { SiteFooter } from '@/components/layout/site-footer';
-import { getServerEnv } from '@/lib/config/env';
-import { DEFAULT_DESCRIPTION, SITE_NAME } from '@/lib/seo/metadata';
+import { DEFAULT_DESCRIPTION, getSiteUrl, SITE_NAME } from '@/lib/seo/metadata';
 import { initialSessionState } from '@/store/slices/session-slice';
 import { StoreProvider } from '@/store/store-provider';
 import '@/styles/globals.scss';
@@ -15,10 +15,10 @@ const titilliumWeb = Titillium_Web({
   display: 'swap',
 });
 
-export function generateMetadata(): Metadata {
-  const { SITE_URL } = getServerEnv();
+export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = await getSiteUrl();
   return {
-    metadataBase: new URL(SITE_URL),
+    metadataBase: new URL(siteUrl),
     title: {
       default: SITE_NAME,
       template: `%s · ${SITE_NAME}`,
@@ -36,6 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <StoreProvider preloadedState={{ session: initialSessionState }}>
           <div className="bp-shell">
+            <RuntimeMetadataMarker />
             {children}
             <SiteFooter />
           </div>

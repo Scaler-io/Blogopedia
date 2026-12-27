@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { EmptyState } from '@/components/ui/empty-state';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 
-export function generateMetadata(): Metadata {
+export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
     title: 'Edit draft',
     description: 'Edit an existing article draft in the Blogopedia author studio.',

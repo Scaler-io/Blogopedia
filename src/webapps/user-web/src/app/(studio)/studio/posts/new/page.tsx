@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { EmptyState } from '@/components/ui/empty-state';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 
-export function generateMetadata(): Metadata {
+export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
     title: 'New draft',
     description: 'Start a new article draft in the Blogopedia author studio.',
