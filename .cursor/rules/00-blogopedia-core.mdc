@@ -17,3 +17,4 @@ alwaysApply: true
 - Onboard new or changed service APIs into Gateway through the Gateway SPA portal with the Chrome DevTools MCP, per `.cursor/rules/05-gateway-onboarding.mdc`.
 - After any feature or service work, create or update `docs/postman/<service>/` (environment plus one collection per scenario, Identity login kept current), per `.cursor/rules/06-postman-collections.mdc`.
 - Shared UI tokens and primitives belong in `src/webapps/design-system`. Admin SPA, Gateway SPA, User web, and Identity Server pages share that green theme.
+- Start every feature on `feature/<id>-<slug>` cut from `develop`. Never push to `main` or `develop`. Open pull requests with GitHub MCP. Follow `.cursor/rules/07-git-branching.mdc`.

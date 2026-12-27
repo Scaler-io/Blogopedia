@@ -1,0 +1,53 @@
+name: github-release
+
+on:
+  workflow_call:
+    outputs:
+      release_tag:
+        description: Release tag created by the workflow
+        value: ${{ jobs.release.outputs.release_tag }}
+      should_release:
+        description: Whether a new tag was created
+        value: ${{ jobs.release.outputs.should_release }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release_tag: ${{ steps.tag.outputs.release_tag }}
+      should_release: ${{ steps.tag.outputs.should_release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: tag
+        name: Read VERSION and decide whether to release
+        run: |
+          if [ ! -f VERSION ]; then
+            echo "VERSION file is missing"
+            exit 1
+          fi
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "VERSION must be MAJOR.MINOR.PATCH, got '$VERSION'"
+            exit 1
+          fi
+          RELEASE_TAG="v${VERSION}"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "Tag ${RELEASE_TAG} already exists; skipping release"
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: softprops/action-gh-release@v2
+        if: ${{ steps.tag.outputs.should_release == 'true' }}
+        with:
+          tag_name: ${{ steps.tag.outputs.release_tag }}
+          name: Release ${{ steps.tag.outputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true

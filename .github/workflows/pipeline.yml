@@ -1,0 +1,92 @@
+name: pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - "feature/**"
+      - "release/**"
+      - "hotfix/**"
+  pull_request:
+    branches:
+      - develop
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  workflow_dispatch:
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/build.yml
+
+  test:
+    name: Test
+    needs: [build]
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/test.yml
+
+  code_analysis:
+    name: Code Analysis
+    needs: [build]
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/code-analysis.yml
+
+  container_validate:
+    name: Container Validate
+    needs: [build]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/container-validate.yml
+
+  ci_gate:
+    name: CI Gate
+    if: always()
+    needs: [test, code_analysis, container_validate]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm CI jobs succeeded
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS_JSON"
+          echo "$NEEDS_JSON" | jq -e 'all(.[]; .result == "success")'
+
+  github_release:
+    name: GitHub Release
+    needs: [ci_gate]
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/github-release.yml
+
+  docker_build_push:
+    name: Docker Build & Push
+    needs: [github_release]
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.github_release.outputs.should_release == 'true' }}
+    uses: ./.github/workflows/docker-build-push.yml
+    with:
+      registry: ${{ vars.DOCKER_REGISTRY || 'docker.io' }}
+      namespace: ${{ vars.DOCKERHUB_NAMESPACE }}
+      tag: ${{ needs.github_release.outputs.release_tag }}
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}

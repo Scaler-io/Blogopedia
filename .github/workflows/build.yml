@@ -1,0 +1,72 @@
+name: build
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore and build backend
+        run: |
+          dotnet restore src/backend/Blogopedia.Backend.sln
+          dotnet build src/backend/Blogopedia.Backend.sln --configuration Release --no-restore
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            src/webapps/admin-spa/package-lock.json
+            src/webapps/gateway-spa/package-lock.json
+            src/webapps/user-web/package-lock.json
+
+      - name: Build Admin SPA
+        working-directory: src/webapps/admin-spa
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build Gateway SPA
+        working-directory: src/webapps/gateway-spa
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build User web
+        working-directory: src/webapps/user-web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload Admin SPA dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-spa-dist
+          path: src/webapps/admin-spa/dist
+          retention-days: 14
+
+      - name: Upload Gateway SPA dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: gateway-spa-dist
+          path: src/webapps/gateway-spa/dist
+          retention-days: 14
+
+      - name: Upload User web standalone
+        uses: actions/upload-artifact@v4
+        with:
+          name: user-web-standalone
+          path: src/webapps/user-web/.next/standalone
+          retention-days: 14

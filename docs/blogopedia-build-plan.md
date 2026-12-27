@@ -32,6 +32,7 @@ Status as of 27 Dec 2026.
 | User web boilerplate | Next.js 16 App Router (`src/webapps/user-web`) replacing `user-spa`: standalone Node 24 container, design-system styling, Redux Toolkit + RTK Query store, OTel + `pino`, Gateway client, blog layout and routes on contract-shaped mock fixtures, SEO metadata, sitemap, Vitest and Playwright tests (feature F00). Header, footer, home, archive, and article pages restyled to the Stitch "Blogopedia Home" and "Blogopedia Article" desktop and mobile screens (`screens/blogopedia-*`, reference `.cursor/skills/blogopedia-design-system/user-web-blog.md`) |
 | Compose | Every host, worker, Admin SPA, Gateway SPA, User web (`user-web`), and platform container (Postgres, MongoDB, Redis, RabbitMQ, Azurite, Elasticsearch, Kibana, Jaeger, Mailtrap Local, admin UIs) on `blogopedia-edge` and `blogopedia-internal` |
 | Postman | `docs/postman/identity-server` (discovery, machine token, admin login with PKCE) and `docs/postman/gateway` (six management and proxy scenarios) |
+| Branching | `develop` created from `main`. Feature work uses `feature/<id>-<slug>` branches. Releases tag `vMAJOR.MINOR.PATCH` from root `VERSION`. See [`branching-and-releases.md`](branching-and-releases.md) |
 
 Not started yet:
 
@@ -40,7 +41,6 @@ Not started yet:
 - Identity Server user tenant (`user_users_db`, `/user/account/**`) and account-management write APIs
 - User web server-side OIDC sign-in, live Gateway data, and Stitch designs for the studio, account, and signed-in screens (scaffold, blog boilerplate, and the home and article designs are done; see [`user-web-implementation-plan.md`](user-web-implementation-plan.md)). Mobile app does not exist yet
 - No domain service API is onboarded into Gateway yet
-- `.github/workflows` is empty
 
 ### Admin SPA
 
@@ -106,7 +106,7 @@ Revised 19 Dec 2026 to add Reader and Author registration with email activation 
 | F18 | Audit trail | Audit Service, Audit Projector Worker | Admin SPA audit log | F06, F07, F10, F16 | Pending |
 | F19 | Admin dashboard on live data | Admin SPA | Dashboard KPIs, pending author applications, review list, chart, moderation queue | F07, F10, F12, F13 | Pending |
 | F20 | Mobile app | `mobile-app` (React Native) | Reader and author screens | F11–F15, F17 | Pending |
-| F21 | CI/CD and production readiness | GitHub Actions, compose, Identity Server | — | runs alongside, finishes last | Pending |
+| F21 | CI/CD and production readiness | GitHub Actions, compose, Identity Server | — | runs alongside, finishes last | In progress |
 
 ### Feature scope
 
@@ -275,8 +275,10 @@ Revised 19 Dec 2026 to add Reader and Author registration with email activation 
 **F21. CI/CD and production readiness**
 
 - GitHub Actions: build and test, code analysis, container validation, Docker Hub image matrix including `gateway-spa`, GitHub releases
+- Branching: `develop` from `main`, `feature/<id>-<slug>` branches, semver tags `vMAJOR.MINOR.PATCH` from root `VERSION`. See [`branching-and-releases.md`](branching-and-releases.md)
 - Production signing certificate and Duende license key, production Azure Table and Blob storage, secrets outside source control
 - Security review of token lifetimes, CSP, and rate limits; load check of public read paths
+- Compose E2E and User web Playwright in CI after the default pipeline is green
 
 ## Product boundaries
 

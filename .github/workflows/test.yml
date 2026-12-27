@@ -1,0 +1,89 @@
+name: test
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: blogopedia
+          POSTGRES_PASSWORD: blogopedia-local-postgres
+          POSTGRES_DB: blogopedia
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U blogopedia -d blogopedia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: blogopedia
+      POSTGRES_PASSWORD: blogopedia-local-postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Create Postgres databases
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          export PGPASSWORD="$POSTGRES_PASSWORD"
+          psql -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d blogopedia -v ON_ERROR_STOP=1 -f deploy/postgres/init/01-create-databases.sql
+          psql -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d blogopedia -v ON_ERROR_STOP=1 -c "CREATE DATABASE gateway_tests_db;"
+
+      - name: Test backend
+        run: |
+          dotnet restore src/backend/Blogopedia.Backend.sln
+          dotnet test src/backend/Blogopedia.Backend.sln --configuration Release --no-restore --filter "Category!=E2E" --logger "trx;LogFileName=backend-tests.trx" --results-directory TestResults
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            src/webapps/admin-spa/package-lock.json
+            src/webapps/gateway-spa/package-lock.json
+            src/webapps/user-web/package-lock.json
+
+      - name: Test Admin SPA
+        working-directory: src/webapps/admin-spa
+        run: |
+          npm ci
+          npm test -- --watch=false
+
+      - name: Test Gateway SPA
+        working-directory: src/webapps/gateway-spa
+        run: |
+          npm ci
+          npm test -- --watch=false
+
+      - name: Test User web
+        working-directory: src/webapps/user-web
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+
+      - name: Upload backend test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: TestResults
+          retention-days: 14
+          if-no-files-found: ignore
