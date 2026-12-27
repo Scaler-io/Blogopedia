@@ -57,6 +57,7 @@ public sealed class LogoutModel(
             {
                 LogoutId ??= await interaction.CreateLogoutContextAsync(cancellationToken);
                 await HttpContext.SignOutAsync(IdentityAuthenticationSchemes.User);
+                await HttpContext.SignOutAsync(IdentityAuthenticationSchemes.UserTwoFactor);
                 await events.RaiseAsync(new UserLogoutSuccessEvent(User.GetSubjectId(), User.GetDisplayName()), cancellationToken);
                 accountReturn.Clear(HttpContext);
                 logger.Here().Information("User logout completed for {AccountId}", User.GetSubjectId());

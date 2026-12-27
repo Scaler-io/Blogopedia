@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { RuntimeMetadataMarker } from '@/components/layout/runtime-metadata-marker';
 import { SiteFooter } from '@/components/layout/site-footer';
 import { DEFAULT_DESCRIPTION, getSiteUrl, SITE_NAME } from '@/lib/seo/metadata';
-import { initialSessionState } from '@/store/slices/session-slice';
 import { StoreProvider } from '@/store/store-provider';
 import '@/styles/globals.scss';
 
@@ -34,7 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={titilliumWeb.variable}>
       <body>
-        <StoreProvider preloadedState={{ session: initialSessionState }}>
+        <StoreProvider>
           <div className="bp-shell">
             <RuntimeMetadataMarker />
             {children}

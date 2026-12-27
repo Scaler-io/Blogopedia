@@ -11,6 +11,8 @@ public sealed class UserUser : IdentityUser
 
     public string AccountType { get; set; } = AccountTypes.Reader;
 
+    public string TwoFactorChannel { get; set; } = AdminSecurityChannels.Email;
+
     public DateTimeOffset? PasswordChangedAt { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

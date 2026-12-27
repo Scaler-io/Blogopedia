@@ -1,8 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using Blogopedia.Observability;
 using Duende.IdentityServer.Services;
+using IdentityServer.Host.Identity;
 using IdentityServer.Host.Pages;
 using IdentityServer.Host.Services;
+using Microsoft.AspNetCore.Identity;
 using IdentityServer.Host.Telemetry;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +15,9 @@ namespace IdentityServer.Host.Areas.User.Pages.Account;
 [AllowAnonymous]
 [SecurityHeaders]
 public sealed class LoginModel(
+    UserManager<UserUser> userManager,
     UserSignInService signInService,
+    UserTwoFactorCodeService twoFactorCodes,
     IIdentityServerInteractionService interaction,
     Serilog.ILogger logger) : PageModel
 {
@@ -66,8 +70,17 @@ public sealed class LoginModel(
                 return this.Complete(Page());
             }
 
-            await signInService.CompleteSignInAsync(HttpContext, result.User, Input.RememberLogin, Input.ReturnUrl, cancellationToken);
-            return this.Complete(CompleteReturnUrl(Input.ReturnUrl));
+            if (!result.NeedsTwoFactor)
+            {
+                await userManager.ResetAccessFailedCountAsync(result.User);
+                await signInService.CompleteSignInAsync(HttpContext, result.User, Input.RememberLogin, Input.ReturnUrl, cancellationToken);
+                logger.Here().Information("User login completed without 2FA for {AccountId}", result.User.Id);
+                return this.Complete(CompleteReturnUrl(Input.ReturnUrl));
+            }
+
+            logger.Here().Information("User login requires 2FA for {AccountId}", result.User.Id);
+            await twoFactorCodes.IssueAndShareAsync(result.User, cancellationToken);
+            return this.Complete(RedirectToPage("/Account/LoginWith2fa", new { returnUrl = Input.ReturnUrl, rememberLogin = Input.RememberLogin }));
         }
         finally
         {

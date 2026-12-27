@@ -1,3 +1,4 @@
+using Blogopedia.Contracts.Constants;
 using IdentityServer.Host.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,9 @@ public sealed class UserIdentityDbContext(DbContextOptions<UserIdentityDbContext
             entity.Property(user => user.DisplayName).HasMaxLength(60);
             entity.Property(user => user.AccountStatus).HasMaxLength(32);
             entity.Property(user => user.AccountType).HasMaxLength(16);
+            entity.Property(user => user.TwoFactorChannel)
+                .HasMaxLength(32)
+                .HasDefaultValue(AdminSecurityChannels.Email);
         });
 
         builder.Entity<Permission>(entity =>

@@ -88,7 +88,7 @@ Revised 19 Dec 2026 to add Reader and Author registration with email activation 
 | F00 | User web Next.js app and blog boilerplate | User web | Blog layout, home, post, category, tag, author, search, studio, and sign-in placeholders on mock data | — | Done |
 | F01 | Domain-service platform kit | `Blogopedia.Hosting`, `Blogopedia.Contracts` | — | — | Done |
 | F02 | Registration and email activation | Identity Server, Notification Service | Identity Server register (Reader or Author), confirm email, activation notices, user account center | — | Done |
-| F03 | User web sign-in | User web | Sign-in, sign-out, account menu | F00, F02 | Pending (next) |
+| F03 | User web sign-in | User web | Sign-in, sign-out, account menu | F00, F02 | Done |
 | F04 | Media upload and processing | Media Service, Media Processor Worker | Shared upload component | F01 | Pending |
 | F05 | User profiles and profile page | Identity Service, Identity Server, Media Service | Identity Server `/user/profile` | F02, F04 | Pending |
 | F06 | Directories and account management | Identity Service, Identity Server, Gateway | Admin SPA users and staff lists and actions | F05 | Pending |
@@ -114,7 +114,7 @@ Revised 19 Dec 2026 to add Reader and Author registration with email activation 
 
 - Phase 1 of the [User web plan](user-web-implementation-plan.md): delete the Angular `src/webapps/user-spa`, scaffold `src/webapps/user-web` (Next.js 16 App Router, React 19, TypeScript strict, React Compiler, Cache Components, Turbopack, `output: 'standalone'`), design-system styles, Redux Toolkit store with RTK Query, Zod config, `server-only` Gateway client, OpenTelemetry and `pino`, Vitest, React Testing Library, MSW, and Playwright
 - Blog boilerplate pages on every User web route, rendered on the server from typed mock fixtures shaped like the Content Service `PostCard`, `PostDetail`, `Category`, and `Tag` contracts:
-  - Shared layout: header with brand, primary navigation (Home, categories, search), Register link to Identity Server `/user/account/register`, and a disabled Sign in button until F03; footer; mobile navigation drawer
+  - Shared layout: header with brand, primary navigation (Home, categories, search), Register link to Identity Server `/user/account/register`, and a Sign in link that starts the F03 OIDC flow; footer; mobile navigation drawer
   - Home feed with a featured post and paged post cards; post detail with byline, cover placeholder, category, tags, body as plain paragraphs, and an empty comments area; category, tag, and author listing pages; search with a `q` filter over the fixtures
   - `/me/bookmarks`, `/notifications`, and `/studio` pages with empty states; `not-found`, `error`, and `loading` pages
 - Page loaders live in `features/<feature>/server` behind the same signatures the Gateway calls will use, so F11 swaps the data source without changing pages
@@ -146,7 +146,8 @@ Revised 19 Dec 2026 to add Reader and Author registration with email activation 
 **F03. User web sign-in**
 
 - Phase 2 of the [User web plan](user-web-implementation-plan.md) on the `blogopedia-user-web` client registered in F02: server-side OIDC session in Redis, `/api/v1` proxy to Gateway, route protection for account and studio pages
-- Header sign-in and sign-out, account menu linking to the Identity Server profile page and account center
+- Header sign-in and sign-out, account menu linking to the Identity Server account center. The profile page link lands with F05
+- Optional user-tenant 2FA, matching admin: Email or SMS, phone verification for SMS, 2FA off until the user enables it. Authenticator apps stay deferred
 - Postman: User web login in `docs/postman/identity-server/`
 
 **F04. Media upload and processing**
@@ -565,8 +566,8 @@ MassTransit tracing joins this shared setup when the broker is wired.
 - Two tenants in one process: `user` and `admin`
 - Two ASP.NET Identity stacks, one per tenant, following the dual-store pattern used by the Blogsphere IdentityService host
 - Two hosted login experiences:
-  - User login page: `/user/account/login` (also register as Reader or Author, confirm email, forgot password, logout). Login is refused until the account is active ([Registration and activation](#registration-and-activation))
-  - User Account Center: `/user/account/manage/**` for a signed-in user to see account status, change password, and apply to become an Author
+  - User login page: `/user/account/login` (also register as Reader or Author, confirm email, forgot password, optional 2FA, logout). Login is refused until the account is active ([Registration and activation](#registration-and-activation))
+  - User Account Center: `/user/account/manage/**` for a signed-in user to see account status, change password, verify a phone number, manage optional 2FA, and apply to become an Author
   - User profile page: `/user/profile`, separate from the Account Center, to edit profile details and photo. Identity Server renders the page; Identity Service owns the data ([User profiles](#user-profiles))
   - Admin login page: `/admin/account/login` (login, 2FA, forgot/reset password, and logout; no public register)
   - Admin Account Center: `/admin/account/manage/**` for a signed-in admin to change password, add and verify a phone number, and manage 2FA over email or SMS
@@ -1214,8 +1215,8 @@ IdentityServer public endpoints (separate host/port):
 - `/connect/userinfo`
 - `/connect/endsession`
 - `/connect/revocation`
-- `/user/account/login`, `/user/account/register`, `/user/account/confirm-email`, `/user/account/resend-confirmation`, `/user/account/forgot-password`, `/user/account/reset-password`, `/user/account/logout`
-- `/user/account/manage`, `/user/account/manage/change-password`, `/user/account/manage/author` (signed-in user-tenant session only)
+- `/user/account/login`, `/user/account/login-with-2fa`, `/user/account/register`, `/user/account/confirm-email`, `/user/account/resend-confirmation`, `/user/account/forgot-password`, `/user/account/reset-password`, `/user/account/logout`
+- `/user/account/manage`, `/user/account/manage/change-password`, `/user/account/manage/phone`, `/user/account/manage/two-factor`, `/user/account/manage/author` (signed-in user-tenant session only)
 - `/user/profile` (signed-in user-tenant session only)
 - `/admin/account/login`, `/admin/account/login-with-2fa`, `/admin/account/forgot-password`, `/admin/account/reset-password`, `/admin/account/logout`
 - `/admin/account/manage`, `/admin/account/manage/change-password`, `/admin/account/manage/phone`, `/admin/account/manage/two-factor` (signed-in admin-tenant session only)
@@ -2031,7 +2032,6 @@ This read exception is limited to Identity Service because that service is the i
 - Object storage outside Mongo GridFS for media binaries. Notification HTML templates use Azure Blob Storage.
 - BFF services: aggregation BFF (only if triggered by the criteria under Cross-service read composition) and optional Admin-only security BFF (decided before Admin SPA renders user-authored post bodies)
 - External social login providers
-- User-tenant two-factor authentication (admin 2FA is delivered; see the [Identity Server tracker](identity-server-implementation-plan.md))
 - Authenticator apps and recovery codes
 - Per-user permission overrides
 - Custom roles beyond `USER`, `Content-Creator`, `Content-Manager`, `ADMIN`, `Identity-Admin`, and `Gateway-Admin`

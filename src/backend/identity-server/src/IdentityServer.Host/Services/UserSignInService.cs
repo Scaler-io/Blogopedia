@@ -1,7 +1,9 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using Blogopedia.Contracts.Constants;
 using Blogopedia.Contracts.Events;
 using Blogopedia.Observability;
+using Duende.IdentityModel;
 using Duende.IdentityServer;
 using Duende.IdentityServer.Extensions;
 using Duende.IdentityServer.Services;
@@ -19,6 +21,7 @@ public sealed class UserSignInService(
     UserProfileService profileService,
     IIdentityEmailEventPublisher emailEvents,
     IIdentityServerInteractionService interaction,
+    IHttpContextAccessor httpContextAccessor,
     Serilog.ILogger logger)
 {
     public async Task<UserPasswordResult> CheckPasswordAsync(string email, string password, CancellationToken cancellationToken)
@@ -47,8 +50,15 @@ public sealed class UserSignInService(
                 return UserPasswordResult.InactiveAccount(user, StatusMessage(user.AccountStatus));
             }
 
-            logger.Here().Information("User password accepted for {AccountId}", user.Id);
-            return UserPasswordResult.DirectSignIn(user);
+            if (!user.TwoFactorEnabled)
+            {
+                logger.Here().Information("User password accepted for {AccountId}. Two-factor is disabled", user.Id);
+                return UserPasswordResult.DirectSignIn(user);
+            }
+
+            await BeginTwoFactorChallengeAsync(user);
+            logger.Here().Information("User password accepted for {AccountId}. Two-factor challenge started", user.Id);
+            return UserPasswordResult.RequiresTwoFactor(user);
         }
         finally
         {
@@ -96,7 +106,14 @@ public sealed class UserSignInService(
         }
     }
 
-    public async Task RefreshSecuritySessionAsync(HttpContext httpContext, UserUser user, CancellationToken cancellationToken)
+    public Task RefreshSecuritySessionAsync(HttpContext httpContext, UserUser user, CancellationToken cancellationToken) =>
+        RefreshSecuritySessionAsync(httpContext, user, securityChange: null, cancellationToken);
+
+    public async Task RefreshSecuritySessionAsync(
+        HttpContext httpContext,
+        UserUser user,
+        string? securityChange,
+        CancellationToken cancellationToken)
     {
         logger.Here().MethodEntered();
         try
@@ -105,7 +122,51 @@ public sealed class UserSignInService(
             var authResult = await httpContext.AuthenticateAsync(IdentityAuthenticationSchemes.User);
             var rememberLogin = authResult.Properties?.IsPersistent == true;
             await SignInPrincipalAsync(httpContext, user, rememberLogin, updateLastLogin: false, cancellationToken);
-            logger.Here().Information("Refreshed user security session for {AccountId}", user.Id);
+
+            if (!string.IsNullOrWhiteSpace(securityChange) && !string.IsNullOrWhiteSpace(user.Email))
+            {
+                await emailEvents.PublishAsync(
+                    new UserAccountSecurityChanged
+                    {
+                        EventId = Guid.NewGuid(),
+                        OccurredAt = DateTimeOffset.UtcNow,
+                        CorrelationId = httpContext.TraceIdentifier,
+                        AccountId = user.Id,
+                        Tenant = Tenants.User,
+                        Change = securityChange,
+                        Email = user.Email,
+                        DisplayName = string.IsNullOrWhiteSpace(user.DisplayName)
+                            ? user.UserName ?? user.Email
+                            : user.DisplayName
+                    },
+                    cancellationToken);
+            }
+
+            logger.Here().Information(
+                "Refreshed user security session for {AccountId} after {SecurityChange}",
+                user.Id,
+                securityChange ?? "session-refresh");
+        }
+        finally
+        {
+            logger.Here().MethodExited();
+        }
+    }
+
+    public async Task<UserUser?> GetTwoFactorUserAsync(HttpContext httpContext)
+    {
+        logger.Here().MethodEntered();
+        try
+        {
+            var result = await httpContext.AuthenticateAsync(IdentityAuthenticationSchemes.UserTwoFactor);
+            var userId = result.Principal?.FindFirstValue(ClaimTypes.Name);
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return null;
+            }
+
+            var user = await userManager.FindByIdAsync(userId);
+            return user is { IsActive: true, TwoFactorEnabled: true } ? user : null;
         }
         finally
         {
@@ -160,8 +221,9 @@ public sealed class UserSignInService(
         {
             DisplayName = string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName : user.DisplayName,
             IdentityProvider = IdentityServerConstants.LocalIdentityProvider,
+            AuthenticationTime = DateTime.UtcNow,
             AdditionalClaims = claims
-                .Where(claim => claim.Type is not ClaimNames.Subject)
+                .Where(claim => claim.Type is not ClaimNames.Subject and not JwtClaimTypes.AuthenticationTime)
                 .ToArray()
         };
 
@@ -171,6 +233,7 @@ public sealed class UserSignInService(
             ExpiresUtc = rememberLogin ? DateTimeOffset.UtcNow.AddDays(14) : null
         };
 
+        await httpContext.SignOutAsync(IdentityAuthenticationSchemes.UserTwoFactor);
         await httpContext.SignInAsync(IdentityAuthenticationSchemes.User, identityUser.CreatePrincipal(), properties);
 
         if (updateLastLogin)
@@ -179,13 +242,35 @@ public sealed class UserSignInService(
             await userManager.UpdateAsync(user);
         }
     }
+
+    private async Task BeginTwoFactorChallengeAsync(UserUser user)
+    {
+        logger.Here().MethodEntered();
+        try
+        {
+            var httpContext = httpContextAccessor.HttpContext
+                ?? throw new InvalidOperationException("User 2FA challenge requires an HTTP context.");
+            var identity = new ClaimsIdentity(IdentityAuthenticationSchemes.UserTwoFactor);
+            identity.AddClaim(new Claim(ClaimTypes.Name, user.Id));
+            await httpContext.SignInAsync(
+                IdentityAuthenticationSchemes.UserTwoFactor,
+                new ClaimsPrincipal(identity));
+            logger.Here().Information("User 2FA challenge started for {AccountId}", user.Id);
+        }
+        finally
+        {
+            logger.Here().MethodExited();
+        }
+    }
 }
 
-public sealed record UserPasswordResult(bool Succeeded, UserUser? User, string? Error, bool Inactive)
+public sealed record UserPasswordResult(bool Succeeded, bool NeedsTwoFactor, UserUser? User, string? Error, bool Inactive)
 {
-    public static UserPasswordResult Failed(string error) => new(false, null, error, false);
+    public static UserPasswordResult Failed(string error) => new(false, false, null, error, false);
 
-    public static UserPasswordResult InactiveAccount(UserUser user, string error) => new(false, user, error, true);
+    public static UserPasswordResult InactiveAccount(UserUser user, string error) => new(false, false, user, error, true);
 
-    public static UserPasswordResult DirectSignIn(UserUser user) => new(true, user, null, false);
+    public static UserPasswordResult DirectSignIn(UserUser user) => new(true, false, user, null, false);
+
+    public static UserPasswordResult RequiresTwoFactor(UserUser user) => new(true, true, user, null, false);
 }

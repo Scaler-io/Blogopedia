@@ -1,9 +1,11 @@
 using System.Net;
+using System.Text.Json;
 using Blogopedia.Contracts.Constants;
 using Blogopedia.Contracts.Events;
 using IdentityServer.Host.Data;
 using IdentityServer.Host.Identity;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -118,6 +120,8 @@ public sealed class UserTenantFlowTests
         Assert.Contains(email, manageHtml, StringComparison.Ordinal);
         Assert.Contains(AccountStatuses.Active, manageHtml, StringComparison.Ordinal);
         Assert.Contains(Roles.User, manageHtml, StringComparison.Ordinal);
+
+        await AssertAuthorizationCodeTokenAsync(client);
     }
 
     [Fact]
@@ -251,6 +255,42 @@ public sealed class UserTenantFlowTests
 
         var newLogin = await LoginAsync(signedOut, email, nextPassword);
         Assert.Equal(HttpStatusCode.Redirect, newLogin.StatusCode);
+    }
+
+    internal static async Task AssertAuthorizationCodeTokenAsync(HttpClient client)
+    {
+        var (verifier, challenge) = Pkce.Create();
+        var authorize =
+            "/connect/authorize?client_id=blogopedia-user-spa" +
+            "&redirect_uri=" + Uri.EscapeDataString("http://localhost:4301/auth/callback") +
+            "&response_type=code" +
+            "&scope=" + Uri.EscapeDataString("openid profile email roles permissions blogopedia.api offline_access") +
+            "&code_challenge=" + challenge +
+            "&code_challenge_method=S256" +
+            "&state=user-token-test";
+
+        var authorizeResponse = await client.GetAsync(authorize);
+        var location = authorizeResponse.Headers.Location?.OriginalString ?? string.Empty;
+        Assert.True(
+            authorizeResponse.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Found or HttpStatusCode.SeeOther,
+            $"Authorize returned {(int)authorizeResponse.StatusCode} to {location}");
+        Assert.Contains("/auth/callback", location, StringComparison.Ordinal);
+        var code = QueryHelpers.ParseQuery(new Uri(location).Query)["code"].ToString();
+        Assert.False(string.IsNullOrWhiteSpace(code), location);
+
+        using var tokenResponse = await client.PostAsync("/connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["client_id"] = Clients.UserSpa,
+            ["code"] = code,
+            ["redirect_uri"] = "http://localhost:4301/auth/callback",
+            ["code_verifier"] = verifier
+        }));
+        var json = await tokenResponse.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, tokenResponse.StatusCode);
+        using var document = JsonDocument.Parse(json);
+        Assert.False(string.IsNullOrWhiteSpace(document.RootElement.GetProperty("access_token").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(document.RootElement.GetProperty("id_token").GetString()));
     }
 
     private async Task RegisterAsync(HttpClient client, string email, string accountType)

@@ -19,7 +19,7 @@ This tracker sits beside [`blogopedia-build-plan.md`](blogopedia-build-plan.md).
 | Identity email: RabbitMQ events, Azurite history and templates, Mailtrap, durable retry | Done |
 | In-app Mongo inbox and dispatcher fan-out | Pending |
 | Editorial and comment email | Pending |
-| User-tenant 2FA and reset email | Pending |
+| User-tenant confirmation, reset, 2FA, and security email | Done |
 
 ## Identity email slice
 
@@ -31,11 +31,11 @@ Deliver:
 - Pluggable `IEmailSender` with Mailtrap SMTP settings in configuration. Local compose sends to Mailtrap Local on `mailtrap-local:3535` with no SMTP auth
 - Retry of `Pending` and `Failed` rows, then `Dead` after max attempts
 - Development Identity Server logs of plaintext 2FA codes and reset URLs as a local fallback
+- User-tenant confirmation, password-reset, optional 2FA, Account Center security codes, and security-change notices (`UserEmailConfirmationRequested`, `UserPasswordResetRequested`, `UserTwoFactorCodeIssued`, `UserSecurityCodeIssued`, `UserAccountSecurityChanged`)
 
 ## Deferred
 
 - Mongo `notification_db` inbox APIs
 - Notification Dispatcher recipient fan-out
 - Product email for posts, comments, and settings
-- User-tenant email
 - Production Azure Storage accounts in place of Azurite
