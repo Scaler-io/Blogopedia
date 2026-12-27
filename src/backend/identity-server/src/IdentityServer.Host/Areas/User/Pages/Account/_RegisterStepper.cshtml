@@ -1,0 +1,15 @@
+@model int
+@{
+    var current = Model;
+}
+
+<div class="bp-stepper" data-register-stepper data-current-step="@current" role="list" aria-label="Registration steps">
+    <div class="bp-stepper-item @(current > 1 ? "is-complete" : current == 1 ? "is-current" : null)" data-step="1" role="listitem">
+        <span class="bp-stepper-index" aria-hidden="true">1</span>
+        <span class="bp-stepper-label">Account</span>
+    </div>
+    <div class="bp-stepper-item @(current > 2 ? "is-complete" : current == 2 ? "is-current" : null)" data-step="2" role="listitem">
+        <span class="bp-stepper-index" aria-hidden="true">2</span>
+        <span class="bp-stepper-label">Confirm email</span>
+    </div>
+</div>

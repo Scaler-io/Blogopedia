@@ -14,7 +14,7 @@
   border: 0;
   border-radius: var(--bp-radius-sm);
   background: transparent;
-  color: var(--bp-color-nav-ink);
+  color: var(--bp-color-ink);
   font: inherit;
   text-align: left;
   white-space: nowrap;
@@ -23,14 +23,19 @@
 
 .group__header:hover,
 .group__header:focus-visible {
-  background: color-mix(in srgb, var(--bp-color-accent-strong) 50%, transparent);
+  background: var(--bp-color-accent-soft);
   outline: none;
+
+  .group__icon,
+  .group__chevron {
+    color: var(--bp-color-accent);
+  }
 }
 
 .group__icon,
 .group__chevron {
   flex: none;
-  color: var(--bp-color-accent-soft);
+  color: var(--bp-color-ink-muted);
 }
 
 .group__icon {
@@ -53,6 +58,9 @@
 }
 
 .group__header--collapsed {
+  justify-content: center;
+  padding: 0;
+
   .group__label,
   .group__chevron {
     display: none;

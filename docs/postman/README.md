@@ -11,7 +11,7 @@ docs/postman/
 
 | Service | Environment | Scenarios |
 | --- | --- | --- |
-| `identity-server` | `identity-server.local` | `01-discovery-and-health`, `02-machine-token`, `03-admin-login-authorization-code-pkce` |
+| `identity-server` | `identity-server.local` | `01-discovery-and-health`, `02-machine-token`, `03-admin-login-authorization-code-pkce`, `04-user-register-confirm-signin` |
 | `gateway` | `gateway.local` | `01-config-status-and-policies`, `02-import-and-publish-api`, `03-api-routes-and-clusters`, `04-subscriptions-and-keys`, `05-subscribe-and-call-through-gateway`, `06-management-access-control` |
 
 Files use Postman collection schema v2.1.0 and import into Postman or run with Newman.
@@ -42,11 +42,14 @@ The tokens are written to Postman **globals** (`accessToken`, `refreshToken`) so
 
 For the service-to-service token (`02-machine-token`), set `machineClientId` and `machineClientSecret` in the environment. Take the secret from your local secret storage. It is stored as a secret-type variable and stays empty in these files. The result goes to the global `machineAccessToken`.
 
+User-tenant registration (`04-user-register-confirm-signin`) creates a `postman-` Reader, refuses sign-in until the email is confirmed, then confirms from the Development log link and signs in. Copy that confirmation URL into `confirmationUrl`. Set `userPassword` locally; it stays empty in the committed environment.
+
 ## Variables
 
 | Variable | Where | Purpose |
 | --- | --- | --- |
 | `identityUrl`, `clientId`, `redirectUri`, `scope` | Identity environment | Public issuer and the `blogopedia-gateway-spa` PKCE client |
+| `userEmail`, `userPassword`, `confirmationUrl` | Identity environment | User-tenant Reader used by scenario 04. The password and confirmation URL stay empty or secret in the committed file |
 | `machineClientId`, `machineClientSecret`, `machineScope` | Identity environment | Client credentials login. The secret is never committed |
 | `codeVerifier`, `oauthState`, `authorizeUrl`, `redirectedUrl`, `authCode` | Identity environment | Temporary PKCE state |
 | `accessToken`, `refreshToken`, `machineAccessToken` | Globals | Tokens shared by all collections. Collections use `{{accessToken}}` as bearer auth |

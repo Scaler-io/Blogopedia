@@ -12,6 +12,7 @@ builder.AddBlogopediaHost(options =>
         app.UseStaticFiles();
         app.UseRouting();
         app.UseIdentityServer();
+        app.UseMiddleware<IdentityServer.Host.Services.AccountReturnMiddleware>();
     };
 });
 builder.Services.AddIdentityServerServices(builder.Configuration);

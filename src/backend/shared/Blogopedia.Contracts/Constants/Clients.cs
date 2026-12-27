@@ -4,6 +4,7 @@ public static class Clients
 {
     public const string AdminSpa = "blogopedia-admin-spa";
     public const string UserSpa = "blogopedia-user-spa";
+    public const string UserWeb = "blogopedia-user-web";
     public const string Mobile = "blogopedia-mobile";
     public const string GatewaySpa = "blogopedia-gateway-spa";
 

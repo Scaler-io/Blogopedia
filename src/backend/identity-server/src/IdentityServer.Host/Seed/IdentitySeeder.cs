@@ -16,8 +16,10 @@ public sealed class IdentitySeeder(
     PersistedGrantDbContext operationalDb,
     IdentityDataProtectionDbContext dataProtectionDb,
     AdminIdentityDbContext adminDb,
+    UserIdentityDbContext userDb,
     UserManager<AdminUser> userManager,
     RoleManager<AdminRole> roleManager,
+    RoleManager<UserRole> userRoleManager,
     IdentityClientOptions clientOptions,
     IdentitySeedOptions seedOptions,
     Serilog.ILogger logger)
@@ -57,19 +59,21 @@ public sealed class IdentitySeeder(
         await operationalDb.Database.MigrateAsync(cancellationToken);
         await dataProtectionDb.Database.MigrateAsync(cancellationToken);
         await adminDb.Database.MigrateAsync(cancellationToken);
+        await userDb.Database.MigrateAsync(cancellationToken);
         logger.Here().Information("Identity stores migrated");
 
+        var userRoles = await SeedUserRolesAndPermissionsAsync(cancellationToken);
         if (await IsAlreadySeededAsync(cancellationToken))
         {
-            logger.Here().Information("Identity seed skipped because stores are already seeded");
-            return new IdentitySeedResult(0, 0, 0);
+            logger.Here().Information("Identity seed skipped admin baseline because stores are already seeded");
+            return new IdentitySeedResult(0, userRoles, 0);
         }
 
         var resources = await SeedConfigurationAsync(cancellationToken);
         var roles = await SeedRolesAndPermissionsAsync(cancellationToken);
         var accounts = await SeedAccountsAsync(cancellationToken);
 
-        var result = new IdentitySeedResult(resources, roles, accounts);
+        var result = new IdentitySeedResult(resources, roles + userRoles, accounts);
         logger.Here().Information(
             "Identity seeder completed. Resources={ResourceCount} Roles={RoleCount} Accounts={AccountCount}",
             result.ResourceChanges,
@@ -207,6 +211,79 @@ public sealed class IdentitySeeder(
         changes += await EnsureRoleAsync(Roles.IdentityAdmin, "Identity platform administrator", AdminPermissionCatalog.IdentityAdminPermissions, cancellationToken);
         changes += await EnsureRoleAsync(Roles.GatewayAdmin, "Gateway platform administrator", AdminPermissionCatalog.GatewayAdminPermissions, cancellationToken);
         logger.Here().Information("Admin role and permission seed applied {ChangeCount} changes", changes);
+        return changes;
+    }
+
+    private async Task<int> SeedUserRolesAndPermissionsAsync(CancellationToken cancellationToken)
+    {
+        var changes = 0;
+        foreach (var permission in UserPermissionCatalog.All)
+        {
+            if (!await userDb.Permissions.AnyAsync(existing => existing.Name == permission.Name, cancellationToken))
+            {
+                userDb.Permissions.Add(new Permission
+                {
+                    Name = permission.Name,
+                    Category = permission.Category,
+                    Description = permission.Description,
+                    IsSystemPermission = true
+                });
+                changes++;
+            }
+        }
+
+        await userDb.SaveChangesAsync(cancellationToken);
+
+        changes += await EnsureUserRoleAsync(Roles.User, "Reader", UserPermissionCatalog.UserPermissions, cancellationToken);
+        changes += await EnsureUserRoleAsync(Roles.ContentCreator, "Content Creator", UserPermissionCatalog.ContentCreatorPermissions, cancellationToken);
+        logger.Here().Information("User role and permission seed applied {ChangeCount} changes", changes);
+        return changes;
+    }
+
+    private async Task<int> EnsureUserRoleAsync(
+        string roleName,
+        string description,
+        IReadOnlyList<string> permissionNames,
+        CancellationToken cancellationToken)
+    {
+        var changes = 0;
+        var role = await userRoleManager.FindByNameAsync(roleName);
+        if (role is null)
+        {
+            role = new UserRole
+            {
+                Name = roleName,
+                Description = description,
+                IsSystemRole = true
+            };
+            var created = await userRoleManager.CreateAsync(role);
+            if (!created.Succeeded)
+            {
+                throw new InvalidOperationException($"Failed to seed role {roleName}: {string.Join(", ", created.Errors.Select(error => error.Description))}");
+            }
+
+            changes++;
+        }
+
+        var permissions = await userDb.Permissions
+            .Where(permission => permissionNames.Contains(permission.Name))
+            .ToListAsync(cancellationToken);
+        foreach (var permission in permissions)
+        {
+            if (!await userDb.RolePermissions.AnyAsync(
+                    map => map.RoleId == role.Id && map.PermissionId == permission.Id,
+                    cancellationToken))
+            {
+                userDb.RolePermissions.Add(new UserRolePermission
+                {
+                    RoleId = role.Id,
+                    PermissionId = permission.Id
+                });
+                changes++;
+            }
+        }
+
+        await userDb.SaveChangesAsync(cancellationToken);
         return changes;
     }
 

@@ -49,6 +49,64 @@ public sealed class NotificationEmailProcessor(
         }
     }
 
+    public async Task HandleAsync(UserEmailConfirmationRequested message, CancellationToken cancellationToken = default)
+    {
+        logger.Here().MethodEntered();
+        try
+        {
+            var placeholders = new List<EmailPlaceholder>
+            {
+                new() { Key = "[displayName]", Value = message.DisplayName },
+                new() { Key = "[confirmationUrl]", Value = message.ConfirmationUrl },
+                new() { Key = "[expiresInMinutes]", Value = RemainingMinutes(message.ExpiresAt).ToString(CultureInfo.InvariantCulture) }
+            };
+
+            await PersistAndSendAsync(
+                message,
+                NotificationChannels.Email,
+                EmailTemplateNames.UserEmailConfirmation,
+                "Confirm your Blogopedia email",
+                message.Tenant,
+                recipientEmail: message.Email,
+                recipientPhone: string.Empty,
+                placeholders,
+                cancellationToken);
+        }
+        finally
+        {
+            logger.Here().MethodExited();
+        }
+    }
+
+    public async Task HandleAsync(UserPasswordResetRequested message, CancellationToken cancellationToken = default)
+    {
+        logger.Here().MethodEntered();
+        try
+        {
+            var placeholders = new List<EmailPlaceholder>
+            {
+                new() { Key = "[displayName]", Value = message.DisplayName },
+                new() { Key = "[resetUrl]", Value = message.ResetUrl },
+                new() { Key = "[expiresInMinutes]", Value = RemainingMinutes(message.ExpiresAt).ToString(CultureInfo.InvariantCulture) }
+            };
+
+            await PersistAndSendAsync(
+                message,
+                NotificationChannels.Email,
+                EmailTemplateNames.UserPasswordReset,
+                "Reset your Blogopedia password",
+                message.Tenant,
+                recipientEmail: message.Email,
+                recipientPhone: string.Empty,
+                placeholders,
+                cancellationToken);
+        }
+        finally
+        {
+            logger.Here().MethodExited();
+        }
+    }
+
     public async Task HandleAsync(AdminPasswordResetRequested message, CancellationToken cancellationToken = default)
     {
         logger.Here().MethodEntered();

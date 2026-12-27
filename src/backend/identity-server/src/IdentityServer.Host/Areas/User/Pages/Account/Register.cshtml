@@ -1,0 +1,97 @@
+@page "/user/account/register"
+@model IdentityServer.Host.Areas.User.Pages.Account.RegisterModel
+@{
+    ViewData["Title"] = "Create an account — Blogopedia";
+    ViewData["AuthEmblem"] = "register";
+    ViewData["AuthHeaderActionText"] = "Sign in";
+    ViewData["AuthHeaderActionHref"] = "/user/account/login";
+    var isAuthor = string.Equals(Model.Input.AccountType, "Author", StringComparison.Ordinal);
+}
+
+<section class="bp-auth-split">
+    <div class="bp-auth-intro">
+        <partial name="_AuthEmblem" />
+        <h1>Join Blogopedia as a Reader or Author.</h1>
+        <p class="bp-muted">Create the account first. Confirm the email next. Profile details come later.</p>
+    </div>
+
+    <article class="bp-card bp-auth-card">
+        <partial name="_RegisterStepper" model="@(Model.Submitted ? 2 : 1)" />
+
+        <header class="bp-auth-card-head">
+            <h2>@(Model.Submitted ? "Confirm your email" : "Create account")</h2>
+            <p class="bp-muted" data-register-lead>
+                @(Model.Submitted
+                    ? "Open the confirmation link we sent. The link stays valid for 24 hours."
+                    : "Choose Reader or Author, then enter your email and password.")
+            </p>
+        </header>
+
+        <partial name="_FormErrors" />
+
+        <div class="bp-alert bp-alert-success" role="status" data-auth-success @(Model.Submitted ? null : "hidden")>
+            <partial name="/Pages/Shared/_AlertIcon.cshtml" model='"success"' />
+            <span data-auth-success-text>Check your email to confirm the account.</span>
+        </div>
+
+        <a class="bp-button bp-button-block" href="/user/account/resend-confirmation" data-auth-completed-actions @(Model.Submitted ? null : "hidden")>Resend confirmation</a>
+
+        @if (!Model.Submitted)
+        {
+            <form method="post">
+                <div class="bp-field">
+                    <span class="bp-field-caption" id="account-type-label">Account type</span>
+                    <div class="bp-tab-bar" role="radiogroup" aria-labelledby="account-type-label" data-account-type-tabs>
+                        <label class="bp-tab" for="account-type-reader">
+                            <input asp-for="Input.AccountType" type="radio" value="Reader" id="account-type-reader" />
+                            Reader
+                        </label>
+                        <label class="bp-tab" for="account-type-author">
+                            <input asp-for="Input.AccountType" type="radio" value="Author" id="account-type-author" />
+                            Author
+                        </label>
+                    </div>
+                    <p class="bp-hint" data-account-type-hint>
+                        @(isAuthor
+                            ? "Author accounts confirm the email, then wait for admin review."
+                            : "Readers can sign in after the email is confirmed.")
+                    </p>
+                    <span class="bp-field-error" asp-validation-for="Input.AccountType" data-field-error="Input.AccountType"></span>
+                </div>
+                <div class="bp-field">
+                    <label asp-for="Input.Email">Email address</label>
+                    <div class="bp-field-control">
+                        <partial name="/Pages/Shared/_FieldIcon.cshtml" model='"email"' />
+                        <input class="bp-input bp-input-with-icon" asp-for="Input.Email" autocomplete="email" inputmode="email" placeholder="Enter your email" required />
+                    </div>
+                    <span class="bp-field-error" asp-validation-for="Input.Email" data-field-error="Input.Email"></span>
+                </div>
+                <div class="bp-field">
+                    <label asp-for="Input.Password">Password</label>
+                    <div class="bp-field-control">
+                        <partial name="/Pages/Shared/_FieldIcon.cshtml" model='"lock"' />
+                        <input class="bp-input bp-input-with-icon bp-input-with-toggle" asp-for="Input.Password" type="password" autocomplete="new-password" placeholder="Create a password" required />
+                        <partial name="/Pages/Shared/_PasswordToggle.cshtml" model='"Input_Password"' />
+                    </div>
+                    <p class="bp-hint">Use at least 8 characters.</p>
+                    <span class="bp-field-error" asp-validation-for="Input.Password" data-field-error="Input.Password"></span>
+                </div>
+                <div class="bp-field">
+                    <label asp-for="Input.ConfirmPassword">Confirm password</label>
+                    <div class="bp-field-control">
+                        <partial name="/Pages/Shared/_FieldIcon.cshtml" model='"lock"' />
+                        <input class="bp-input bp-input-with-icon bp-input-with-toggle" asp-for="Input.ConfirmPassword" type="password" autocomplete="new-password" placeholder="Confirm your password" required />
+                        <partial name="/Pages/Shared/_PasswordToggle.cshtml" model='"Input_ConfirmPassword"' />
+                    </div>
+                    <span class="bp-field-error" asp-validation-for="Input.ConfirmPassword" data-field-error="Input.ConfirmPassword"></span>
+                </div>
+                <button class="bp-button bp-button-block" type="submit">Create account</button>
+            </form>
+        }
+
+        <footer class="bp-auth-footer">
+            <span class="bp-muted">Already registered?</span>
+            <a href="/user/account/login">Sign in</a>
+        </footer>
+    </article>
+</section>

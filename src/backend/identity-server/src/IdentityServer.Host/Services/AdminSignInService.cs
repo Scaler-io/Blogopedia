@@ -91,7 +91,7 @@ public sealed class AdminSignInService(
         try
         {
             await userManager.UpdateSecurityStampAsync(user);
-            var authResult = await httpContext.AuthenticateAsync();
+            var authResult = await httpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
             var rememberLogin = authResult.Properties?.IsPersistent == true;
             await SignInPrincipalAsync(httpContext, user, rememberLogin, updateLastLogin: false, cancellationToken);
 

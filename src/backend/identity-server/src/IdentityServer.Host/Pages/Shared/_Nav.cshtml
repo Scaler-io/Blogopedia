@@ -15,6 +15,11 @@
     var actionText = ViewData["AuthHeaderActionText"] as string;
     var actionHref = ViewData["AuthHeaderActionHref"] as string;
     var showBack = true.Equals(ViewData["AuthHeaderShowBack"]);
+    var currentPath = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var onManage = IdentityServer.Host.Services.AccountReturnRules.IsManagePath(Context.Request.Path);
+    var manageHref = onManage
+        ? null
+        : $"?{IdentityServer.Host.Services.AccountReturnRules.QueryName}={Uri.EscapeDataString(currentPath)}";
 }
 
 <header class="bp-nav">
@@ -34,7 +39,11 @@
                 {
                     <a class="bp-nav-action" href="~/admin/identity">Identity console</a>
                 }
-                <a class="bp-nav-action" href="~/admin/account/manage">Account center</a>
+                <a class="bp-nav-action" href="~/admin/account/manage@(manageHref)">Account center</a>
+            }
+            else if (Context.User?.HasClaim(ClaimNames.Tenant, Tenants.User) == true)
+            {
+                <a class="bp-nav-action" href="~/user/account/manage@(manageHref)">Account center</a>
             }
             <a class="bp-nav-action" asp-page="/Account/Logout/Index">Logout</a>
         }

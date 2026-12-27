@@ -77,7 +77,15 @@
           (page)="onPage($event)"
         />
       } @else {
-        <admin-empty-state icon="key" heading="No subscriptions match" message="Create a subscription to issue keys for an API caller." />
+        <admin-empty-state
+          illustration="keys"
+          heading="No subscriptions match"
+          message="Create a subscription to issue keys for an API caller."
+        >
+          @if (canManage()) {
+            <button mat-flat-button type="button" (click)="openCreate()">New subscription</button>
+          }
+        </admin-empty-state>
       }
     }
   </admin-section-panel>

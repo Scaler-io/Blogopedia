@@ -18,6 +18,7 @@ public static class IdentityStoreMigrationExtensions
             await scope.ServiceProvider.GetRequiredService<PersistedGrantDbContext>().Database.MigrateAsync(cancellationToken);
             await scope.ServiceProvider.GetRequiredService<IdentityDataProtectionDbContext>().Database.MigrateAsync(cancellationToken);
             await scope.ServiceProvider.GetRequiredService<AdminIdentityDbContext>().Database.MigrateAsync(cancellationToken);
+            await scope.ServiceProvider.GetRequiredService<UserIdentityDbContext>().Database.MigrateAsync(cancellationToken);
             logger.Here().Information("Identity Server stores migrated");
         }
         finally

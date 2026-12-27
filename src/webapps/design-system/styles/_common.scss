@@ -127,6 +127,7 @@ img {
   font-weight: $bp-weight-semibold;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .bp-button {
@@ -179,6 +180,19 @@ img {
   background: var(--bp-color-surface);
   color: var(--bp-color-ink);
   font: inherit;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.bp-input::placeholder {
+  color: var(--bp-color-ink-muted);
+}
+
+.bp-input:hover:not(:disabled):not([aria-invalid="true"]) {
+  border-color: var(--bp-color-accent);
+}
+
+.bp-input:focus-visible {
+  border-color: var(--bp-color-accent);
 }
 
 .bp-input[aria-invalid="true"] {
@@ -208,6 +222,28 @@ img {
   align-items: center;
   gap: var(--bp-space-2);
   margin-bottom: var(--bp-space-4);
+}
+
+.bp-check input[type="checkbox"] {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  accent-color: var(--bp-color-accent);
+  flex: 0 0 auto;
+}
+
+.bp-check label {
+  color: var(--bp-color-ink-muted);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-button,
+  .bp-button-secondary,
+  .bp-button-link,
+  .bp-input {
+    transition: none;
+  }
 }
 
 .bp-actions {

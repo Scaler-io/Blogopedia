@@ -3,12 +3,13 @@
 @{
     Layout = "/Pages/Shared/_AuthLayout.cshtml";
     ViewData["Title"] = "Account center";
-    ViewData["AuthEmblem"] = "shield";
+    ViewData["AuthEmblem"] = "account";
     ViewData["ManageTab"] = "overview";
 }
 
 <section class="bp-auth-split">
     <div class="bp-auth-intro">
+        <partial name="/Pages/Shared/_AccountReturn.cshtml" />
         <partial name="/Pages/Shared/_AuthEmblem.cshtml" />
         <h1>Manage your staff account.</h1>
         <p class="bp-muted">Review your sign-in details, update your password, verify a mobile number, and control two-factor verification for Blogopedia Admin.</p>

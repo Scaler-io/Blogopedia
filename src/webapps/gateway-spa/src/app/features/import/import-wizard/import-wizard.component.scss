@@ -12,6 +12,30 @@
   padding-top: var(--bp-space-2);
 }
 
+.wizard__intro {
+  display: grid;
+  gap: var(--bp-space-4);
+  align-items: center;
+}
+
+.wizard__illustration {
+  display: block;
+  width: min(100%, 10rem);
+  height: auto;
+  justify-self: center;
+}
+
+@media (min-width: $bp-breakpoint-md) {
+  .wizard__intro {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .wizard__illustration {
+    width: 11rem;
+    justify-self: start;
+  }
+}
+
 .wizard__heading {
   margin: var(--bp-space-3) 0 0;
   font-size: var(--bp-font-md);

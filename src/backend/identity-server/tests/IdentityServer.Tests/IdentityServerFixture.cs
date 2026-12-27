@@ -42,6 +42,7 @@ public sealed class IdentityServerFixture : WebApplicationFactory<Program>, IAsy
         builder.UseSetting("ConnectionStrings:IdsConfig", postgres.Connection("ids_config_db"));
         builder.UseSetting("ConnectionStrings:IdsOperational", postgres.Connection("ids_operational_db"));
         builder.UseSetting("ConnectionStrings:AdminUsers", postgres.Connection("admin_users_db"));
+        builder.UseSetting("ConnectionStrings:UserUsers", postgres.Connection("user_users_db"));
         builder.UseSetting("Observability:OpenTelemetry:Enabled", "false");
         builder.UseSetting("RabbitMq:Enabled", "false");
         builder.ConfigureTestServices(services =>

@@ -7,7 +7,7 @@ This tracker sits beside [`blogopedia-build-plan.md`](blogopedia-build-plan.md) 
 - Identity Server stays a Duende host at `src/backend/identity-server/src/IdentityServer.Host`.
 - Shared logging, health, correlation, and exception handling come from `Blogopedia.Hosting` and `Blogopedia.Observability`.
 - Admin staff accounts are created by the seeder. Admin SPA has no public registration.
-- Persistence is Postgres only: `ids_config_db`, `ids_operational_db`, `admin_users_db`. `user_users_db` waits for the user-tenant slice.
+- Persistence is Postgres only: `ids_config_db`, `ids_operational_db`, `admin_users_db`, and `user_users_db`.
 - Admin 2FA and password-reset publish `AdminTwoFactorCodeIssued` and `AdminPasswordResetRequested`. Development still logs the plaintext code and reset URL as a local fallback.
 - Identity Server pages use the shared design system (`bp-*` classes, Titillium Web). Field errors render under the input with `bp-field-error`, not in a banner.
 - Account forms post with antiforgery and validate on the server. jQuery AJAX (`wwwroot/js/auth-portal.js`) avoids full page refreshes but never replaces server checks. Store access goes through ASP.NET Identity or EF parameters only.
@@ -27,12 +27,12 @@ This tracker sits beside [`blogopedia-build-plan.md`](blogopedia-build-plan.md) 
 | Admin Account Center: change password, phone verification, 2FA settings, SMS delivery | Done |
 | Identity console: `Identity-Admin` role, clients, grant types, scopes, API and identity resources, secrets | Done |
 | Gateway JWT validation and SPA OIDC: Gateway validates tokens and forwards identity headers; Admin SPA and Gateway SPA sign in with PKCE. User web server-side OIDC moves to feature F03 ([User web plan](user-web-implementation-plan.md)) | Done |
-| User tenant: register as Reader or Author, email activation gate, user account center (feature F02). User 2FA stays deferred | Pending (next) |
-| User profile page `/user/profile` over Identity Service profile data (feature F05) | Pending |
+| User tenant: register as Reader or Author, email activation gate, user account center (feature F02). User 2FA stays deferred | Done |
+| User profile page `/user/profile` over Identity Service profile data (feature F05) | Pending (next) |
 | Account-management write APIs (feature F06) | Pending |
 | Author registration approval (feature F07) | Pending |
 
-Progress: 6 of 10 slices done. Remaining slices are tracked as features in the [build plan roadmap](blogopedia-build-plan.md#feature-roadmap).
+Progress: 7 of 10 slices done. Remaining slices are tracked as features in the [build plan roadmap](blogopedia-build-plan.md#feature-roadmap).
 
 ## Done
 
@@ -55,6 +55,7 @@ Progress: 6 of 10 slices done. Remaining slices are tracked as features in the [
 - ~~`AdminSecurityCodeIssued` and `AdminAccountSecurityChanged` events; Notification Service `ISmsSender` (`MailtrapSmsSender` + Development fallback), channel history, and templates~~
 - ~~Identity console at `/admin/identity/**` for the `Identity-Admin` role: clients from templates, grant types, scopes, redirect/CORS URIs, token lifetimes, API scopes, API resources, identity resources, and show-once hashed secrets~~
 - ~~DB-backed `identity-*` permission policies, 10-minute session-bound step-up unlock, `IdentityAdmin:Enabled` 404 switch, and `IdentityConfigurationChanged` audit events~~
+- ~~User tenant: `user_users_db`, Reader/Author registration, email activation, login gate, and `/user/account/manage` (feature F02)~~
 
 ## Admin tenant slice
 
@@ -270,10 +271,20 @@ Notes:
 - Deletes require typing the entry name; the page CSP sandbox has no `allow-modals`, so browser confirm dialogs are not used.
 - `IdentityCatalog` SPA clients now declare one-time (rotating) refresh tokens to match the public-client rule. Databases seeded earlier keep Duende's `ReUse` default until the client is saved once in the console with "One-time use (rotate)".
 
+## User tenant slice
+
+Delivered in feature F02:
+
+- `user_users_db` with `AccountStatus`, `AccountType`, `USER` and `Content-Creator` roles, and `AuthorApplication`
+- Separate user cookie `blogopedia.ids.user`
+- `/user/account/register`, `confirm-email`, `resend-confirmation`, `login`, `forgot-password`, `reset-password`, `logout`, `manage`, and `manage/change-password`
+- Confirmed Readers become `Active`. Confirmed Authors become `PendingApproval` and cannot sign in
+- `AccountRegistered`, `AccountEmailConfirmed`, `AccountLoggedIn`, `UserEmailConfirmationRequested`, `UserPasswordResetRequested`, and `AuthorApplicationSubmitted`
+- Identity console clients `blogopedia-user-web` and `blogopedia-mobile`
+
 ## Deferred
 
-- User tenant store, `/user/account/**`, register, and user 2FA
-- Account-event publishing beyond admin security-code, password-reset, and security-change events
+- Account-event publishing beyond admin security events and the F02 user-tenant confirmation, reset, and account events
 - Seeded secrets for every `svc-*` and `worker-*` client (the Identity console can register them during development)
 - Identity console: CIBA, token exchange, DPoP, PAR, client claims, external identity providers, and export of console changes back into `IdentityCatalog`
 - Assigning `Identity-Admin` from the Admin SPA (waits for account-management write APIs)

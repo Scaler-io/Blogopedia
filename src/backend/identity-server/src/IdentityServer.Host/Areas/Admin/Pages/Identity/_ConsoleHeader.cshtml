@@ -9,6 +9,7 @@
         <h1>@ViewData["ConsoleHeading"]</h1>
         <p class="bp-muted">@ViewData["ConsoleSummary"]</p>
     </div>
+    <partial name="/Pages/Shared/_HostIllustration.cshtml" model='"dashboard"' />
     @if (Model.CanWriteAnything)
     {
         <div class="bp-actions">

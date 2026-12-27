@@ -36,11 +36,7 @@
     @if (Model.Overview.ExpiringSecretCount > 0)
     {
         <div class="bp-alert bp-alert-danger" role="status">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9"></circle>
-                <path d="M12 8v5"></path>
-                <path d="M12 16h.01"></path>
-            </svg>
+            <partial name="/Pages/Shared/_AlertIcon.cshtml" model='"warn"' />
             <span>@Model.Overview.ExpiringSecretCount client secret(s) expire within 30 days or have expired. Rotate them from the client page.</span>
         </div>
     }
@@ -52,21 +48,21 @@
         <div class="bp-manage-list">
             <div class="bp-manage-row">
                 <div class="bp-manage-meta">
-                    <span class="bp-manage-title">1. Define an API scope</span>
+                    <span class="bp-manage-title">Define an API scope</span>
                     <p class="bp-manage-value">For example <code>content.internal</code>. A scope is the permission a client asks for.</p>
                 </div>
                 <a class="bp-button-secondary" href="~/admin/identity/api-scopes">API scopes</a>
             </div>
             <div class="bp-manage-row">
                 <div class="bp-manage-meta">
-                    <span class="bp-manage-title">2. Attach it to an API resource</span>
+                    <span class="bp-manage-title">Attach it to an API resource</span>
                     <p class="bp-manage-value">The resource name becomes the token audience the API validates, for example <code>blogopedia-internal</code>.</p>
                 </div>
                 <a class="bp-button-secondary" href="~/admin/identity/api-resources">API resources</a>
             </div>
             <div class="bp-manage-row">
                 <div class="bp-manage-meta">
-                    <span class="bp-manage-title">3. Register the caller as a client</span>
+                    <span class="bp-manage-title">Register the caller as a client</span>
                     <p class="bp-manage-value">SPA and mobile clients use authorization code + PKCE. Services and workers use client credentials with a secret. Allow only the scopes the caller needs.</p>
                 </div>
                 <a class="bp-button-secondary" href="~/admin/identity/clients/new">New client</a>

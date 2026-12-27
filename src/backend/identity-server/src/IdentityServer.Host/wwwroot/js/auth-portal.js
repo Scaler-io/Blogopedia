@@ -205,6 +205,31 @@
     } else {
       form.hidden = true;
     }
+    setRegisterStep(card, 2);
+  }
+
+  function setRegisterStep(card, step) {
+    if (!card) {
+      return;
+    }
+    var stepper = card.querySelector("[data-register-stepper]");
+    if (!stepper) {
+      return;
+    }
+    stepper.setAttribute("data-current-step", String(step));
+    stepper.querySelectorAll("[data-step]").forEach(function (item) {
+      var itemStep = parseInt(item.getAttribute("data-step") || "0", 10);
+      item.classList.toggle("is-complete", itemStep < step);
+      item.classList.toggle("is-current", itemStep === step);
+    });
+    var heading = card.querySelector(".bp-auth-card-head h2");
+    var lead = card.querySelector("[data-register-lead]");
+    if (heading && step === 2) {
+      heading.textContent = "Confirm your email";
+    }
+    if (lead && step === 2) {
+      lead.textContent = "Open the confirmation link we sent. The link stays valid for 24 hours.";
+    }
   }
 
   function showStatus(form, message) {
@@ -385,6 +410,29 @@
     });
   }
 
+  function bindAccountTypeTabs() {
+    document.querySelectorAll("[data-account-type-tabs]").forEach(function (group) {
+      var field = group.closest(".bp-field") || group.parentElement;
+      var hint = field ? field.querySelector("[data-account-type-hint]") : null;
+      var radios = group.querySelectorAll('input[name="Input.AccountType"]');
+
+      function apply() {
+        var selected = group.querySelector('input[name="Input.AccountType"]:checked');
+        var type = selected ? selected.value : "Reader";
+        if (hint) {
+          hint.textContent = type === "Author"
+            ? "Author accounts confirm the email, then wait for admin review."
+            : "Readers can sign in after the email is confirmed.";
+        }
+      }
+
+      radios.forEach(function (radio) {
+        radio.addEventListener("change", apply);
+      });
+      apply();
+    });
+  }
+
   function bindTabs() {
     document.querySelectorAll("[data-tab-group]").forEach(function (group) {
       var tabs = group.querySelectorAll("[data-tab-target]");
@@ -422,6 +470,7 @@
   });
 
   bindTabs();
+  bindAccountTypeTabs();
 
   if ($ && $.ajax) {
     bindForms();

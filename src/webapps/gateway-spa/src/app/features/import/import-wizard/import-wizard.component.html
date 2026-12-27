@@ -8,10 +8,18 @@
   <mat-stepper class="wizard" [linear]="true" orientation="vertical" #stepper>
     <mat-step [stepControl]="sourceForm" label="Source document" [editable]="!draft()">
       <form [formGroup]="sourceForm" (ngSubmit)="preview()" class="wizard__step">
-        <p class="bp-muted">
-          Gateway fetches the document from inside the platform network, so use the service's internal URL, for example
-          <code class="gw-code">http://content-service:8080/openapi/v1.json</code>. Only allow-listed hosts can be read.
-        </p>
+        <div class="wizard__intro">
+          <img
+            class="wizard__illustration"
+            src="assets/images/illustrations/import.svg"
+            alt=""
+            aria-hidden="true"
+          />
+          <p class="bp-muted">
+            Gateway fetches the document from inside the platform network, so use the service's internal URL, for example
+            <code class="gw-code">http://content-service:8080/openapi/v1.json</code>. Only allow-listed hosts can be read.
+          </p>
+        </div>
         <div class="gw-form-grid">
           <mat-form-field class="gw-span">
             <mat-label>OpenAPI URL</mat-label>

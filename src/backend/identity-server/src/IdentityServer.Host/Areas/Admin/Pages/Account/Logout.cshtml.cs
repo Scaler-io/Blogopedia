@@ -17,6 +17,7 @@ namespace IdentityServer.Host.Areas.Admin.Pages.Account;
 public sealed class LogoutModel(
     IIdentityServerInteractionService interaction,
     IEventService events,
+    IdentityServer.Host.Services.AccountReturnService accountReturn,
     Serilog.ILogger logger) : PageModel
 {
     [BindProperty]
@@ -58,6 +59,7 @@ public sealed class LogoutModel(
                 await HttpContext.SignOutAsync();
                 await HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
                 await events.RaiseAsync(new UserLogoutSuccessEvent(User.GetSubjectId(), User.GetDisplayName()), cancellationToken);
+                accountReturn.Clear(HttpContext);
                 logger.Here().Information("Admin logout completed for {AccountId}", User.GetSubjectId());
             }
 

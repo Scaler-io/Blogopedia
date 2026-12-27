@@ -87,8 +87,8 @@ Revised 19 Dec 2026 to add Reader and Author registration with email activation 
 |---|---|---|---|---|---|
 | F00 | User web Next.js app and blog boilerplate | User web | Blog layout, home, post, category, tag, author, search, studio, and sign-in placeholders on mock data | — | Done |
 | F01 | Domain-service platform kit | `Blogopedia.Hosting`, `Blogopedia.Contracts` | — | — | Done |
-| F02 | Registration and email activation | Identity Server, Notification Service | Identity Server register (Reader or Author), confirm email, activation notices, user account center | — | Pending (next) |
-| F03 | User web sign-in | User web | Sign-in, sign-out, account menu | F00, F02 | Pending |
+| F02 | Registration and email activation | Identity Server, Notification Service | Identity Server register (Reader or Author), confirm email, activation notices, user account center | — | Done |
+| F03 | User web sign-in | User web | Sign-in, sign-out, account menu | F00, F02 | Pending (next) |
 | F04 | Media upload and processing | Media Service, Media Processor Worker | Shared upload component | F01 | Pending |
 | F05 | User profiles and profile page | Identity Service, Identity Server, Media Service | Identity Server `/user/profile` | F02, F04 | Pending |
 | F06 | Directories and account management | Identity Service, Identity Server, Gateway | Admin SPA users and staff lists and actions | F05 | Pending |

@@ -119,7 +119,7 @@
               </table>
             </div>
           } @else {
-            <admin-empty-state icon="route" heading="No routes yet" message="Add a route or re-import the OpenAPI document." />
+            <admin-empty-state illustration="live" heading="No routes yet" message="Add a route or re-import the OpenAPI document." />
           }
         </div>
       </mat-tab>
@@ -150,7 +150,7 @@
               </li>
             } @empty {
               <li>
-                <admin-empty-state icon="clusters" heading="No cluster" message="Routes need a cluster with at least one destination." />
+                <admin-empty-state illustration="clusters" heading="No cluster" message="Routes need a cluster with at least one destination." />
               </li>
             }
           </ul>
@@ -171,7 +171,7 @@
             </ul>
           } @else {
             <admin-empty-state
-              icon="key"
+              illustration="keys"
               heading="No subscriptions"
               [message]="data.subscriptionRequired ? 'Callers need a subscription with this API to get through.' : 'This API does not require a key.'"
             >

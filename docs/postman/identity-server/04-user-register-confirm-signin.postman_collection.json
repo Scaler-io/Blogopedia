@@ -1,0 +1,319 @@
+{
+  "info": {
+    "_postman_id": "8d2c4f61-9b7a-4c3e-ae21-5f0b7d18c904",
+    "name": "Identity Server / 04 User register, confirm, sign in",
+    "description": "Registers a Reader on the user tenant, refuses sign-in until email confirmation, then confirms and signs in.\n\nRun the requests in order. Confirmation uses a 24-hour link. After register, copy the confirmation URL from the Identity Server Development log into `confirmationUrl`:\n\ndocker logs blogopedia-identity-server-1 2>&1 | rg -o \"Development user email confirmation URL for .+: .+\" | tail -1\n\nThe collection creates a unique `postman-` email on each run. Identity Server has no public delete API for these test accounts, so leftover rows stay in `user_users_db`.\n\nPasswords and confirmation tokens stay in the environment as secrets and are never committed.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Prepare a unique Reader",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const stamp = Date.now();",
+              "pm.environment.set('userEmail', 'postman-reader-' + stamp + '@blogopedia.test');",
+              "if (!pm.environment.get('userPassword')) {",
+              "    pm.environment.set('userPassword', 'Blogopedia-User-1!');",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Identity Server is healthy', () => pm.response.to.have.status(200));",
+              "pm.test('Reader email is prepared', () => pm.expect(pm.environment.get('userEmail')).to.match(/^postman-reader-/));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Open the register page",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/user/account/register"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const html = pm.response.text();",
+              "pm.test('Register form is present', () => {",
+              "    pm.expect(html).to.include('Create account');",
+              "    pm.expect(html).to.include('name=\"__RequestVerificationToken\"');",
+              "    pm.expect(html).to.include('data-account-type-tabs');",
+              "    pm.expect(html).to.include('value=\"Author\"');",
+              "    pm.expect(html).to.include('Confirm email');",
+              "    pm.expect(html).to.not.include('<ol class=\"bp-stepper\"');",
+              "    pm.expect(html).to.not.include('Display name');",
+              "    pm.expect(html).to.not.include('Author motivation');",
+              "});",
+              "const token = html.match(/name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"|value=\"([^\"]+)\"[^>]*name=\"__RequestVerificationToken\"/);",
+              "pm.environment.set('requestVerificationToken', token ? (token[1] || token[2]) : '');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Register a Reader",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "Input.AccountType", "value": "Reader" },
+            { "key": "Input.Email", "value": "{{userEmail}}" },
+            { "key": "Input.Password", "value": "{{userPassword}}" },
+            { "key": "Input.ConfirmPassword", "value": "{{userPassword}}" },
+            { "key": "__RequestVerificationToken", "value": "{{requestVerificationToken}}" }
+          ]
+        },
+        "url": "{{identityUrl}}/user/account/register"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Registration asks for email confirmation', () => {",
+              "    pm.expect(pm.response.text()).to.include('Check your email to confirm the account');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Unconfirmed login is refused",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/user/account/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login page is 200', () => pm.response.to.have.status(200));",
+              "const html = pm.response.text();",
+              "const token = html.match(/name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"|value=\"([^\"]+)\"[^>]*name=\"__RequestVerificationToken\"/);",
+              "pm.environment.set('requestVerificationToken', token ? (token[1] || token[2]) : '');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Sign in before confirmation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "Input.Email", "value": "{{userEmail}}" },
+            { "key": "Input.Password", "value": "{{userPassword}}" },
+            { "key": "__RequestVerificationToken", "value": "{{requestVerificationToken}}" }
+          ]
+        },
+        "url": "{{identityUrl}}/user/account/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unconfirmed login stays on the form', () => pm.response.to.have.status(200));",
+              "pm.test('Status message asks to confirm email', () => {",
+              "    pm.expect(pm.response.text()).to.include('Confirm your email before signing in');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Confirm email from the Development link",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{confirmationUrl}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('confirmationUrl')) {",
+              "    pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Reader can sign in after confirmation', () => {",
+              "    pm.expect(pm.response.text()).to.include('You can sign in now');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Open the login page after confirmation",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/user/account/login"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('confirmationUrl')) {",
+              "    pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login page is 200', () => pm.response.to.have.status(200));",
+              "const html = pm.response.text();",
+              "const token = html.match(/name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"|value=\"([^\"]+)\"[^>]*name=\"__RequestVerificationToken\"/);",
+              "pm.environment.set('requestVerificationToken', token ? (token[1] || token[2]) : '');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Sign in after confirmation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            { "key": "Input.Email", "value": "{{userEmail}}" },
+            { "key": "Input.Password", "value": "{{userPassword}}" },
+            { "key": "__RequestVerificationToken", "value": "{{requestVerificationToken}}" }
+          ]
+        },
+        "url": "{{identityUrl}}/user/account/login"
+      },
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('confirmationUrl')) {",
+              "    pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Confirmed Reader is redirected after sign-in', () => {",
+              "    pm.expect(pm.response.code).to.be.oneOf([302, 303]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Account center shows the signed-in Reader",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/user/account/manage"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('confirmationUrl')) {",
+              "    pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Account center is available', () => pm.response.to.have.status(200));",
+              "pm.test('Signed-in email is shown', () => {",
+              "    pm.expect(pm.response.text()).to.include(pm.environment.get('userEmail'));",
+              "});",
+              "pm.test('Account center has a Back button', () => {",
+              "    pm.expect(pm.response.text()).to.include('bp-account-back');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

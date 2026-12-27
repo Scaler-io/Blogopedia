@@ -63,7 +63,15 @@
           (page)="onPage($event)"
         />
       } @else {
-        <admin-empty-state icon="clusters" heading="No clusters match" message="Importing an API creates its cluster, or add one yourself." />
+        <admin-empty-state
+          illustration="clusters"
+          heading="No clusters match"
+          message="Importing an API creates its cluster, or add one yourself."
+        >
+          @if (canManage()) {
+            <a mat-flat-button routerLink="/clusters/new">New cluster</a>
+          }
+        </admin-empty-state>
       }
     }
   </admin-section-panel>

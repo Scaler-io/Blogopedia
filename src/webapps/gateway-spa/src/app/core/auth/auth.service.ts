@@ -69,6 +69,8 @@ export class AuthService {
   }
 
   openAccountManage(): void {
-    window.location.assign(this.getAccountManageUrl());
+    const url = new URL(this.getAccountManageUrl());
+    url.searchParams.set('returnUrl', window.location.href);
+    window.location.assign(url.toString());
   }
 }

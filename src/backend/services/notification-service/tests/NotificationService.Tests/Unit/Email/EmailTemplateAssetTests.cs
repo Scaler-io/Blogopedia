@@ -1,6 +1,7 @@
 namespace NotificationService.Tests.Unit.Email;
 
 [Trait("Category", "Unit")]
+[Trait("Category", "Unit")]
 public sealed class EmailTemplateAssetTests
 {
     [Theory]
@@ -8,6 +9,8 @@ public sealed class EmailTemplateAssetTests
     [InlineData("admin-password-reset.html", "cid:forgot-password.png", "[displayName]", "[resetUrl]", "[expiresInMinutes]")]
     [InlineData("admin-security-code.html", "cid:authentication.png", "[displayName]", "[code]", "[purposeHeading]", "[purposeSummary]", "[purposeKicker]")]
     [InlineData("admin-security-changed.html", "cid:online-security.png", "[displayName]", "[changeHeading]", "[changeSummary]", "[occurredAtUtc]")]
+    [InlineData("user-email-confirmation.html", "cid:authentication.png", "[displayName]", "[confirmationUrl]", "[expiresInMinutes]")]
+    [InlineData("user-password-reset.html", "cid:forgot-password.png", "[displayName]", "[resetUrl]", "[expiresInMinutes]")]
     public void HtmlTemplate_KeepsPlaceholdersAndThemeIllustration(
         string fileName,
         string illustration,

@@ -1,0 +1,54 @@
+@page "/user/account/resend-confirmation"
+@model IdentityServer.Host.Areas.User.Pages.Account.ResendConfirmationModel
+@{
+    ViewData["Title"] = "Resend confirmation — Blogopedia";
+    ViewData["AuthEmblem"] = "email";
+    ViewData["AuthHeaderActionText"] = "Sign in";
+    ViewData["AuthHeaderActionHref"] = "/user/account/login";
+}
+
+<section class="bp-auth-split">
+    <div class="bp-auth-intro">
+        <partial name="_AuthEmblem" />
+        <h1>Need another confirmation email?</h1>
+        <p class="bp-muted">Resend is available once every 60 seconds.</p>
+    </div>
+
+    <article class="bp-card bp-auth-card">
+        <header class="bp-auth-card-head">
+            <h2>Resend confirmation</h2>
+            <p class="bp-muted">Enter the email used at registration.</p>
+        </header>
+
+        <partial name="_FormErrors" />
+
+        <div class="bp-alert bp-alert-success" role="status" data-auth-success @(Model.Submitted ? null : "hidden")>
+            <partial name="/Pages/Shared/_AlertIcon.cshtml" model='"success"' />
+            <span data-auth-success-text>If the account still needs confirmation, a new link was issued.</span>
+        </div>
+
+        @if (Model.Submitted)
+        {
+            <a class="bp-button bp-button-block" href="/user/account/login">Back to sign in</a>
+        }
+        else
+        {
+            <form method="post">
+                <div class="bp-field">
+                    <label asp-for="Input.Email">Email address</label>
+                    <div class="bp-field-control">
+                        <partial name="/Pages/Shared/_FieldIcon.cshtml" model='"email"' />
+                        <input class="bp-input bp-input-with-icon" asp-for="Input.Email" autocomplete="email" inputmode="email" placeholder="Enter your email" autofocus required />
+                    </div>
+                    <span class="bp-field-error" asp-validation-for="Input.Email" data-field-error="Input.Email"></span>
+                </div>
+                <button class="bp-button bp-button-block" type="submit">Send confirmation</button>
+            </form>
+        }
+
+        <footer class="bp-auth-footer">
+            <span class="bp-muted">Already confirmed?</span>
+            <a href="/user/account/login">Sign in</a>
+        </footer>
+    </article>
+</section>

@@ -73,6 +73,12 @@
   font-size: var(--bp-font-sm);
 }
 
+.review-list__action {
+  display: inline-flex;
+  justify-content: center;
+  width: 100%;
+}
+
 .flag-list {
   display: grid;
   gap: var(--bp-space-3);
@@ -113,6 +119,10 @@
 }
 
 @media (min-width: $bp-breakpoint-md) {
+  .review-list__action {
+    width: auto;
+  }
+
   .dashboard__action-long {
     display: inline;
   }

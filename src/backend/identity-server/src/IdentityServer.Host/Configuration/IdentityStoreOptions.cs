@@ -9,4 +9,6 @@ public sealed class IdentityStoreOptions
     public string IdsOperational { get; set; } = string.Empty;
 
     public string AdminUsers { get; set; } = string.Empty;
+
+    public string UserUsers { get; set; } = string.Empty;
 }

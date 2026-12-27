@@ -1,0 +1,5 @@
+@inject IdentityServer.Host.Services.AccountReturnService AccountReturn
+@{
+    var backUrl = await AccountReturn.GetReturnUrlAsync(Context);
+}
+<a class="bp-button-secondary bp-account-back" href="@backUrl">Back</a>

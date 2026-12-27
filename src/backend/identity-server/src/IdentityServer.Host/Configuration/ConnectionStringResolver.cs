@@ -19,7 +19,10 @@ public static class ConnectionStringResolver
                 : FirstNonEmpty(configured.IdsOperational, configuration.GetConnectionString("IdsOperational"), Build(configuration, "ids_operational_db")),
             AdminUsers = useEnvironment
                 ? Build(configuration, "admin_users_db")
-                : FirstNonEmpty(configured.AdminUsers, configuration.GetConnectionString("AdminUsers"), Build(configuration, "admin_users_db"))
+                : FirstNonEmpty(configured.AdminUsers, configuration.GetConnectionString("AdminUsers"), Build(configuration, "admin_users_db")),
+            UserUsers = useEnvironment
+                ? Build(configuration, "user_users_db")
+                : FirstNonEmpty(configured.UserUsers, configuration.GetConnectionString("UserUsers"), Build(configuration, "user_users_db"))
         };
     }
 

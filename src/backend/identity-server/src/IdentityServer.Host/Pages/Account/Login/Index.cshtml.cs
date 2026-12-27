@@ -54,7 +54,7 @@ public class Index : PageModel
 
         if (tenant == Blogopedia.Contracts.Constants.Tenants.User)
         {
-            return Redirect("/Home/Error");
+            return Redirect($"/user/account/login?returnUrl={Uri.EscapeDataString(returnUrl ?? string.Empty)}");
         }
 
         await BuildModelAsync(returnUrl, ct);
@@ -259,7 +259,10 @@ public class Index : PageModel
         return client.ClientId switch
         {
             Blogopedia.Contracts.Constants.Clients.AdminSpa => Blogopedia.Contracts.Constants.Tenants.Admin,
-            Blogopedia.Contracts.Constants.Clients.UserSpa => Blogopedia.Contracts.Constants.Tenants.User,
+            Blogopedia.Contracts.Constants.Clients.UserSpa
+                or Blogopedia.Contracts.Constants.Clients.UserWeb
+                or Blogopedia.Contracts.Constants.Clients.Mobile => Blogopedia.Contracts.Constants.Tenants.User,
+            Blogopedia.Contracts.Constants.Clients.GatewaySpa => Blogopedia.Contracts.Constants.Tenants.Admin,
             _ => null
         };
     }

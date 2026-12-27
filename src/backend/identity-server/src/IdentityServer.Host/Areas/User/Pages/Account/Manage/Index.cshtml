@@ -1,0 +1,60 @@
+@page "/user/account/manage"
+@model IdentityServer.Host.Areas.User.Pages.Account.Manage.IndexModel
+@{
+    ViewData["Title"] = "Account center";
+    ViewData["AuthEmblem"] = "account";
+}
+
+<section class="bp-auth-split">
+    <div class="bp-auth-intro">
+        <partial name="/Pages/Shared/_AccountReturn.cshtml" />
+        <partial name="/Pages/Shared/_AuthEmblem.cshtml" />
+        <h1>Manage your Blogopedia account.</h1>
+        <p class="bp-muted">Review account status and change your password.</p>
+        <nav class="bp-manage-nav" aria-label="Account center sections">
+            <a href="~/user/account/manage" aria-current="page">Overview</a>
+            <a href="~/user/account/manage/change-password">Password</a>
+        </nav>
+    </div>
+
+    <article class="bp-card bp-auth-card bp-manage-card">
+        <header class="bp-auth-card-head">
+            <h2>Account center</h2>
+            <p class="bp-muted">Signed in as <strong>@Model.DisplayName</strong>.</p>
+        </header>
+
+        <div class="bp-manage-list">
+            <div class="bp-manage-row">
+                <div class="bp-manage-meta">
+                    <div class="bp-manage-title"><span>Email address</span></div>
+                    <p class="bp-manage-value">@Model.Email</p>
+                </div>
+            </div>
+            <div class="bp-manage-row">
+                <div class="bp-manage-meta">
+                    <div class="bp-manage-title"><span>Account</span></div>
+                    <p class="bp-manage-value">@Model.AccountType · @Model.AccountStatus</p>
+                </div>
+                <div class="bp-actions">
+                    @foreach (var role in Model.Roles)
+                    {
+                        <span class="bp-badge">@role</span>
+                    }
+                </div>
+            </div>
+            <div class="bp-manage-row">
+                <div class="bp-manage-meta">
+                    <div class="bp-manage-title"><span>Password</span></div>
+                    <p class="bp-manage-value">Last changed: @Model.PasswordChangedText</p>
+                </div>
+                <a class="bp-button-secondary" href="~/user/account/manage/change-password">Change password</a>
+            </div>
+            <div class="bp-manage-row">
+                <div class="bp-manage-meta">
+                    <div class="bp-manage-title"><span>Last sign-in</span></div>
+                    <p class="bp-manage-value">@Model.LastLoginText</p>
+                </div>
+            </div>
+        </div>
+    </article>
+</section>

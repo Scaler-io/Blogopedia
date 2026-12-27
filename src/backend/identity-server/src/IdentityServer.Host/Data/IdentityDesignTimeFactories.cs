@@ -7,6 +7,18 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace IdentityServer.Host.Data;
 
+public sealed class UserIdentityDesignTimeFactory : IDesignTimeDbContextFactory<UserIdentityDbContext>
+{
+    public UserIdentityDbContext CreateDbContext(string[] args)
+    {
+        var stores = ConnectionStringResolver.Resolve(DesignTimeConfiguration.Build());
+        var options = new DbContextOptionsBuilder<UserIdentityDbContext>()
+            .UseNpgsql(stores.UserUsers, sql => sql.MigrationsAssembly(typeof(UserIdentityDbContext).Assembly.FullName))
+            .Options;
+        return new UserIdentityDbContext(options);
+    }
+}
+
 public sealed class AdminIdentityDesignTimeFactory : IDesignTimeDbContextFactory<AdminIdentityDbContext>
 {
     public AdminIdentityDbContext CreateDbContext(string[] args)

@@ -32,6 +32,18 @@
       }
     </section>
 
+    @if (data.apiCount === 0) {
+      <admin-empty-state
+        illustration="dashboard"
+        heading="No APIs are onboarded yet"
+        message="Import a service from its OpenAPI document to create routes, a cluster, and a draft you can publish."
+      >
+        @if (canImport()) {
+          <a mat-flat-button routerLink="/import">Import from OpenAPI</a>
+        }
+      </admin-empty-state>
+    }
+
     <div class="dashboard__grid">
       <admin-section-panel
         heading="Config refresh"

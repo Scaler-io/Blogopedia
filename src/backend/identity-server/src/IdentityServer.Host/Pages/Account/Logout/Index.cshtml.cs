@@ -1,9 +1,12 @@
+using Blogopedia.Contracts.Constants;
 using Duende.IdentityModel;
 using Duende.IdentityServer.Events;
 using Duende.IdentityServer.Extensions;
 using Duende.IdentityServer.Services;
+using IdentityServer.Host.Configuration;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -28,6 +31,16 @@ public class Index : PageModel
     public async Task<IActionResult> OnGetAsync(string? logoutId, CancellationToken ct)
     {
         LogoutId = logoutId;
+
+        if (User.HasClaim(ClaimNames.Tenant, Tenants.User))
+        {
+            return Redirect($"/user/account/logout?logoutId={Uri.EscapeDataString(logoutId ?? string.Empty)}");
+        }
+
+        if (User.HasClaim(ClaimNames.Tenant, Tenants.Admin))
+        {
+            return Redirect($"/admin/account/logout?logoutId={Uri.EscapeDataString(logoutId ?? string.Empty)}");
+        }
 
         var showLogoutPrompt = LogoutOptions.ShowLogoutPrompt;
 
@@ -67,6 +80,8 @@ public class Index : PageModel
 
             // delete local authentication cookie
             await HttpContext.SignOutAsync();
+            await HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+            await HttpContext.SignOutAsync(IdentityAuthenticationSchemes.User);
 
             // see if we need to trigger federated logout
             var idp = User.FindFirst(JwtClaimTypes.IdentityProvider)?.Value;

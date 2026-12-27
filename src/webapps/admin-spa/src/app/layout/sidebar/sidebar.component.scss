@@ -18,8 +18,9 @@ $mobile-header-height: 3.5rem;
   width: $sidenav-width;
   height: 100vh;
   overflow: hidden;
-  background: var(--bp-color-nav);
-  color: var(--bp-color-nav-ink);
+  border-right: 1px solid var(--bp-color-line);
+  background: var(--bp-color-surface);
+  color: var(--bp-color-ink);
   transition: width 0.2s ease;
 }
 
@@ -33,7 +34,7 @@ $mobile-header-height: 3.5rem;
   align-items: center;
   height: 4rem;
   padding: 0 var(--bp-space-4);
-  border-bottom: 1px solid var(--bp-color-accent-strong);
+  border-bottom: 1px solid var(--bp-color-line);
 }
 
 .sidenav__brand {
@@ -56,7 +57,7 @@ $mobile-header-height: 3.5rem;
   height: 2rem;
   border-radius: var(--bp-radius-sm);
   background: var(--bp-color-accent-soft);
-  color: var(--bp-color-nav);
+  color: var(--bp-color-accent);
 
   mat-icon {
     width: 1.25rem;
@@ -70,9 +71,9 @@ $mobile-header-height: 3.5rem;
   gap: var(--bp-space-3);
   margin: var(--bp-space-4) var(--bp-space-3);
   padding: var(--bp-space-3);
-  border: 1px solid var(--bp-color-accent-strong);
+  border: 1px solid var(--bp-color-line);
   border-radius: var(--bp-radius-sm);
-  background: color-mix(in srgb, var(--bp-color-accent-strong) 40%, transparent);
+  background: var(--bp-color-paper);
 }
 
 .sidenav__avatar {
@@ -84,6 +85,7 @@ $mobile-header-height: 3.5rem;
   height: 2.5rem;
   border-radius: var(--bp-radius-pill);
   background: var(--bp-color-accent);
+  color: var(--bp-color-nav-ink);
   font-size: var(--bp-font-sm);
   font-weight: $bp-weight-semibold;
 }
@@ -109,9 +111,10 @@ $mobile-header-height: 3.5rem;
 
 .sidenav__role {
   padding: 0.125rem var(--bp-space-2);
+  border: 1px solid var(--bp-color-line);
   border-radius: var(--bp-radius-sm);
-  background: var(--bp-color-accent-soft);
-  color: var(--bp-color-ink);
+  background: var(--bp-color-surface);
+  color: var(--bp-color-ink-muted);
   font-size: var(--bp-font-xs);
   font-weight: $bp-weight-semibold;
 }
@@ -128,7 +131,7 @@ $mobile-header-height: 3.5rem;
 .sidenav__footer {
   flex: none;
   padding: var(--bp-space-3);
-  border-top: 1px solid var(--bp-color-accent-strong);
+  border-top: 1px solid var(--bp-color-line);
 }
 
 .sidenav__signout {
@@ -141,7 +144,7 @@ $mobile-header-height: 3.5rem;
   border: 0;
   border-radius: var(--bp-radius-sm);
   background: transparent;
-  color: var(--bp-color-accent-soft);
+  color: var(--bp-color-ink-muted);
   font: inherit;
   white-space: nowrap;
   cursor: pointer;
@@ -155,12 +158,22 @@ $mobile-header-height: 3.5rem;
 
 .sidenav__signout:hover,
 .sidenav__signout:focus-visible {
-  background: color-mix(in srgb, var(--bp-color-accent-strong) 50%, transparent);
-  color: var(--bp-color-nav-ink);
+  background: var(--bp-color-accent-soft);
+  color: var(--bp-color-accent);
   outline: none;
 }
 
 .sidenav--collapsed {
+  .sidenav__header,
+  .sidenav__footer {
+    padding-inline: var(--bp-space-2);
+  }
+
+  .sidenav__brand {
+    justify-content: center;
+    width: 100%;
+  }
+
   .sidenav__brand-name,
   .sidenav__account-text,
   .sidenav__signout-label {
@@ -169,7 +182,19 @@ $mobile-header-height: 3.5rem;
 
   .sidenav__account {
     justify-content: center;
+    margin-inline: var(--bp-space-2);
     padding: var(--bp-space-2) 0;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .sidenav__nav {
+    padding-inline: var(--bp-space-2);
+  }
+
+  .sidenav__signout {
+    justify-content: center;
+    padding: 0;
   }
 }
 
@@ -177,7 +202,7 @@ $mobile-header-height: 3.5rem;
   display: none;
 }
 
-// Phones: the menu drops down under the green top bar instead of a side rail.
+// Phones: the menu drops down under the top bar instead of a side rail.
 @media (max-width: #{$bp-breakpoint-md - 1px}) {
   .sidenav {
     position: fixed;
@@ -186,7 +211,8 @@ $mobile-header-height: 3.5rem;
     width: 100%;
     height: auto;
     max-height: calc(100vh - #{$mobile-header-height});
-    border-top: 1px solid var(--bp-color-accent-strong);
+    border-right: 0;
+    border-top: 1px solid var(--bp-color-line);
     overflow-y: auto;
   }
 

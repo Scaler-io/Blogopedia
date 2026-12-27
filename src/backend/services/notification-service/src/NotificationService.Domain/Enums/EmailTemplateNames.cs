@@ -7,6 +7,8 @@ public static class EmailTemplateNames
     public const string AdminSecurityCode = "admin-security-code";
     public const string AdminSecurityChanged = "admin-security-changed";
     public const string AdminSecurityCodeSms = "admin-security-code-sms";
+    public const string UserEmailConfirmation = "user-email-confirmation";
+    public const string UserPasswordReset = "user-password-reset";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -14,7 +16,9 @@ public static class EmailTemplateNames
         AdminPasswordReset,
         AdminSecurityCode,
         AdminSecurityChanged,
-        AdminSecurityCodeSms
+        AdminSecurityCodeSms,
+        UserEmailConfirmation,
+        UserPasswordReset
     ];
 
     public static string FileName(string templateName) =>

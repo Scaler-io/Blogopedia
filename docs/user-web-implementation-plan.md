@@ -192,8 +192,8 @@ No authentication, no backend change, and no final page design. Pages are a work
 
 ### Phase 2. Server-side authentication (roadmap F03)
 
-- [ ] `blogopedia-user-web` client registered in the Identity console, secret stored outside the repo
-- [ ] `Clients.UserWeb` constant
+- [x] `blogopedia-user-web` client registered in the Identity console, secret stored outside the repo
+- [x] `Clients.UserWeb` constant
 - [ ] `openid-client` login, callback, and logout handlers with the issuer split
 - [ ] Redis session store, refresh with lock, revocation on logout
 - [ ] `proxy.ts` protection for `(account)` and `(studio)`, CSP nonce

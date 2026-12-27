@@ -14,6 +14,7 @@ using Serilog;
 
 namespace NotificationService.Tests;
 
+[Trait("Category", "Unit")]
 public sealed class NotificationEmailProcessorTests
 {
     [Fact]
@@ -83,6 +84,57 @@ public sealed class NotificationEmailProcessorTests
         var history = Assert.Single(harness.History.All());
         Assert.Equal(NotificationHistoryStatuses.Dead, history.Status);
         Assert.Equal(2, history.AttemptCount);
+    }
+
+    [Fact]
+    public async Task Handle_UserEmailConfirmationRequested_SendsConfirmationLink()
+    {
+        var harness = CreateHarness();
+
+        await harness.Processor.HandleAsync(new UserEmailConfirmationRequested
+        {
+            EventId = Guid.NewGuid(),
+            OccurredAt = DateTimeOffset.UtcNow,
+            CorrelationId = "corr-user-confirm",
+            AccountId = "user-1",
+            Tenant = Tenants.User,
+            Email = "reader@blogopedia.dev",
+            DisplayName = "Ada Reader",
+            ConfirmationUrl = "http://localhost:5100/user/account/confirm-email?userId=user-1&token=abc",
+            ExpiresAt = DateTimeOffset.UtcNow.AddHours(24)
+        });
+
+        var history = Assert.Single(harness.History.All());
+        Assert.Equal(NotificationHistoryStatuses.Sent, history.Status);
+        var sent = Assert.Single(harness.EmailSender.Sent);
+        Assert.Equal("reader@blogopedia.dev", sent.To);
+        Assert.Contains("Ada Reader", sent.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("http://localhost:5100/user/account/confirm-email?userId=user-1&token=abc", sent.HtmlBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Handle_UserPasswordResetRequested_SendsResetLink()
+    {
+        var harness = CreateHarness();
+
+        await harness.Processor.HandleAsync(new UserPasswordResetRequested
+        {
+            EventId = Guid.NewGuid(),
+            OccurredAt = DateTimeOffset.UtcNow,
+            CorrelationId = "corr-user-reset",
+            AccountId = "user-1",
+            Tenant = Tenants.User,
+            Email = "reader@blogopedia.dev",
+            DisplayName = "Ada Reader",
+            ResetUrl = "http://localhost:5100/user/account/reset-password?userId=user-1&token=xyz",
+            ExpiresAt = DateTimeOffset.UtcNow.AddHours(24)
+        });
+
+        var history = Assert.Single(harness.History.All());
+        Assert.Equal(NotificationHistoryStatuses.Sent, history.Status);
+        var sent = Assert.Single(harness.EmailSender.Sent);
+        Assert.Contains("Ada Reader", sent.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("http://localhost:5100/user/account/reset-password?userId=user-1&token=xyz", sent.HtmlBody, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -283,6 +335,8 @@ public sealed class NotificationEmailProcessorTests
         templates.Set(EmailTemplateNames.AdminSecurityCode, "[purposeHeading]: Hello [displayName], code [code], expires [expiresInMinutes]");
         templates.Set(EmailTemplateNames.AdminSecurityChanged, "[changeHeading]: [changeSummary]");
         templates.Set(EmailTemplateNames.AdminSecurityCodeSms, "Blogopedia [purposeLabel]: [code] ([expiresInMinutes]m)");
+        templates.Set(EmailTemplateNames.UserEmailConfirmation, "Hello [displayName], confirm [confirmationUrl]");
+        templates.Set(EmailTemplateNames.UserPasswordReset, "Hello [displayName], reset [resetUrl]");
 
         var processor = new NotificationEmailProcessor(
             history,

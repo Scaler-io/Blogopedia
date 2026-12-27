@@ -1236,7 +1236,7 @@ public sealed class IdentityConfigurationService(
         return client.ClientId switch
         {
             Clients.AdminSpa => Tenants.Admin,
-            Clients.UserSpa or Clients.Mobile => Tenants.User,
+            Clients.UserSpa or Clients.UserWeb or Clients.Mobile => Tenants.User,
             _ => null
         };
     }

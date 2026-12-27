@@ -48,6 +48,8 @@ public static class NotificationServiceCollectionExtensions
             bus.AddConsumer<AdminPasswordResetRequestedConsumer>();
             bus.AddConsumer<AdminSecurityCodeIssuedConsumer>();
             bus.AddConsumer<AdminAccountSecurityChangedConsumer>();
+            bus.AddConsumer<UserEmailConfirmationRequestedConsumer>();
+            bus.AddConsumer<UserPasswordResetRequestedConsumer>();
         });
 
         return services;

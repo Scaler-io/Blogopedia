@@ -13,6 +13,12 @@
   text-align: center;
 }
 
+.empty__illustration {
+  display: block;
+  width: min(100%, 11rem);
+  height: auto;
+}
+
 .empty__mark {
   display: inline-flex;
   align-items: center;
@@ -42,4 +48,10 @@
 
 .empty__actions:empty {
   display: none;
+}
+
+@media (min-width: 576px) {
+  .empty__illustration {
+    width: min(100%, 13rem);
+  }
 }

@@ -1,0 +1,32 @@
+@page "/user/account/confirm-email"
+@model IdentityServer.Host.Areas.User.Pages.Account.ConfirmEmailModel
+@{
+    ViewData["Title"] = "Confirm email — Blogopedia";
+    ViewData["AuthEmblem"] = "email";
+    ViewData["AuthHeaderActionText"] = "Sign in";
+    ViewData["AuthHeaderActionHref"] = "/user/account/login";
+}
+
+<section class="bp-auth-split">
+    <div class="bp-auth-intro">
+        <partial name="_AuthEmblem" />
+        <h1>Confirm your Blogopedia email.</h1>
+        <p class="bp-muted">The confirmation link stays valid for 24 hours.</p>
+    </div>
+
+    <article class="bp-card bp-auth-card">
+        <partial name="_RegisterStepper" model="@(Model.Succeeded ? 3 : 2)" />
+        <header class="bp-auth-card-head">
+            <h2>@(Model.Succeeded ? "Email confirmed" : "Confirmation failed")</h2>
+            <p class="bp-muted">@Model.Message</p>
+        </header>
+        <a class="bp-button bp-button-block" href="/user/account/login">Sign in</a>
+        @if (!Model.Succeeded)
+        {
+            <footer class="bp-auth-footer">
+                <span class="bp-muted">Need another link?</span>
+                <a href="/user/account/resend-confirmation">Resend confirmation</a>
+            </footer>
+        }
+    </article>
+</section>

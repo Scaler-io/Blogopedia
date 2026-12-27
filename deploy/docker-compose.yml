@@ -293,6 +293,7 @@ services:
       ConnectionStrings__IdsConfig: Host=postgres;Port=5432;Database=ids_config_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       ConnectionStrings__IdsOperational: Host=postgres;Port=5432;Database=ids_operational_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       ConnectionStrings__AdminUsers: Host=postgres;Port=5432;Database=admin_users_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__UserUsers: Host=postgres;Port=5432;Database=user_users_db;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       RabbitMq__Enabled: "true"
       RabbitMq__Host: rabbitmq
       RabbitMq__Port: "5672"

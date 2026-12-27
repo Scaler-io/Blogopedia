@@ -1,7 +1,16 @@
 <div class="empty">
-  <span class="empty__mark" aria-hidden="true">
-    <mat-icon [svgIcon]="'bp:' + icon()" />
-  </span>
+  @if (illustration(); as name) {
+    <img
+      class="empty__illustration"
+      [src]="'assets/images/illustrations/' + name + '.svg'"
+      alt=""
+      aria-hidden="true"
+    />
+  } @else {
+    <span class="empty__mark" aria-hidden="true">
+      <mat-icon [svgIcon]="'bp:' + icon()" />
+    </span>
+  }
   <h2 class="empty__title">{{ heading() }}</h2>
   @if (message()) {
     <p class="bp-muted empty__message">{{ message() }}</p>

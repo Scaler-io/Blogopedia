@@ -3,10 +3,14 @@ namespace Blogopedia.Contracts.Constants;
 public static class EventNames
 {
     public const string AccountRegistered = "AccountRegistered";
+    public const string AccountEmailConfirmed = "AccountEmailConfirmed";
     public const string AccountRolesChanged = "AccountRolesChanged";
     public const string AccountDeactivated = "AccountDeactivated";
     public const string AccountActivated = "AccountActivated";
     public const string AccountLoggedIn = "AccountLoggedIn";
+    public const string UserEmailConfirmationRequested = "UserEmailConfirmationRequested";
+    public const string UserPasswordResetRequested = "UserPasswordResetRequested";
+    public const string AuthorApplicationSubmitted = "AuthorApplicationSubmitted";
     public const string AdminTwoFactorCodeIssued = "AdminTwoFactorCodeIssued";
     public const string AdminPasswordResetRequested = "AdminPasswordResetRequested";
     public const string AdminSecurityCodeIssued = "AdminSecurityCodeIssued";

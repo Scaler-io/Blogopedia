@@ -1,5 +1,19 @@
 @{
     var emblem = ViewData["AuthEmblem"] as string ?? "login";
+    var illustration = emblem switch
+    {
+        "register" => "sign-up",
+        "forgot" => "forgot-password",
+        "reset" => "secure-password",
+        "lock" => "two-factor",
+        "shield" => "security",
+        "phone" => "mobile",
+        "email" => "email",
+        "error" => "error",
+        "denied" => "access-denied",
+        "account" => "account",
+        _ => "login"
+    };
 }
 <div class="bp-auth-emblem" aria-hidden="true">
     @if (emblem == "register")
@@ -12,7 +26,7 @@
             <path d="M24 37c0-4 2.5-6.5 6.5-6.5 0 4-2.5 6.5-6.5 6.5Z"></path>
         </svg>
     }
-    else if (emblem == "forgot")
+    else if (emblem == "forgot" || emblem == "email")
     {
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <rect x="6" y="11" width="36" height="26" rx="3"></rect>
@@ -36,7 +50,7 @@
             <circle cx="24" cy="36.5" r="1.5"></circle>
         </svg>
     }
-    else if (emblem == "reset" || emblem == "lock")
+    else if (emblem == "reset" || emblem == "lock" || emblem == "error" || emblem == "denied")
     {
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <rect x="11" y="21" width="26" height="19" rx="3"></rect>
@@ -57,3 +71,4 @@
         </svg>
     }
 </div>
+<img class="bp-auth-illustration" src="~/images/illustrations/@(illustration).svg" alt="" aria-hidden="true" />
