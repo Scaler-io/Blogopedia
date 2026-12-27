@@ -14,7 +14,8 @@ public class Index : PageModel
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
         //Replace with an authorization policy check
-        if (HttpContext.Connection.IsRemote())
+        if (HttpContext.Connection.IsRemote()
+            || !IdentityServer.Host.Services.IdentityStaffAccess.IsStaff(User))
         {
             return NotFound();
         }

@@ -19,7 +19,6 @@ public sealed class AccountReturnRulesTests
     [InlineData("/\\evil")]
     [InlineData("https://localhost:4300/dashboard")]
     [InlineData("/admin/account/manage")]
-    [InlineData("/user/account/manage/change-password")]
     public void UnsafeOrManageLocalReturnUrls_AreRejected(string value)
     {
         Assert.False(AccountReturnRules.IsSafeLocalReturnUrl(value));

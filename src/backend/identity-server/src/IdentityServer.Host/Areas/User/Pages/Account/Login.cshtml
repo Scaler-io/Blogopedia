@@ -4,7 +4,7 @@
     ViewData["Title"] = "Sign in — Blogopedia";
     ViewData["AuthEmblem"] = "login";
     ViewData["AuthHeaderActionText"] = "Create account";
-    ViewData["AuthHeaderActionHref"] = "/user/account/register";
+    ViewData["AuthHeaderActionHref"] = UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/register");
 }
 
 <section class="bp-auth-split">
@@ -30,12 +30,13 @@
             </div>
             @if (Model.ShowResend)
             {
-                <a class="bp-button-link" href="/user/account/resend-confirmation">Resend confirmation</a>
+                <a class="bp-button-link" href="@UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/resend-confirmation")">Resend confirmation</a>
             }
         }
 
         <form method="post">
             <input type="hidden" asp-for="Input.ReturnUrl" />
+            <input type="hidden" name="rid" value="@UserAuthReturn.CurrentRid(ViewContext.HttpContext)" />
             <div class="bp-field">
                 <label asp-for="Input.Email">Email address</label>
                 <div class="bp-field-control">
@@ -47,7 +48,7 @@
             <div class="bp-field">
                 <div class="bp-field-label-row">
                     <label asp-for="Input.Password">Password</label>
-                    <a class="bp-button-link" href="/user/account/forgot-password">Forgot password?</a>
+                    <a class="bp-button-link" href="@UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/forgot-password")">Forgot password?</a>
                 </div>
                 <div class="bp-field-control">
                     <partial name="/Pages/Shared/_FieldIcon.cshtml" model='"lock"' />
@@ -65,7 +66,7 @@
 
         <footer class="bp-auth-footer">
             <span class="bp-muted">Need an account?</span>
-            <a href="/user/account/register">Register</a>
+            <a href="@UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/register")">Register</a>
         </footer>
     </article>
 </section>

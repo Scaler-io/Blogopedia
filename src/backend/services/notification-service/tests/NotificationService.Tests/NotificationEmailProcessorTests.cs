@@ -138,6 +138,98 @@ public sealed class NotificationEmailProcessorTests
     }
 
     [Fact]
+    public async Task Handle_UserTwoFactorCodeIssued_SendsSignInCode()
+    {
+        var harness = CreateHarness();
+
+        await harness.Processor.HandleAsync(new UserTwoFactorCodeIssued
+        {
+            EventId = Guid.NewGuid(),
+            OccurredAt = DateTimeOffset.UtcNow,
+            CorrelationId = "corr-user-2fa",
+            AccountId = "user-1",
+            Tenant = Tenants.User,
+            Email = "reader@blogopedia.dev",
+            DisplayName = "Ada Reader",
+            Code = "246810",
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5)
+        });
+
+        var history = Assert.Single(harness.History.All());
+        Assert.Equal(NotificationHistoryStatuses.Sent, history.Status);
+        Assert.Equal(Tenants.User, history.Tenant);
+        var sent = Assert.Single(harness.EmailSender.Sent);
+        Assert.Equal("reader@blogopedia.dev", sent.To);
+        Assert.Contains("246810", sent.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("Ada Reader", sent.HtmlBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Handle_UserSecurityCodeIssued_RoutesByChannelToEmailOrSms()
+    {
+        var harness = CreateHarness();
+
+        await harness.Processor.HandleAsync(new UserSecurityCodeIssued
+        {
+            EventId = Guid.NewGuid(),
+            OccurredAt = DateTimeOffset.UtcNow,
+            CorrelationId = "corr-user-email",
+            AccountId = "user-1",
+            Tenant = Tenants.User,
+            Purpose = AdminSecurityPurposes.TwoFactorToggle,
+            Channel = AdminSecurityChannels.Email,
+            Email = "reader@blogopedia.dev",
+            DisplayName = "Ada Reader",
+            Code = "135790",
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5)
+        });
+
+        await harness.Processor.HandleAsync(new UserSecurityCodeIssued
+        {
+            EventId = Guid.NewGuid(),
+            OccurredAt = DateTimeOffset.UtcNow,
+            CorrelationId = "corr-user-sms",
+            AccountId = "user-1",
+            Tenant = Tenants.User,
+            Purpose = AdminSecurityPurposes.PhoneVerify,
+            Channel = AdminSecurityChannels.Sms,
+            Email = "reader@blogopedia.dev",
+            PhoneNumber = "+61412345678",
+            DisplayName = "Ada Reader",
+            Code = "112358",
+            ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(5)
+        });
+
+        Assert.Single(harness.EmailSender.Sent);
+        Assert.Contains("135790", harness.EmailSender.Sent[0].HtmlBody, StringComparison.Ordinal);
+        Assert.Single(harness.SmsSender.Sent);
+        Assert.Equal("+61412345678", harness.SmsSender.Sent[0].To);
+        Assert.Contains("112358", harness.SmsSender.Sent[0].Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Handle_UserAccountSecurityChanged_SendsSecurityNoticeEmail()
+    {
+        var harness = CreateHarness();
+
+        await harness.Processor.HandleAsync(new UserAccountSecurityChanged
+        {
+            EventId = Guid.NewGuid(),
+            OccurredAt = DateTimeOffset.UtcNow,
+            CorrelationId = "corr-user-sec",
+            AccountId = "user-1",
+            Tenant = Tenants.User,
+            Change = AdminSecurityChanges.TwoFactorEnabled,
+            Email = "reader@blogopedia.dev",
+            DisplayName = "Ada Reader"
+        });
+
+        var email = Assert.Single(harness.EmailSender.Sent);
+        Assert.Equal("reader@blogopedia.dev", email.To);
+        Assert.Contains("Two-factor verification was enabled", email.HtmlBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Handle_AdminSecurityCodeIssued_RoutesByChannelToEmailOrSms()
     {
         var harness = CreateHarness();
@@ -337,6 +429,10 @@ public sealed class NotificationEmailProcessorTests
         templates.Set(EmailTemplateNames.AdminSecurityCodeSms, "Blogopedia [purposeLabel]: [code] ([expiresInMinutes]m)");
         templates.Set(EmailTemplateNames.UserEmailConfirmation, "Hello [displayName], confirm [confirmationUrl]");
         templates.Set(EmailTemplateNames.UserPasswordReset, "Hello [displayName], reset [resetUrl]");
+        templates.Set(EmailTemplateNames.UserTwoFactor, "Hello [displayName], code [code], expires [expiresInMinutes]");
+        templates.Set(EmailTemplateNames.UserSecurityCode, "[purposeHeading]: Hello [displayName], code [code], expires [expiresInMinutes]");
+        templates.Set(EmailTemplateNames.UserSecurityChanged, "[changeHeading]: [changeSummary]");
+        templates.Set(EmailTemplateNames.UserSecurityCodeSms, "Blogopedia [purposeLabel]: [code] ([expiresInMinutes]m)");
 
         var processor = new NotificationEmailProcessor(
             history,

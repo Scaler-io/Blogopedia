@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: [
     'pino',
+    'redis',
+    'openid-client',
+    'jose',
     '@opentelemetry/api',
     '@opentelemetry/sdk-node',
     '@opentelemetry/exporter-trace-otlp-http',

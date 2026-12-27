@@ -1,0 +1,105 @@
+{
+  "info": {
+    "_postman_id": "9a71c0e4-2d58-4b6f-8e13-4c0f91a7d306",
+    "name": "Identity Server / 06 User optional 2FA pages",
+    "description": "Checks the user-tenant 2FA and account-center security pages. Anonymous visitors are sent to the user login page. A signed-in Reader can open phone and two-factor settings. Security codes are never logged; read them from the Mailtrap Local inbox at http://127.0.0.1:3550.\n\nThis collection does not enable 2FA. Use the browser for the interactive code step when a test account has 2FA turned on.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Login with 2FA redirects when no challenge is pending",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/user/account/login-with-2fa"
+      },
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Challenge page redirects to user login', () => {",
+              "    pm.expect(pm.response.code).to.be.oneOf([302, 303]);",
+              "    pm.expect(pm.response.headers.get('Location')).to.include('/user/account/login');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Phone settings require a user session",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/user/account/manage/phone"
+      },
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Anonymous phone page redirects to user login', () => {",
+              "    pm.expect(pm.response.code).to.be.oneOf([302, 303]);",
+              "    pm.expect(pm.response.headers.get('Location')).to.include('/user/account/login');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Two-factor settings require a user session",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/user/account/manage/two-factor"
+      },
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Anonymous two-factor page redirects to user login', () => {",
+              "    pm.expect(pm.response.code).to.be.oneOf([302, 303]);",
+              "    pm.expect(pm.response.headers.get('Location')).to.include('/user/account/login');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. User login page is reachable",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{identityUrl}}/user/account/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('User login form is rendered', () => pm.expect(pm.response.text()).to.include('Sign in'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -18,8 +18,7 @@ export default function BookmarksPage() {
         <p className="bp-kicker">Member library</p>
         <h1>Saved bookmarks</h1>
         <p className="bp-muted">
-          Keep articles handy to revisit later. Sign-in protection lands in feature F03 and live
-          bookmarks connect in feature F13.
+          Keep articles handy to revisit later. Live bookmarks connect in feature F13.
         </p>
       </header>
 

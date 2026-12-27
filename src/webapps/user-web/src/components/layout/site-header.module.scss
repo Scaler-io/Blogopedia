@@ -74,7 +74,8 @@
 }
 
 .registerButton,
-.signInButton {
+.signInButton,
+.accountButton {
   display: inline-flex;
   align-items: center;
   min-height: auto;
@@ -109,8 +110,26 @@
   color: var(--bp-color-nav-ink);
 }
 
-.signInButton:disabled {
-  cursor: not-allowed;
+.accountButton {
+  order: 1;
+  gap: var(--bp-space-1);
+  background: transparent;
+  color: var(--bp-color-nav-ink);
+}
+
+.accountMenu {
+  position: fixed;
+  top: 4.5rem;
+  right: var(--bp-space-4);
+  z-index: 60;
+  display: grid;
+  gap: var(--bp-space-3);
+  width: min(18rem, calc(100vw - 2rem));
+  padding: var(--bp-space-4);
+  border: 1px solid var(--bp-color-line);
+  border-radius: var(--bp-radius-md);
+  background: var(--bp-color-surface);
+  box-shadow: var(--bp-shadow-md);
 }
 
 .actions > :last-child {
@@ -119,7 +138,8 @@
 
 @include bp-up(xl) {
   .registerButton,
-  .signInButton {
+  .signInButton,
+  .accountButton {
     padding: var(--bp-space-1) var(--bp-space-4);
   }
 

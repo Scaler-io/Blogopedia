@@ -232,6 +232,13 @@ namespace IdentityServer.Host.Data.Migrations.UserIdentity
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
 
+                    b.Property<string>("TwoFactorChannel")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("Email");
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
 

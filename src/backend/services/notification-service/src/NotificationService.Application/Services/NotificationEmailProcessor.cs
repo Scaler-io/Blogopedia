@@ -173,6 +173,108 @@ public sealed class NotificationEmailProcessor(
         }
     }
 
+    public async Task HandleAsync(UserTwoFactorCodeIssued message, CancellationToken cancellationToken = default)
+    {
+        logger.Here().MethodEntered();
+        try
+        {
+            var placeholders = new List<EmailPlaceholder>
+            {
+                new() { Key = "[displayName]", Value = message.DisplayName },
+                new() { Key = "[code]", Value = message.Code },
+                new() { Key = "[expiresInMinutes]", Value = RemainingMinutes(message.ExpiresAt).ToString(CultureInfo.InvariantCulture) }
+            };
+
+            await PersistAndSendAsync(
+                message,
+                NotificationChannels.Email,
+                EmailTemplateNames.UserTwoFactor,
+                "Your Blogopedia verification code",
+                message.Tenant,
+                recipientEmail: message.Email,
+                recipientPhone: string.Empty,
+                placeholders,
+                cancellationToken);
+        }
+        finally
+        {
+            logger.Here().MethodExited();
+        }
+    }
+
+    public async Task HandleAsync(UserSecurityCodeIssued message, CancellationToken cancellationToken = default)
+    {
+        logger.Here().MethodEntered();
+        try
+        {
+            var (kicker, heading, summary, smsLabel, subjectLabel) = DescribeUserPurpose(message.Purpose);
+            var expiresIn = RemainingMinutes(message.ExpiresAt).ToString(CultureInfo.InvariantCulture);
+            var isSms = string.Equals(message.Channel, AdminSecurityChannels.Sms, StringComparison.OrdinalIgnoreCase);
+
+            var placeholders = new List<EmailPlaceholder>
+            {
+                new() { Key = "[displayName]", Value = message.DisplayName },
+                new() { Key = "[code]", Value = message.Code },
+                new() { Key = "[expiresInMinutes]", Value = expiresIn },
+                new() { Key = "[purposeKicker]", Value = kicker },
+                new() { Key = "[purposeHeading]", Value = heading },
+                new() { Key = "[purposeSummary]", Value = summary },
+                new() { Key = "[purposeLabel]", Value = smsLabel }
+            };
+
+            await PersistAndSendAsync(
+                message,
+                isSms ? NotificationChannels.Sms : NotificationChannels.Email,
+                isSms ? EmailTemplateNames.UserSecurityCodeSms : EmailTemplateNames.UserSecurityCode,
+                isSms ? $"Blogopedia {smsLabel} SMS code" : $"Your Blogopedia {subjectLabel} code",
+                message.Tenant,
+                recipientEmail: message.Email ?? string.Empty,
+                recipientPhone: message.PhoneNumber ?? string.Empty,
+                placeholders,
+                cancellationToken);
+        }
+        finally
+        {
+            logger.Here().MethodExited();
+        }
+    }
+
+    public async Task HandleAsync(UserAccountSecurityChanged message, CancellationToken cancellationToken = default)
+    {
+        logger.Here().MethodEntered();
+        try
+        {
+            var (heading, summary, subject) = DescribeUserSecurityChange(message.Change);
+            var displayName = string.IsNullOrWhiteSpace(message.DisplayName) ? message.Email : message.DisplayName;
+            var placeholders = new List<EmailPlaceholder>
+            {
+                new() { Key = "[displayName]", Value = displayName },
+                new() { Key = "[changeHeading]", Value = heading },
+                new() { Key = "[changeSummary]", Value = summary },
+                new()
+                {
+                    Key = "[occurredAtUtc]",
+                    Value = message.OccurredAt.ToUniversalTime().ToString("dd MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture)
+                }
+            };
+
+            await PersistAndSendAsync(
+                message,
+                NotificationChannels.Email,
+                EmailTemplateNames.UserSecurityChanged,
+                subject,
+                message.Tenant,
+                recipientEmail: message.Email,
+                recipientPhone: string.Empty,
+                placeholders,
+                cancellationToken);
+        }
+        finally
+        {
+            logger.Here().MethodExited();
+        }
+    }
+
     public async Task HandleAsync(AdminAccountSecurityChanged message, CancellationToken cancellationToken = default)
     {
         logger.Here().MethodEntered();
@@ -401,6 +503,58 @@ public sealed class NotificationEmailProcessor(
                 "A Blogopedia admin sign-in is waiting for a verification code. Enter this code on the Admin login page to continue.",
                 "sign-in",
                 "verification")
+        };
+
+    private static (string Kicker, string Heading, string Summary, string SmsLabel, string SubjectLabel) DescribeUserPurpose(string purpose) =>
+        purpose switch
+        {
+            AdminSecurityPurposes.PhoneVerify => (
+                "Phone verification",
+                "Verify your mobile phone number",
+                "Enter this 6-digit verification code in Blogopedia Account Center to confirm your mobile number for SMS security codes.",
+                "phone verification",
+                "phone verification"),
+            AdminSecurityPurposes.TwoFactorToggle => (
+                "Two-factor security",
+                "Confirm your two-factor change",
+                "Enter this 6-digit verification code in Blogopedia Account Center to update your two-factor verification settings.",
+                "two-factor verification",
+                "two-factor verification"),
+            _ => (
+                "Sign-in verification",
+                "Confirm your sign-in",
+                "A Blogopedia sign-in is waiting for a verification code. Enter this code on the sign-in page to continue.",
+                "sign-in",
+                "verification")
+        };
+
+    private static (string Heading, string Summary, string Subject) DescribeUserSecurityChange(string change) =>
+        change switch
+        {
+            AdminSecurityChanges.PasswordChanged => (
+                "Your password was changed",
+                "The password for your Blogopedia account was updated and your security stamp was rotated.",
+                "Blogopedia security notice: password changed"),
+            AdminSecurityChanges.PhoneVerified => (
+                "A mobile phone number was verified",
+                "A mobile phone number was verified and saved on your Blogopedia account for SMS security codes.",
+                "Blogopedia security notice: mobile number verified"),
+            AdminSecurityChanges.TwoFactorEnabled => (
+                "Two-factor verification was enabled",
+                "Two-factor verification is now active on your Blogopedia account.",
+                "Blogopedia security notice: two-factor enabled"),
+            AdminSecurityChanges.TwoFactorDisabled => (
+                "Two-factor verification was disabled",
+                "Two-factor verification was turned off on your Blogopedia account.",
+                "Blogopedia security notice: two-factor disabled"),
+            AdminSecurityChanges.TwoFactorChannelChanged => (
+                "Your two-factor channel was updated",
+                "The delivery channel for two-factor verification codes on your Blogopedia account was changed.",
+                "Blogopedia security notice: two-factor channel updated"),
+            _ => (
+                "Your account security settings changed",
+                "A security setting on your Blogopedia account was updated.",
+                "Blogopedia security notice: account security updated")
         };
 
     private static (string Heading, string Summary, string Subject) DescribeSecurityChange(string change) =>

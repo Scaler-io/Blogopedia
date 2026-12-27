@@ -38,13 +38,19 @@ export async function SiteFooter() {
               <Link href="/search">Search articles</Link>
             </li>
             <li>
-              <Link href="/me/bookmarks">Saved bookmarks</Link>
+              <Link href="/me/bookmarks" prefetch={false}>
+                Saved bookmarks
+              </Link>
             </li>
             <li>
-              <Link href="/notifications">Notifications</Link>
+              <Link href="/notifications" prefetch={false}>
+                Notifications
+              </Link>
             </li>
             <li>
-              <Link href="/studio">Author studio</Link>
+              <Link href="/studio" prefetch={false}>
+                Author studio
+              </Link>
             </li>
           </ul>
         </div>

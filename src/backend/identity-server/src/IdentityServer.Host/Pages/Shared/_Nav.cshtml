@@ -3,6 +3,7 @@
 @using IdentityServer.Host.Configuration
 @using Microsoft.Extensions.Options
 @inject IOptions<IdentityAdminOptions> IdentityAdminOptions
+@inject IdentityServer.Host.Services.UserAuthReturnService UserAuthReturn
 @{
     #nullable enable
     string? name = null;
@@ -16,14 +17,21 @@
     var actionHref = ViewData["AuthHeaderActionHref"] as string;
     var showBack = true.Equals(ViewData["AuthHeaderShowBack"]);
     var currentPath = $"{Context.Request.Path}{Context.Request.QueryString}";
-    var onManage = IdentityServer.Host.Services.AccountReturnRules.IsManagePath(Context.Request.Path);
-    var manageHref = onManage
+    var onAdminManage = IdentityServer.Host.Services.AccountReturnRules.IsManagePath(Context.Request.Path);
+    var onUserManage = IdentityServer.Host.Services.UserAuthReturnRules.IsUserManagePath(Context.Request.Path);
+    var adminManageHref = onAdminManage
         ? null
         : $"?{IdentityServer.Host.Services.AccountReturnRules.QueryName}={Uri.EscapeDataString(currentPath)}";
+    var userManageHref = onUserManage
+        ? null
+        : $"?{IdentityServer.Host.Services.AccountReturnRules.QueryName}={Uri.EscapeDataString(await UserAuthReturn.GetAccountCenterBackUrlAsync(Context))}";
+    var brandHref = IdentityServer.Host.Services.IdentityStaffAccess.IsUserTenant(Context.User)
+        ? await UserAuthReturn.GetAccountCenterBackUrlAsync(Context)
+        : "/";
 }
 
 <header class="bp-nav">
-    <a href="~/" class="bp-brand">
+    <a href="@brandHref" class="bp-brand">
         <partial name="_BrandMark" />
         Blogopedia
     </a>
@@ -39,11 +47,11 @@
                 {
                     <a class="bp-nav-action" href="~/admin/identity">Identity console</a>
                 }
-                <a class="bp-nav-action" href="~/admin/account/manage@(manageHref)">Account center</a>
+                <a class="bp-nav-action" href="~/admin/account/manage@(adminManageHref)">Account center</a>
             }
             else if (Context.User?.HasClaim(ClaimNames.Tenant, Tenants.User) == true)
             {
-                <a class="bp-nav-action" href="~/user/account/manage@(manageHref)">Account center</a>
+                <a class="bp-nav-action" href="~/user/account/manage@(userManageHref)">Account center</a>
             }
             <a class="bp-nav-action" asp-page="/Account/Logout/Index">Logout</a>
         }

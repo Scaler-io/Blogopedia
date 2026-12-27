@@ -74,7 +74,11 @@ public sealed class ChangePasswordModel(
             user.PasswordChangedAt = DateTimeOffset.UtcNow;
             await userManager.UpdateAsync(user);
             await userManager.ResetAccessFailedCountAsync(user);
-            await signInService.RefreshSecuritySessionAsync(HttpContext, user, cancellationToken);
+            await signInService.RefreshSecuritySessionAsync(
+                HttpContext,
+                user,
+                Blogopedia.Contracts.Constants.AdminSecurityChanges.PasswordChanged,
+                cancellationToken);
             logger.Here().Information("User password changed for {AccountId}", user.Id);
             Completed = true;
             return this.Complete(Page(), completedMessage: "Password updated. Your session has been refreshed.");

@@ -4,7 +4,7 @@
     ViewData["Title"] = "Sign out — Blogopedia";
     ViewData["AuthEmblem"] = "lock";
     ViewData["AuthHeaderActionText"] = "Back to sign in";
-    ViewData["AuthHeaderActionHref"] = "/user/account/login";
+    ViewData["AuthHeaderActionHref"] = UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/login");
     ViewData["AuthHeaderShowBack"] = true;
     if (!Model.ShowPrompt)
     {
@@ -38,7 +38,7 @@
         }
         else
         {
-            <a class="bp-button bp-button-block" href="/user/account/login">Back to sign in</a>
+            <a class="bp-button bp-button-block" href="@UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/login")">Back to sign in</a>
         }
     </article>
 </section>

@@ -1,13 +1,25 @@
+import { headers } from 'next/headers';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { SiteHeader } from '@/components/layout/site-header';
+import { EmptyState } from '@/components/ui/empty-state';
+import { identityAccountCenterUrl, userWebAbsoluteUrl } from '@/lib/auth/identity-links';
+import { requirePermission } from '@/lib/auth/permissions';
+import { getServerEnv } from '@/lib/config/env';
 
-export default function StudioLayout({ children }: { children: ReactNode }) {
+async function StudioGate({ children }: { children: ReactNode }) {
+  const access = await requirePermission('post:create', '/studio');
+  const env = getServerEnv();
+  const headerList = await headers();
+  const accountCenterUrl = identityAccountCenterUrl(
+    env.IDENTITY_SERVER_PUBLIC_URL,
+    userWebAbsoluteUrl(env.SITE_URL, headerList.get('x-pathname')),
+  );
+
   return (
-    <>
-      <SiteHeader />
-      <main className="bp-shell-main">
-        <div className="bp-page">
+    <div className="bp-page">
+      {access.allowed ? (
+        <>
           <div className="bp-stack mb-5">
             <p className="bp-kicker">Author studio</p>
             <nav className="bp-manage-nav" aria-label="Author studio navigation">
@@ -17,7 +29,29 @@ export default function StudioLayout({ children }: { children: ReactNode }) {
             </nav>
           </div>
           {children}
-        </div>
+        </>
+      ) : (
+        <EmptyState
+          icon="studio"
+          kicker="Readers"
+          title="Become an author to open the studio"
+          description="Readers can browse and save articles. Author applications open from the Identity Server account center."
+          actionLabel="Open account center"
+          actionHref={accountCenterUrl}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function StudioLayout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <SiteHeader />
+      <main className="bp-shell-main">
+        <Suspense fallback={<div className="bp-page" />}>
+          <StudioGate>{children}</StudioGate>
+        </Suspense>
       </main>
     </>
   );

@@ -18,6 +18,7 @@ public sealed class LogoutModel(
     IIdentityServerInteractionService interaction,
     IEventService events,
     IdentityServer.Host.Services.AccountReturnService accountReturn,
+    IdentityServer.Host.Services.UserAuthReturnService userAuthReturn,
     Serilog.ILogger logger) : PageModel
 {
     [BindProperty]
@@ -57,8 +58,10 @@ public sealed class LogoutModel(
             {
                 LogoutId ??= await interaction.CreateLogoutContextAsync(cancellationToken);
                 await HttpContext.SignOutAsync(IdentityAuthenticationSchemes.User);
+                await HttpContext.SignOutAsync(IdentityAuthenticationSchemes.UserTwoFactor);
                 await events.RaiseAsync(new UserLogoutSuccessEvent(User.GetSubjectId(), User.GetDisplayName()), cancellationToken);
                 accountReturn.Clear(HttpContext);
+                userAuthReturn.Clear(HttpContext);
                 logger.Here().Information("User logout completed for {AccountId}", User.GetSubjectId());
             }
 

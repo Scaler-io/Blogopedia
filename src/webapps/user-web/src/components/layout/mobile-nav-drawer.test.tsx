@@ -14,6 +14,9 @@ describe('MobileNavDrawer', () => {
         <MobileNavDrawer
           categories={MOCK_CATEGORIES}
           registerUrl="http://localhost:5100/user/account/register"
+          accountCenterUrl="http://localhost:5100/user/account/manage"
+          isAuthenticated={false}
+          user={null}
         />
       </StoreProvider>,
     );
@@ -29,10 +32,39 @@ describe('MobileNavDrawer', () => {
     const registerLink = screen.getByRole('link', { name: 'Register' });
     expect(registerLink).toHaveAttribute('href', 'http://localhost:5100/user/account/register');
 
-    const signInButton = screen.getByRole('button', { name: /sign in/i });
-    expect(signInButton).toBeDisabled();
+    const signInLink = screen.getByRole('link', { name: /sign in/i });
+    expect(signInLink).toHaveAttribute('href', '/auth/login');
 
     await user.click(screen.getByRole('button', { name: /close menu/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows the account center and sign out when a session is present', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <StoreProvider>
+        <MobileNavDrawer
+          categories={MOCK_CATEGORIES}
+          registerUrl="http://localhost:5100/user/account/register"
+          accountCenterUrl="http://localhost:5100/user/account/manage"
+          isAuthenticated
+          user={{
+            sub: 'user-1',
+            name: 'Ada',
+            email: 'ada@blogopedia.test',
+            roles: ['USER'],
+          }}
+        />
+      </StoreProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /open navigation menu/i }));
+    expect(screen.getByText('Signed in as Ada')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Account center' })).toHaveAttribute(
+      'href',
+      'http://localhost:5100/user/account/manage',
+    );
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 });

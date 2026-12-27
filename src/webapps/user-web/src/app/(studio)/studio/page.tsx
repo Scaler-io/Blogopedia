@@ -17,8 +17,8 @@ export default function StudioDashboardPage() {
       <header className="bp-stack">
         <h1>Author dashboard</h1>
         <p className="bp-muted">
-          Track draft reviews, reader engagement, and recent comments on your articles. Author
-          permissions attach in feature F03 and live activity metrics arrive in feature F14.
+          Track draft reviews, reader engagement, and recent comments on your articles. Live
+          activity metrics arrive in feature F14.
         </p>
       </header>
 

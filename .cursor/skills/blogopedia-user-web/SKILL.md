@@ -36,7 +36,7 @@ User web is the reader and creator site for the `user` tenant. It is a Next.js a
 ## Auth
 
 - The Next.js server is the confidential client `blogopedia-user-web`. The client is registered in the Identity console with `blogopedia-identity-config`; its secret lives only in `deploy/.env` or a local env file.
-- `proxy.ts` checks only that a session exists for `(account)` and `(studio)`. Route group layouts check permissions with `requirePermission`. Client components hide actions with `selectHasPermission`. Gateway and services still enforce.
+- `src/proxy.ts` checks only that a session exists for `(account)` and `(studio)`. Route group layouts check permissions with `requirePermission`. Client components hide actions with `selectHasPermission`. Gateway and services still enforce.
 - Login, register, forgot, and reset pages are Identity Server pages. Link to `/auth/login` or the Identity Server register URL.
 - Never log tokens, codes, or the session id.
 
@@ -68,7 +68,7 @@ User web is the reader and creator site for the `user` tenant. It is a Next.js a
 ## Security
 
 - User Markdown renders only through `src/lib/markdown` (sanitized). No `dangerouslySetInnerHTML` with user content.
-- Keep the CSP nonce from `proxy.ts` on inline scripts such as JSON-LD.
+- Keep the CSP nonce from `src/proxy.ts` on inline scripts such as JSON-LD.
 - Route handlers that mutate check `Origin` and the session. Return relative-only redirects.
 
 ## Done when

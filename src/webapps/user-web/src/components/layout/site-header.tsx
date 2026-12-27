@@ -3,8 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { BpIcon } from '@/components/icons/bp-icon';
 import { getActiveCategories } from '@/features/posts/server/loaders';
-import { getServerEnv } from '@/lib/config/env';
-import { MobileNavDrawer } from './mobile-nav-drawer';
+import { HeaderAccountActions, HeaderAccountActionsFallback } from './header-account-actions';
 import { PrimaryNav, PrimaryNavLinks, type PrimaryNavItem } from './primary-nav';
 import styles from './site-header.module.scss';
 
@@ -20,11 +19,7 @@ export interface SiteHeaderProps {
 }
 
 export async function SiteHeader({ activeHref, mobileContext }: SiteHeaderProps = {}) {
-  const [categories, env] = await Promise.all([
-    getActiveCategories(),
-    Promise.resolve(getServerEnv()),
-  ]);
-  const registerUrl = `${env.IDENTITY_SERVER_PUBLIC_URL.replace(/\/$/, '')}/user/account/register`;
+  const categories = await getActiveCategories();
 
   const navItems: PrimaryNavItem[] = [
     { href: '/', label: 'Home' },
@@ -69,18 +64,11 @@ export async function SiteHeader({ activeHref, mobileContext }: SiteHeaderProps 
         </div>
 
         <div className={styles.actions}>
-          <a href={registerUrl} className={styles.registerButton}>
-            Register
-          </a>
-          <button
-            type="button"
-            className={styles.signInButton}
-            disabled
-            title="Sign-in connects in feature F03"
+          <Suspense
+            fallback={<HeaderAccountActionsFallback categories={categories} />}
           >
-            Sign in
-          </button>
-          <MobileNavDrawer categories={categories} registerUrl={registerUrl} />
+            <HeaderAccountActions categories={categories} />
+          </Suspense>
         </div>
       </div>
     </header>
