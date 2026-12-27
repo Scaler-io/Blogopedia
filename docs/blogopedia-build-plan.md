@@ -402,20 +402,20 @@ The four `identity-*` permissions authorize the Identity Server console (Razor P
 
 ### Role to permission maps
 
-**`USER`**
+`USER`
 
 - `post:read-published`, `comment:read`, `comment:write`, `comment:update-own`, `comment:delete-own`
 - `like:write`, `bookmark:write`
 - `profile:read-own`, `profile:update-own`, `notification:read-own`
 - `media:upload-own` for `Avatar` only
 
-**`Content-Creator`**
+`Content-Creator`
 
 - every `USER` permission
 - `post:read-own`, `post:create`, `post:update-own`, `post:delete-own-draft`, `post:submit`
 - `media:upload-own` for cover and attachments
 
-**`Content-Manager`**
+`Content-Manager`
 
 - `post:read-any`, `post:update-any`, `post:review`, `post:publish`, `post:unpublish`, `post:feature`
 - `category:manage`, `tag:manage`
@@ -423,7 +423,7 @@ The four `identity-*` permissions authorize the Identity Server console (Razor P
 - `user:list`, `user:read`
 - `profile:read-own`, `profile:update-own`, `notification:read-own`
 
-**`ADMIN`**
+`ADMIN`
 
 - every `Content-Manager` permission
 - `staff:list`, `staff:manage`
@@ -432,12 +432,12 @@ The four `identity-*` permissions authorize the Identity Server console (Razor P
 - `settings:read`, `settings:update`
 - `audit:read`
 
-**`Identity-Admin`**
+`Identity-Admin`
 
 - `identity-config:read`, `identity-resource:manage`, `identity-client:manage`, `identity-secret:manage`
 - `profile:read-own`, `profile:update-own`, `notification:read-own`
 
-**`Gateway-Admin`**
+`Gateway-Admin`
 
 - `gateway-config:read`, `gateway-api:manage`, `gateway-subscription:manage`
 - `profile:read-own`, `profile:update-own`, `notification:read-own`
@@ -561,7 +561,7 @@ MassTransit tracing joins this shared setup when the broker is wired.
 
 ### Edge, identity, and clients
 
-**1. Identity Server (`identity-server`)** — Duende IdentityServer on .NET 10
+**1. Identity Server (**`identity-server`**)** — Duende IdentityServer on .NET 10
 
 - Single IdentityServer for the whole solution
 - Two tenants in one process: `user` and `admin`
@@ -610,7 +610,7 @@ What this plan does **not** copy from Blogsphere:
 - a `*` permission wildcard for admin; ADMIN receives the explicit admin catalog
 - Google or other external login in v1
 
-**2. YARP Gateway (`gateway`)**
+**2. YARP Gateway (**`gateway`**)**
 
 - Single HTTP(S) front door for Admin SPA, User web, Mobile, and Gateway SPA **API** traffic
 - Path-based routing to domain APIs. Routes and clusters are stored in `gateway_db` and loaded into YARP by a background refresh job, not hardcoded in config
@@ -627,7 +627,7 @@ What this plan does **not** copy from Blogsphere:
 - Health aggregation for compose
 - Owns only its own routing and subscription config in `gateway_db`. Does **not** own business data and does **not** host login pages
 
-**3. Admin SPA (`admin-spa`)**
+**3. Admin SPA (**`admin-spa`**)**
 
 - Angular 22 NgModule app
 - Unauthenticated visit redirects to IdentityServer Admin login page
@@ -635,7 +635,7 @@ What this plan does **not** copy from Blogsphere:
 - Talks to IdentityServer for OIDC and to Gateway for APIs
 - Hides or disables actions from `permission` claims; role names remain labels
 
-**3a. Gateway SPA (`gateway-spa`)**
+**3a. Gateway SPA (**`gateway-spa`**)**
 
 - Angular 22 NgModule app on the shared green design system
 - Admin tenant, `Gateway-Admin` role; unauthenticated visits redirect to the Admin login page
@@ -643,7 +643,7 @@ What this plan does **not** copy from Blogsphere:
 - Talks to IdentityServer for OIDC and to Gateway `/api/v1/gateway/**` only
 - Hides or disables actions from `gateway-*` permission claims
 
-**4. User web (`user-web`)**
+**4. User web (**`user-web`**)**
 
 - Next.js App Router app with server rendering for SEO, Redux Toolkit and RTK Query for client state. Decisions and phases: [`user-web-implementation-plan.md`](user-web-implementation-plan.md)
 - Public pages (feed, post, category, tag, author) render on the server with metadata, Open Graph, JSON-LD, and a sitemap
@@ -655,7 +655,7 @@ What this plan does **not** copy from Blogsphere:
 - Shares the green design system through `bp-*` classes and `--bp-*` tokens; no Angular Material, no Tailwind
 - Hides creator workspace unless the token has `post:create`
 
-**5. Mobile app (`mobile-app`)**
+**5. Mobile app (**`mobile-app`**)**
 
 - React Native client for Readers and Content Creators
 - Uses the **user tenant** and the User login page (system browser / custom tab)
@@ -664,7 +664,7 @@ What this plan does **not** copy from Blogsphere:
 
 ### Domain APIs (.NET 10)
 
-**6. Identity Service (`identity-service`)**
+**6. Identity Service (**`identity-service`**)**
 
 This is the existing `src/backend/services/identity-service` host. It is a separate process from Identity Server.
 
@@ -687,7 +687,7 @@ This is the existing `src/backend/services/identity-service` host. It is a separ
 - Public author cards read only `user_profiles_db`, plus the matching user-store row for active/display fallback when needed
 - Internal directory used by Search Indexer and Notification Dispatcher stays on Identity Service, hydrated from the user stores
 
-**7. Content Service (`content-service`)**
+**7. Content Service (**`content-service`**)**
 
 - Owns posts, editorial state machine, categories, tags, featured flags
 - Enforces permission, ownership, and review workflow
@@ -695,7 +695,7 @@ This is the existing `src/backend/services/identity-service` host. It is a separ
 - Store: **Postgres** `content_db`
 - Cache: **Redis** for published post lists and post-by-slug
 
-**8. Media Service (`media-service`)**
+**8. Media Service (**`media-service`**)**
 
 - Accepts cover images and attachments
 - Validates type/size, stores originals, emits `MediaUploaded`
@@ -704,7 +704,7 @@ This is the existing `src/backend/services/identity-service` host. It is a separ
 - Access: owner for drafts; public for published post media
 - When it must confirm a post is published, it calls Content Service with a client-credentials token
 
-**9. Comment Service (`comment-service`)**
+**9. Comment Service (**`comment-service`**)**
 
 - Threaded comments on **published** posts
 - Reader/Creator create, edit own, soft-delete own when the token has the matching comment permission
@@ -713,7 +713,7 @@ This is the existing `src/backend/services/identity-service` host. It is a separ
 - Confirms published status through Content Service using client credentials
 - Events: comment created/hidden for notifications and search snippet freshness if needed
 
-**10. Engagement Service (`engagement-service`)**
+**10. Engagement Service (**`engagement-service`**)**
 
 - Likes, bookmarks, view counts
 - Idempotent like/unlike and bookmark/unbookmark
@@ -722,13 +722,13 @@ This is the existing `src/backend/services/identity-service` host. It is a separ
 - Like/bookmark writes require a user-tenant token with `like:write` or `bookmark:write`
 - Confirms published status through Content Service using client credentials
 
-**11. Search Service (`search-service`)**
+**11. Search Service (**`search-service`**)**
 
 - Query API for published posts: free text, category, tag, author, sort
 - Read model only; writes happen in Search Indexer Worker
 - Store: **Elasticsearch** content index `blogopedia-posts` (separate from log indices)
 
-**12. Notification Service (`notification-service`)**
+**12. Notification Service (**`notification-service`**)**
 
 - Central email owner: consumes identity email events, renders HTML templates, sends mail, and retries unsent history
 - In-app notification inbox and mark read / mark all read remain the later inbox slice
@@ -738,14 +738,14 @@ This is the existing `src/backend/services/identity-service` host. It is a separ
 - User inbox requires a matching tenant token and `notification:read-own`
 - Browser clients still call Gateway only. Email send itself is event-driven and does not need an inbox HTTP call
 
-**13. Settings Service (`settings-service`)**
+**13. Settings Service (**`settings-service`**)**
 
 - Site name, tagline, comments enabled, likes enabled, maintenance mode, default page size, featured post ids
 - Public read of non-sensitive settings; ADMIN write requires `settings:update`
 - Store: **Postgres** `settings_db`
 - Cache: **Redis**
 
-**14. Audit Service (`audit-service`)**
+**14. Audit Service (**`audit-service`**)**
 
 - ADMIN query of editorial and admin actions, gated by `audit:read`
 - Written by Audit Projector Worker from domain events
@@ -753,32 +753,32 @@ This is the existing `src/backend/services/identity-service` host. It is a separ
 
 ### Background processors (.NET console)
 
-**15. Search Indexer Worker (`search-indexer-worker`)**
+**15. Search Indexer Worker (**`search-indexer-worker`**)**
 
 - Consumes content and media events
 - Upserts/deletes Search documents when a post is published, updated while published, unpublished, or cover changes
 - Hydrates author name through Identity Service internal API with client credentials
 
-**16. Notification Dispatcher Worker (`notification-dispatcher-worker`)**
+**16. Notification Dispatcher Worker (**`notification-dispatcher-worker`**)**
 
 - Consumes editorial, comment, and settings events
 - Creates notification documents for the correct recipients through Notification Service internals
 - Resolves Content Manager and ADMIN recipients through Identity Service internal API with client credentials
 - Does not own Azurite history, blob templates, or SMTP delivery. Those stay on Notification Service.
 
-**17. Media Processor Worker (`media-processor-worker`)**
+**17. Media Processor Worker (**`media-processor-worker`**)**
 
 - Consumes `MediaUploaded`
 - Produces thumbnail/cover derivatives, marks media `Ready` or `Failed`
 - Emits `MediaProcessed` or `MediaProcessingFailed`
 - Talks to Media Service internal API with client credentials when it must read or update asset state over HTTP
 
-**18. Engagement Aggregator Worker (`engagement-aggregator-worker`)**
+**18. Engagement Aggregator Worker (**`engagement-aggregator-worker`**)**
 
 - Flushes Redis view/like counters into Postgres on an interval
 - Recalculates post engagement summaries used by Content list cards
 
-**19. Audit Projector Worker (`audit-projector-worker`)**
+**19. Audit Projector Worker (**`audit-projector-worker`**)**
 
 - Consumes all write-side domain events and appends audit records
 
@@ -1277,6 +1277,7 @@ Domain services re-check permission, tenant, and ownership. They do not trust Ga
 **AccountType** (user tenant): `Reader | Author`
 
 **Permission**
+
 - `permissionId: string`
 - `name: string`
 - `description: string`
@@ -1284,6 +1285,7 @@ Domain services re-check permission, tenant, and ownership. They do not trust Ga
 - `isSystemPermission: bool`
 
 **Role**
+
 - `roleId: string`
 - `name: string`
 - `description: string`
@@ -1291,6 +1293,7 @@ Domain services re-check permission, tenant, and ownership. They do not trust Ga
 - `permissions: string[]`
 
 **IdentityAccount**
+
 - `userId: string`
 - `tenant: Tenant`
 - `email: string`
@@ -1305,11 +1308,13 @@ Domain services re-check permission, tenant, and ownership. They do not trust Ga
 - `accountStatus: AccountStatus | null`, `accountType: AccountType | null` (user tenant only; additive)
 
 **RegisterUserRequest** (posted by the register page form)
+
 - `email`, `userName`, `password`, `displayName`
 - `accountType: AccountType`
 - `application: { motivation, topics[], portfolioUrl? }` — required when `accountType = Author`
 
 **AuthorApplication**
+
 - `applicationId: guid`, `userId`, `email`, `displayName`
 - `source: Registration | Upgrade`
 - `motivation: string`, `topics: string[]`, `portfolioUrl: string | null`
@@ -1317,19 +1322,24 @@ Domain services re-check permission, tenant, and ownership. They do not trust Ga
 - `submittedAt`, `decidedAt`, `decidedBy`, `rejectionReason`
 
 **AuthorApplicationDecision** (ADMIN)
+
 - `decision: Approve | Reject`
 - `reason: string | null` (required on Reject, 10–500 characters)
 
 **CreateStaffRequest** (ADMIN)
+
 - `email`, `userName`, `password`, `displayName`, `roles: AdminTenantRole[]`
 
 **SetRolesRequest**
+
 - `roles: string[]`
 
 **TokenResponse** (OIDC standard)
+
 - `access_token`, `token_type`, `expires_in`, `refresh_token`, `id_token`, `scope`
 
 **ClientCredentialsRequest**
+
 - `grant_type=client_credentials`
 - `client_id`, `client_secret`
 - `scope` (space-separated internal scopes)
@@ -1452,6 +1462,7 @@ Reader profiles are not public pages. Author profiles feed the public author pag
 ### Models
 
 **UserProfile**
+
 - `userId: string` (IdentityServer `sub`)
 - `tenant: user | admin`
 - `email: string`
@@ -1470,18 +1481,23 @@ Reader profiles are not public pages. Author profiles feed the public author pag
 - `isActive: bool`
 
 **UpdateProfileRequest**
+
 - `displayName`, `headline`, `bio`, `avatarMediaId`, `location`, `websiteUrl`, `socialLinks`, `preferredCategoryIds`
 
 **AuthorCard** (user tenant only)
+
 - `userId`, `displayName`, `headline`, `bio`, `avatarUrl`, `location`, `websiteUrl`, `socialLinks`, `postCount`
 
 **UserDirectoryRow** (normal users)
+
 - `UserProfile` plus `roleNames`, `accountStatus`, `accountType`, `lastLoginAt`, `lockoutEnd`
 
 **AuthorApplicationRow**
+
 - `AuthorApplication` (Identity Server contract) plus the applicant's `accountStatus` and `avatarUrl`
 
 **StaffDirectoryRow**
+
 - `userId`, `email`, `displayName`, `roles`, `permissions`, `isActive`, `lastLoginAt`
 
 ### HTTP contract
@@ -1530,6 +1546,7 @@ Consumed: `AccountRegistered` (create the profile row), `AccountRolesChanged`, `
 **PostStatus**: `Draft | Submitted | InReview | Rejected | Published | Unpublished`
 
 **Post**
+
 - `postId: guid`
 - `slug: string`
 - `title: string`
@@ -1546,22 +1563,28 @@ Consumed: `AccountRegistered` (create the profile row), `AccountRolesChanged`, `
 - `createdAt`, `updatedAt`, `submittedAt`, `publishedAt`, `unpublishedAt`
 
 **PostCard** (list)
+
 - `postId`, `slug`, `title`, `summary`, `authorId`, `category`, `tags`, `coverMediaId`, `publishedAt`, `isFeatured`
 
 **PostDetail**
+
 - `Post` plus `category`, `tags`
 
 **Category**
+
 - `categoryId`, `name`, `slug`, `description`, `isActive`
 
 **Tag**
+
 - `tagId`, `name`, `slug`
 
 **ReviewDecision**
+
 - `decision: Approve | Reject`
 - `reason: string | null` (required on Reject)
 
 **PostStatusChange**
+
 - `postId`, `fromStatus`, `toStatus`, `actorId`, `actorTenant`, `reason`, `occurredAt` — written on every editorial transition; feeds the author dashboard review timeline
 
 ### HTTP contract — public / reader
@@ -1629,6 +1652,7 @@ Requires admin-tenant token.
 **MediaKind**: `Cover | Attachment | Avatar`
 
 **MediaAsset**
+
 - `mediaId: string`
 - `ownerId: string`
 - `ownerTenant: user | admin`
@@ -1677,6 +1701,7 @@ Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 M
 **CommentStatus**: `Visible | Hidden | Deleted`
 
 **Comment**
+
 - `commentId: string`
 - `postId: guid`
 - `authorId: string`
@@ -1690,6 +1715,7 @@ Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 M
 - `moderationReason: string | null`
 
 **CommentThreadItem**
+
 - `Comment` plus `replies: CommentThreadItem[]` (one reply level in v1; deeper replies flatten under the root)
 
 ### HTTP contract
@@ -1717,12 +1743,15 @@ Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 M
 ### Models
 
 **Like**
+
 - `userId`, `postId`, `createdAt`
 
 **Bookmark**
+
 - `userId`, `postId`, `createdAt`
 
 **PostEngagementSummary**
+
 - `postId`
 - `likeCount`
 - `viewCount`
@@ -1731,9 +1760,11 @@ Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 M
 - `bookmarkedByMe: bool`
 
 **EngagementBatchRequest**
+
 - `postIds: guid[]`
 
 **AuthorStats** (author dashboard)
+
 - `from`, `to`
 - `totals: { views, likes, comments, bookmarks }`
 - `previousTotals: { views, likes, comments, bookmarks }` (same-length period before `from`)
@@ -1741,6 +1772,7 @@ Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 M
 - `lastFlushedAt`
 
 **PostDailyStats** (stored)
+
 - `postId`, `authorId`, `date`, `views`, `likes`, `comments`, `bookmarks`
 
 ### HTTP contract
@@ -1774,6 +1806,7 @@ Engagement Service keeps a post-to-author map from `PostPublished`. Engagement A
 ### Models
 
 **SearchPostDocument** (index `blogopedia-posts`)
+
 - `postId`, `slug`, `title`, `summary`, `bodyText` (markdown stripped)
 - `authorId`, `authorName`
 - `categorySlug`, `categoryName`
@@ -1782,9 +1815,11 @@ Engagement Service keeps a post-to-author map from `PostPublished`. Engagement A
 - `likeCount`, `viewCount` (eventual)
 
 **SearchHit**
+
 - card fields plus `score`, `highlights: { title?, summary?, body? }`
 
 **SearchQuery**
+
 - `q: string`
 - `category`, `tag`, `authorId`
 - `sort: relevance | newest | popular`
@@ -1813,6 +1848,7 @@ Search Service does not accept writes. Index updates are worker-only.
 ### Models
 
 **NotificationType**
+
 - `PostSubmitted`
 - `PostPublished`
 - `PostRejected`
@@ -1824,6 +1860,7 @@ Search Service does not accept writes. Index updates are worker-only.
 - `AuthorApplicationRejected`
 
 **Notification**
+
 - `notificationId: string`
 - `userId: string`
 - `tenant: user | admin`
@@ -1836,6 +1873,7 @@ Search Service does not accept writes. Index updates are worker-only.
 - `createdAt`
 
 **UnreadCount**
+
 - `count: int`
 
 ### Email pipeline (current slice)
@@ -1883,6 +1921,7 @@ Inbox v1 remains in-app only. Identity email for admin 2FA and password reset is
 ### Models
 
 **PublicSettings**
+
 - `siteName`, `tagline`
 - `commentsEnabled: bool`
 - `likesEnabled: bool`
@@ -1892,6 +1931,7 @@ Inbox v1 remains in-app only. Identity email for admin 2FA and password reset is
 - `featuredPostIds: guid[]`
 
 **AdminSettings**
+
 - `PublicSettings` plus `allowCreatorSubmissions: bool`, `maxCoverSizeBytes`, `updatedAt`, `updatedBy`
 
 ### HTTP contract
@@ -1913,6 +1953,7 @@ When `maintenanceMode` is true, Gateway returns 503 for non-admin writes and pub
 ### Models
 
 **AuditRecord**
+
 - `auditId: guid`
 - `occurredAt`
 - `actorId: string | null`
@@ -1968,11 +2009,11 @@ Server-side fan-out (publication checks, author hydration, manager recipient loo
   2. Mobile misses latency or payload budgets on cellular networks,
   3. User web and Mobile begin duplicating non-trivial read composition logic, or
   4. SSR is adopted for public post SEO. **Triggered:** User web is a Next.js SSR app, and its server is the User-side BFF. It composes Gateway calls for its own pages only; it is not a shared aggregation service for Mobile.
-- **Security BFF (confidential OIDC client + `HttpOnly` cookie session)**:
-  - **User web — adopted**: the Next.js server is the confidential client `blogopedia-user-web` (Authorization Code + PKCE + client secret), keeps tokens in a Redis session behind an `HttpOnly` `SameSite=Lax` cookie, and forwards browser `/api/v1/**` calls to Gateway with the bearer token. Gateway routes, YARP policies, and downstream permission checks are unchanged. See [`user-web-implementation-plan.md`](user-web-implementation-plan.md).
+- **Security BFF (confidential OIDC client +** `HttpOnly` **cookie session)**:
+  - **User web — adopted**: the Next.js server is the confidential client `blogopedia-user-web` (Authorization Code + PKCE + client secret), keeps tokens in a Redis session behind an `HttpOnly` `SameSite=Lax` cookie, and forwards browser `/api/v1/`** calls to Gateway with the bearer token. Gateway routes, YARP policies, and downstream permission checks are unchanged. See [`user-web-implementation-plan.md`](user-web-implementation-plan.md).
   - **Mobile — not used**: Mobile is native and uses system-browser PKCE with `blogopedia-mobile`, so a cookie BFF does not apply.
   - **Admin SPA — harden first, decide before rendering user-authored post bodies**: Admin tokens carry high-impact permissions (`account:assign-roles`, `account:activate`, `staff:manage`, `settings:update`) while the review queue and manager post editor render untrusted user-tenant content. Before connecting real post bodies to Admin SPA, enforce strict CSP + Trusted Types, sanitize rendered Markdown, keep admin access-token and absolute refresh-token lifetimes short, and decide whether to add an Admin-only security BFF for defense in depth.
-  - **Shape if Admin security BFF is adopted**: serves Admin SPA from its own origin, replaces public `blogopedia-admin-spa` with a confidential client registered in the Identity console, stores tokens server-side behind an `HttpOnly` `SameSite` cookie, and forwards `/api/v1/**` to Gateway with the bearer token. Gateway routes, YARP policies, and downstream permission checks stay unchanged. Confirm Duende.BFF licensing before choosing Duende.BFF over custom OIDC cookie + YARP token forwarding.
+  - **Shape if Admin security BFF is adopted**: serves Admin SPA from its own origin, replaces public `blogopedia-admin-spa` with a confidential client registered in the Identity console, stores tokens server-side behind an `HttpOnly` `SameSite` cookie, and forwards `/api/v1/`** to Gateway with the bearer token. Gateway routes, YARP policies, and downstream permission checks stay unchanged. Confirm Duende.BFF licensing before choosing Duende.BFF over custom OIDC cookie + YARP token forwarding.
 
 ## Event catalog (MassTransit)
 
