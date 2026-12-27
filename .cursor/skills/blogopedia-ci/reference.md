@@ -1,6 +1,6 @@
 # Blogopedia CI reference
 
-Blogsphere IdentityService uses this shape: `pipeline.yml` calls reusable `build.yml`, `code-analysis.yml`, then on `main` push `github-release.yml` and `docker-build-push.yml`. Blogopedia keeps that split and adds tests plus container validation because this repo has many hosts.
+Blogsphere IdentityService uses this shape: `pipeline.yml` calls reusable `build.yml` and `code-analysis.yml`, then on `main` push `github-release.yml`. Blogopedia keeps that CI and release split, adds tests plus container validation, and publishes Docker Hub images from a separate manual `docker-build-push.yml`. Releases use semver tags from root `VERSION`, not `v1.0.<run_number>`.
 
 ## pipeline.yml
 
@@ -11,10 +11,13 @@ on:
   push:
     branches:
       - main
+      - develop
       - "feature/**"
+      - "release/**"
       - "hotfix/**"
   pull_request:
     branches:
+      - develop
       - main
     types:
       - opened
@@ -61,37 +64,37 @@ jobs:
       contents: read
     uses: ./.github/workflows/container-validate.yml
 
+  ci_gate:
+    name: CI Gate
+    if: always()
+    needs: [test, code_analysis, container_validate]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm CI jobs succeeded
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS_JSON"
+          echo "$NEEDS_JSON" | jq -e 'all(.[]; .result == "success")'
+
   github_release:
     name: GitHub Release
-    needs: [test, code_analysis, container_validate]
+    needs: [ci_gate]
     if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
     permissions:
       contents: write
     uses: ./.github/workflows/github-release.yml
-
-  docker_build_push:
-    name: Docker Build & Push
-    needs: [github_release]
-    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
-    uses: ./.github/workflows/docker-build-push.yml
-    with:
-      registry: ${{ vars.DOCKER_REGISTRY || 'docker.io' }}
-      namespace: ${{ vars.DOCKERHUB_NAMESPACE }}
-      tag: ${{ needs.github_release.outputs.release_tag }}
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
 ```
 
 ## build.yml
 
-Reusable. Check out, `actions/setup-dotnet` from `global.json`, restore and build `src/backend/Blogopedia.Backend.sln` in `Release`, publish hosts, `actions/setup-node` 24, `npm ci` and `ng build` for Admin SPA and Gateway SPA, `npm ci` and `npm run build` for User web (`src/webapps/user-web`). Upload `build-output`, SPA `dist`, and User web `.next/standalone` artifacts with 14-day retention.
+Reusable. Check out, `actions/setup-dotnet` from `global.json`, restore and build `src/backend/Blogopedia.Backend.sln` in `Release`, `actions/setup-node` 24, `npm ci` and `ng build` for Admin SPA and Gateway SPA, `npm ci` and `npm run build` for User web (`src/webapps/user-web`). Upload SPA `dist` and User web `.next/standalone` artifacts with 14-day retention.
 
 ## test.yml
 
-Reusable. Download build artifacts only when tests need them. Always:
+Reusable. Start a Postgres 16 service. Create databases from `deploy/postgres/init/01-create-databases.sql` and `gateway_tests_db`. Set `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`. Always:
 
-- `dotnet test src/backend/Blogopedia.Backend.sln --configuration Release --no-restore --filter "Category!=E2E"` after restore, or restore then test. Tests marked `Category=E2E` need the compose stack and run only in a job that starts it
+- `dotnet test src/backend/Blogopedia.Backend.sln --configuration Release --filter "Category!=E2E"`. Tests marked `Category=E2E` need the compose stack and run only in a job that starts it
 - `npm ci` and `npm test -- --watch=false` in `src/webapps/admin-spa`
 - same for `src/webapps/gateway-spa`
 - `npm ci`, `npm run lint`, `npm run typecheck`, and `npm test` in `src/webapps/user-web` (Vitest, no watch). Playwright runs only in the compose E2E job
@@ -115,6 +118,7 @@ Fail on build errors. Treat vulnerable packages as a failed check unless the use
 Reusable:
 
 ```bash
+cp deploy/.env.example deploy/.env
 docker compose -f deploy/docker-compose.yml config
 docker buildx build --file <dockerfile> --tag blogopedia-validate:<name> <context>
 ```
@@ -132,22 +136,34 @@ on:
       release_tag:
         description: Release tag created by the workflow
         value: ${{ jobs.release.outputs.release_tag }}
+      should_release:
+        description: Whether a new tag was created
+        value: ${{ jobs.release.outputs.should_release }}
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    environment: Docker
     permissions:
       contents: write
     outputs:
       release_tag: ${{ steps.tag.outputs.release_tag }}
+      should_release: ${{ steps.tag.outputs.should_release }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - id: tag
         run: |
-          RELEASE_TAG="v1.0.${{ github.run_number }}"
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          RELEASE_TAG="v${VERSION}"
           echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: softprops/action-gh-release@v2
+        if: ${{ steps.tag.outputs.should_release == 'true' }}
         with:
           tag_name: ${{ steps.tag.outputs.release_tag }}
           name: Release ${{ steps.tag.outputs.release_tag }}
@@ -157,16 +173,18 @@ jobs:
 
 ## docker-build-push.yml
 
-Reusable. Inputs: `registry`, `namespace`, `tag`. Secrets: `DOCKER_USERNAME`, `DOCKER_PASSWORD`.
+Manual `workflow_dispatch` only. Do not call it from `pipeline.yml`. Inputs: `tag` (existing `vMAJOR.MINOR.PATCH`) and `images` (`all` or a comma-separated list of image names from `SKILL.md`). Secrets: `DOCKER_USERNAME`, `DOCKER_PASSWORD`. Optional vars: `DOCKER_REGISTRY`, `DOCKERHUB_NAMESPACE`.
 
-Use a matrix over the image list in `SKILL.md`. For each row:
+Run it from `main` after the GitHub Release exists. The workflow rejects a missing tag or an unknown image name, checks out that tag, and builds only the selected images. Use `all` after a shared library, Dockerfile base, or repo-wide change. Use a subset when only those services changed.
+
+For each selected row:
 
 - `docker/setup-buildx-action@v3`
 - `docker/login-action@v3`
 - `docker/build-push-action@v6` with `push: true`
-- tags: `${{ inputs.registry }}/${{ inputs.namespace }}/${{ matrix.image }}:${{ inputs.tag }}`
+- tags: `${registry}/${namespace}/${matrix.image}:${tag}` and `latest`
 
-.NET context `src/backend`. SPA context `src/webapps`. Dockerfile path is the host Dockerfile from compose.
+.NET context `src/backend`. SPA context `src/webapps`. Mailtrap Local context `deploy/mailtrap-local`. Dockerfile path is the host Dockerfile from compose. Unselected images keep their previous Docker Hub tags.
 
 ## Secrets and vars
 

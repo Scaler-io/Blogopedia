@@ -23,6 +23,7 @@ Read `Docs/blogopedia-build-plan.md` before changing architecture, contracts, au
 - New Identity Server clients, scopes, resources, and secrets are created in the Identity console (`/admin/identity`) through the Chrome DevTools MCP with `blogopedia-identity-config`, never through code, seed data, or SQL
 - New or changed service APIs are onboarded into Gateway (import, routes, clusters, publish, subscriptions) in the Gateway SPA portal through the Chrome DevTools MCP with `blogopedia-gateway-onboarding`, never through SQL, appsettings routes, or scripted management API writes
 - After finishing any feature, endpoint, auth change, or service, create or update its Postman collections in `docs/postman/<service>/` (one environment plus one collection per scenario, Identity Server login included) with `blogopedia-postman`, and run them with Newman when the stack is up. Never commit tokens, keys, or secrets
+- Start every feature on `feature/<id>-<slug>` cut from `develop`. Never push to `main` or `develop`. Open pull requests with GitHub MCP, using a title and body that name the feature or issue. Follow `docs/branching-and-releases.md` and `.cursor/rules/07-git-branching.mdc`
 
 ## Backend host shape
 

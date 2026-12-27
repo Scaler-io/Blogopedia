@@ -32,6 +32,7 @@ description: Verifies Blogopedia backend and frontend changes before finishing. 
 
 1. If Dockerfiles or compose changed, follow `blogopedia-compose` and run compose config validation when Docker is available.
 2. If workflows changed, follow `blogopedia-ci` and keep the release plus Docker Hub matrix aligned with built images.
+3. Confirm the work is on a `feature/<id>-<slug>` branch from `develop`, not on `main` or `develop`, and that nothing was pushed directly to those long-lived branches.
 
 ## Do not finish if
 

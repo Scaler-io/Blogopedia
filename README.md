@@ -2,7 +2,7 @@
 
 Blogopedia is a multi-service blogging platform. Readers browse and search published posts. Content Creators write drafts and submit them for review. Content Managers publish work and moderate comments. Admins manage staff, settings, and the audit trail.
 
-The repository is scaffolded. Feature APIs, login, and GitHub Actions are still being filled in against `Docs/blogopedia-build-plan.md`. The local Docker Compose stack is available under `deploy/`.
+The repository is scaffolded. Feature APIs and login are still being filled in against `Docs/blogopedia-build-plan.md`. GitHub Actions live under `.github/workflows/`. Branching and releases follow [`docs/branching-and-releases.md`](docs/branching-and-releases.md). The local Docker Compose stack is available under `deploy/`.
 
 ## What it includes
 
@@ -65,7 +65,8 @@ src/webapps/
   user-web/                       Next.js 16 (SSR + SEO), port 4201
   design-system/                  shared theme and CSS
 deploy/                           compose stack, override ports, and env example
-.github/workflows/                CI and release workflows (planned)
+.github/workflows/                CI, GitHub Release, and Docker Hub workflows
+VERSION                           semver shipped on the next main release
 ```
 
 ## Prerequisites
@@ -144,6 +145,16 @@ Validate the merged compose file with:
 docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.override.yml config
 ```
 
+## Branching
+
+Work on a `feature/<id>-<slug>` branch cut from `develop`. Do not push to `main` or `develop`. Merge through a pull request whose title and body name the feature or issue. Releases land on `main` and are tagged `vMAJOR.MINOR.PATCH` from the root `VERSION` file. Details: [`docs/branching-and-releases.md`](docs/branching-and-releases.md).
+
+## CI and releases
+
+GitHub Actions run on `develop`, feature, release, and hotfix branches, and on pull requests into `develop` or `main`. A push to `main` creates a GitHub Release when `v$(VERSION)` is a new tag. Docker Hub publish is manual: run **Docker Build & Push** and choose `all` or only the images that changed.
+
+Add repository secrets `DOCKER_USERNAME` and `DOCKER_PASSWORD` before the first Docker Hub publish. Optional variables: `DOCKER_REGISTRY` (default `docker.io`) and `DOCKERHUB_NAMESPACE`. The Docker push job uses the `Docker` environment. Do not commit those values.
+
 ## Tests
 
 ```bash
@@ -162,6 +173,7 @@ cd src/webapps/user-web && npm run lint && npm run typecheck && npm test
 - User web implementation plan: [`docs/user-web-implementation-plan.md`](docs/user-web-implementation-plan.md)
 - Shared libraries and host reuse: [`docs/shared-libraries-implementation-plan.md`](docs/shared-libraries-implementation-plan.md)
 - Agent and repo conventions: [`AGENTS.md`](AGENTS.md)
+- Branching, tags, and GitHub Releases: [`docs/branching-and-releases.md`](docs/branching-and-releases.md)
 
 ## License
 
