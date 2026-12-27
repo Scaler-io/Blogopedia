@@ -29,7 +29,7 @@ Do not invent services or databases the plan does not define. Read `Docs/blogope
 
 If `deploy/docker-compose.yml` is missing or still empty, create the full stack from the plan:
 
-Platform: Postgres, MongoDB, Redis, RabbitMQ, Elasticsearch, Jaeger.
+Platform: Postgres, MongoDB, Redis, RabbitMQ, Elasticsearch, Jaeger, Mailtrap Local.
 
 Apps: Identity Server, Gateway, Identity Service, Content, Media, Comment, Engagement, Search, Notification, Settings, Audit.
 

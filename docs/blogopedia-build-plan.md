@@ -25,12 +25,12 @@ Status as of 19 Dec 2026.
 | Identity Server: admin tenant | Duende 8.1 on Postgres (`ids_config_db`, `ids_operational_db`, `admin_users_db`), admin login, generated six-digit 2FA, forgot and reset password, seeder for admin roles, permission maps, and bootstrap accounts, access tokens with `tenant`, `role`, and `permission` |
 | Identity Server: Admin Account Center | Change password, SMS phone verification, 2FA enable, disable, and channel switch through the shared `AdminSecurityCodeService` |
 | Identity Server: Identity console | `Identity-Admin` role and `identity-*` permissions; clients, grant types, scopes, API and identity resources, and show-once secrets at `/admin/identity/**` with step-up codes |
-| Notification Service: identity email and SMS | Consumes the admin security events over RabbitMQ, renders Azure Blob templates, records Azure Table history, sends through Mailtrap email and SMS, retries unsent mail |
+| Notification Service: identity email and SMS | Consumes the admin security events over RabbitMQ, renders Azure Blob templates, records Azure Table history, sends through Mailtrap email and SMS, retries unsent mail. Local compose uses Mailtrap Local (`mailtrap-local:3535`, sandbox UI on `127.0.0.1:3550`) |
 | Gateway control plane | YARP routes and clusters from `gateway_db` with a polling refresh job, JWT validation, tenant and permission route policies, forwarded identity headers, subscription keys, management API, OpenAPI import, `Gateway-Admin` role |
 | Gateway SPA | `blogopedia-gateway-spa` OIDC client; dashboard, APIs, import wizard, route and cluster editors, live config, subscriptions with show-once keys |
 | Admin SPA shell | OIDC login and logout, Stitch dashboard on mock data, permission-gated menu and placeholder routes (detail below) |
 | User web boilerplate | Next.js 16 App Router (`src/webapps/user-web`) replacing `user-spa`: standalone Node 24 container, design-system styling, Redux Toolkit + RTK Query store, OTel + `pino`, Gateway client, blog layout and routes on contract-shaped mock fixtures, SEO metadata, sitemap, Vitest and Playwright tests (feature F00). Header, footer, home, archive, and article pages restyled to the Stitch "Blogopedia Home" and "Blogopedia Article" desktop and mobile screens (`screens/blogopedia-*`, reference `.cursor/skills/blogopedia-design-system/user-web-blog.md`) |
-| Compose | Every host, worker, Admin SPA, Gateway SPA, User web (`user-web`), and platform container (Postgres, MongoDB, Redis, RabbitMQ, Azurite, Elasticsearch, Kibana, Jaeger, admin UIs) on `blogopedia-edge` and `blogopedia-internal` |
+| Compose | Every host, worker, Admin SPA, Gateway SPA, User web (`user-web`), and platform container (Postgres, MongoDB, Redis, RabbitMQ, Azurite, Elasticsearch, Kibana, Jaeger, Mailtrap Local, admin UIs) on `blogopedia-edge` and `blogopedia-internal` |
 | Postman | `docs/postman/identity-server` (discovery, machine token, admin login with PKCE) and `docs/postman/gateway` (six management and proxy scenarios) |
 
 Not started yet:
@@ -1842,7 +1842,7 @@ Search Service does not accept writes. Index updates are worker-only.
 - Notification Service consumes those events from RabbitMQ through MassTransit
 - HTML templates live in blob storage and use `[placeholder]` tokens
 - History lives in table storage with status `Pending`, `Failed`, `Sent`, or `Dead`
-- Delivery uses pluggable `IEmailSender`. The first provider is Mailtrap SMTP from configuration
+- Delivery uses pluggable `IEmailSender`. The first provider is Mailtrap SMTP from configuration. Local development uses the Mailtrap Local sandbox in compose
 - A retry loop resends unsent history after SMTP or template failure
 - SMS delivery uses pluggable `ISmsSender`. The first provider is Mailtrap SMS from configuration, with a Development logging sender as fallback. `AdminSecurityCodeIssued` routes to email or SMS by `channel`, and history records the channel
 - Reserved inbox HTTP routes below stay unimplemented until the Mongo inbox slice

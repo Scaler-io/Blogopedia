@@ -167,7 +167,7 @@ Additive events in `Blogopedia.Contracts/Events`:
 ### Notification Service
 
 - `NotificationService.Application/Abstractions/ISmsSender.cs`
-- `NotificationService.Infrastructure/Sms/MailtrapSmsSender.cs`, configured through `SmsOptions` (supports Mailtrap Sandbox SMTP SMS capture using Mailtrap credentials, configurable HTTP endpoint/token, and `DevelopmentLoggingSmsSender` fallback when unconfigured in Development, since Mailtrap's platform API is email-only)
+- `NotificationService.Infrastructure/Sms/MailtrapSmsSender.cs`, configured through `SmsOptions` (supports Mailtrap Local or cloud sandbox SMTP SMS capture, configurable HTTP endpoint/token, and `DevelopmentLoggingSmsSender` fallback when unconfigured in Development, since Mailtrap's platform API is email-only)
 - Development logging SMS sender as a fallback when Mailtrap SMS is not configured
 - `AdminSecurityCodeIssuedConsumer` routes by `Channel` to email or SMS. `AdminAccountSecurityChangedConsumer` sends the security-notice email
 - SMS text templates and new email templates beside the existing ones; history records the delivery channel

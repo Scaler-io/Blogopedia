@@ -27,8 +27,8 @@ Deliver:
 
 - MassTransit RabbitMQ publishing from Identity Server for `AdminTwoFactorCodeIssued` and `AdminPasswordResetRequested`
 - Notification Service consumers that write `NotificationHistory` rows before acknowledging the broker
-- HTML templates in blob container `notification-templates` with `[placeholder]` tokens
-- Pluggable `IEmailSender` with Mailtrap SMTP settings in configuration
+- HTML templates in blob container `notification-templates` with `[placeholder]` tokens, Blogopedia green styling, Titillium Web, and inline unDraw illustrations
+- Pluggable `IEmailSender` with Mailtrap SMTP settings in configuration. Local compose sends to Mailtrap Local on `mailtrap-local:3535` with no SMTP auth
 - Retry of `Pending` and `Failed` rows, then `Dead` after max attempts
 - Development Identity Server logs of plaintext 2FA codes and reset URLs as a local fallback
 

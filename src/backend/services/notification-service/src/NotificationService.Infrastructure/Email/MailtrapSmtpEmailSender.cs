@@ -1,6 +1,6 @@
 using Blogopedia.Observability;
 using MailKit.Net.Smtp;
-using MailKit.Security;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using NotificationService.Application.Abstractions;
@@ -10,6 +10,8 @@ namespace NotificationService.Infrastructure.Email;
 
 public sealed class MailtrapSmtpEmailSender(
     IOptions<EmailOptions> options,
+    IOptions<AzureStorageOptions> storageOptions,
+    IHostEnvironment environment,
     Serilog.ILogger logger) : IEmailSender
 {
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
@@ -23,20 +25,26 @@ public sealed class MailtrapSmtpEmailSender(
                 throw new InvalidOperationException($"Email provider {settings.Provider} is not registered.");
             }
 
-            if (string.IsNullOrWhiteSpace(settings.Mailtrap.Username) || string.IsNullOrWhiteSpace(settings.Mailtrap.Password))
-            {
-                throw new InvalidOperationException("Mailtrap username and password are required.");
-            }
-
             var mime = new MimeMessage();
             mime.From.Add(MailboxAddress.Parse(settings.FromAddress));
             mime.To.Add(MailboxAddress.Parse(message.To));
             mime.Subject = message.Subject;
-            mime.Body = new BodyBuilder { HtmlBody = message.HtmlBody }.ToMessageBody();
+
+            var builder = new BodyBuilder();
+            EmailLinkedImages.AddLinkedImages(
+                builder,
+                message.HtmlBody,
+                EmailLinkedImages.ResolveIllustrationDirectory(environment, storageOptions.Value.TemplateDirectory));
+            mime.Body = builder.ToMessageBody();
 
             using var client = new SmtpClient();
-            await client.ConnectAsync(settings.Mailtrap.Host, settings.Mailtrap.Port, SecureSocketOptions.StartTls, cancellationToken);
-            await client.AuthenticateAsync(settings.Mailtrap.Username, settings.Mailtrap.Password, cancellationToken);
+            await MailtrapSmtpTransport.ConnectAsync(
+                client,
+                settings.Mailtrap.Host,
+                settings.Mailtrap.Port,
+                settings.Mailtrap.Username,
+                settings.Mailtrap.Password,
+                cancellationToken);
             await client.SendAsync(mime, cancellationToken);
             await client.DisconnectAsync(true, cancellationToken);
             logger.Here().Information("Mailtrap accepted a message for template send");

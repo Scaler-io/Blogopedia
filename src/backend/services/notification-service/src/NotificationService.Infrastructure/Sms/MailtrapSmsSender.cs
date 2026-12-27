@@ -3,12 +3,12 @@ using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Blogopedia.Observability;
 using MailKit.Net.Smtp;
-using MailKit.Security;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using NotificationService.Application.Abstractions;
 using NotificationService.Application.Options;
+using NotificationService.Infrastructure.Email;
 
 namespace NotificationService.Infrastructure.Sms;
 
@@ -50,7 +50,13 @@ public sealed class MailtrapSmsSender(
                 ? settings.Mailtrap.Password
                 : emailOptions.Value.Mailtrap.Password;
 
-            if (!string.IsNullOrWhiteSpace(smtpUser) && !string.IsNullOrWhiteSpace(smtpPassword))
+            var host = !string.IsNullOrWhiteSpace(settings.Mailtrap.Host)
+                ? settings.Mailtrap.Host
+                : emailOptions.Value.Mailtrap.Host;
+
+            if (MailtrapSmtpTransport.HasCredentials(smtpUser, smtpPassword)
+                || MailtrapSmtpTransport.HasPartialCredentials(smtpUser, smtpPassword)
+                || MailtrapSmtpTransport.IsLocalSandbox(host))
             {
                 await SendViaMailtrapSandboxAsync(settings, emailOptions.Value, smtpUser, smtpPassword, message, cancellationToken);
                 return;
@@ -124,8 +130,7 @@ public sealed class MailtrapSmsSender(
         mime.Body = new BodyBuilder { TextBody = message.Body }.ToMessageBody();
 
         using var client = new SmtpClient();
-        await client.ConnectAsync(host, port, SecureSocketOptions.StartTls, cancellationToken);
-        await client.AuthenticateAsync(username, password, cancellationToken);
+        await MailtrapSmtpTransport.ConnectAsync(client, host, port, username, password, cancellationToken);
         await client.SendAsync(mime, cancellationToken);
         await client.DisconnectAsync(true, cancellationToken);
         logger.Here().Information("Mailtrap sandbox captured an SMS message");

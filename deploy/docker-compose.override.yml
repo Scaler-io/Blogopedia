@@ -44,6 +44,14 @@ services:
       - blogopedia-edge
       - blogopedia-internal
 
+  mailtrap-local:
+    ports:
+      - "127.0.0.1:${MAILTRAP_SMTP_PORT:-3535}:3535"
+      - "127.0.0.1:${MAILTRAP_UI_PORT:-3550}:3550"
+    networks:
+      - blogopedia-edge
+      - blogopedia-internal
+
   jaeger:
     ports:
       - "${JAEGER_UI_PORT:-16686}:16686"

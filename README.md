@@ -134,6 +134,7 @@ Default compose URLs:
 - RedisInsight: `http://localhost:5540`
 - Mongo Express: `http://localhost:8081`
 - pgAdmin: `http://localhost:5050`
+- Mailtrap Local sandbox: `http://127.0.0.1:3550` (SMTP `127.0.0.1:3535`)
 
 If another local stack already owns a default platform or SPA port, remap it in `deploy/.env`.
 

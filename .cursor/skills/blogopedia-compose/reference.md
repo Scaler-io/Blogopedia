@@ -11,7 +11,7 @@ networks:
     internal: true
 ```
 
-- `blogopedia-edge`: Identity Server, Gateway, Admin SPA, Gateway SPA, User web. Notification Service also joins this network so Mailtrap SMTP can resolve and leave the host. Local override may also attach Postgres, MongoDB, Redis, RabbitMQ, Elasticsearch, and Jaeger when host ports are published for tooling.
+- `blogopedia-edge`: Identity Server, Gateway, Admin SPA, Gateway SPA, User web. Notification Service also joins this network. Local override may also attach Postgres, MongoDB, Redis, RabbitMQ, Elasticsearch, Jaeger, and Mailtrap Local when host ports are published for tooling. Mailtrap Local host ports bind to `127.0.0.1` because the sandbox refuses Docker Desktop connections that arrive from the VM gateway.
 - `blogopedia-internal`: every app, worker, and platform container. Gateway, Identity Server, Notification Service, and User web are dual-homed. User web needs the internal network for Redis sessions and the internal Gateway and Identity Server URLs.
 
 Internal HTTP uses service DNS, for example `http://identity-service:8080`.
