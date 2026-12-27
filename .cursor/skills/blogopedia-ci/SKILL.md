@@ -22,9 +22,9 @@ Read [reference.md](reference.md) for workflow templates. Follow the reusable-wo
 - `.github/workflows/code-analysis.yml` — vulnerable packages, analyzers, format, dependency listing
 - `.github/workflows/container-validate.yml` — compose config and Dockerfile build without push
 - `.github/workflows/github-release.yml` — tag and GitHub Release from root `VERSION`
-- `.github/workflows/docker-build-push.yml` — Docker Hub build and push
+- `.github/workflows/docker-build-push.yml` — manual Docker Hub build and push
 
-Reusable workflows use `workflow_call`. `pipeline.yml` is the only workflow with `push`, `pull_request`, and `workflow_dispatch`.
+Reusable CI workflows use `workflow_call`. `pipeline.yml` is the CI and GitHub Release entry workflow. `docker-build-push.yml` is the only manual Docker Hub publish workflow.
 
 ## Triggers
 
@@ -48,14 +48,20 @@ Pull requests and non-main pushes stop after CI.
 
 ## CD on `main` push only
 
-CD is limited to a GitHub Release and a Docker Hub push. There is no cluster, SSH, or compose deploy step.
+CD on `main` is limited to a GitHub Release. There is no cluster, SSH, or compose deploy step. Docker Hub publish is a separate manual workflow.
 
 After CI succeeds on `push` to `main`:
 
 1. Read root `VERSION` (`MAJOR.MINOR.PATCH`).
 2. If tag `v$(VERSION)` does not exist, create that GitHub Release.
-3. If a new release was created, push every Blogopedia image to Docker Hub tagged with that release tag and `latest`.
-4. If the tag already exists, skip CD.
+3. If the tag already exists, skip the release.
+
+Do not push Docker Hub images from `pipeline.yml`. After the GitHub Release exists, run **Docker Build & Push** (`docker-build-push.yml`) from `main` with `workflow_dispatch`:
+
+- `tag`: existing release tag, for example `v0.1.0`
+- `images`: `all`, or a comma-separated list such as `blogopedia-gateway,blogopedia-content`
+
+Use `all` after a shared library or repo-wide change. Use a subset when only those services changed. The workflow checks out that tag, builds only the selected images, and pushes each selected image as `:tag` and `:latest`.
 
 Required secrets: `DOCKER_USERNAME`, `DOCKER_PASSWORD`.
 Optional vars: `DOCKER_REGISTRY` default `docker.io`, `DOCKERHUB_NAMESPACE` for the image prefix.
@@ -91,13 +97,15 @@ When compose adds a new built image, add it to container validate and the Docker
 
 ## Adding CI later
 
-- Extend the existing workflow files. Do not create a second pipeline entry workflow.
+- Extend the existing workflow files. Do not create a second CI pipeline entry workflow.
 - Keep secrets out of workflow files.
-- Keep CD gated on `github.ref == 'refs/heads/main' && github.event_name == 'push'`, and skip when `v$(VERSION)` already exists.
+- Keep GitHub Release gated on `github.ref == 'refs/heads/main' && github.event_name == 'push'`, and skip when `v$(VERSION)` already exists.
+- Keep Docker Hub publish manual. Do not attach it to `main` push.
 
 ## Done when
 
 - [ ] `pipeline.yml` runs build, test, analysis, and container validate
-- [ ] `main` push creates a tagged GitHub Release from `VERSION` when the tag is new, then pushes Docker Hub images with that tag
+- [ ] `main` push creates a tagged GitHub Release from `VERSION` when the tag is new
+- [ ] Docker Hub publish stays manual and can push all images or only the selected services
 - [ ] New Dockerfiles are in the validate and push matrices
 - [ ] No deploy target beyond GitHub Release and Docker Hub

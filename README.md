@@ -151,9 +151,9 @@ Work on a `feature/<id>-<slug>` branch cut from `develop`. Do not push to `main`
 
 ## CI and releases
 
-GitHub Actions run on `develop`, feature, release, and hotfix branches, and on pull requests into `develop` or `main`. A push to `main` creates a GitHub Release when `v$(VERSION)` is a new tag, then pushes Blogopedia images to Docker Hub.
+GitHub Actions run on `develop`, feature, release, and hotfix branches, and on pull requests into `develop` or `main`. A push to `main` creates a GitHub Release when `v$(VERSION)` is a new tag. Docker Hub publish is manual: run **Docker Build & Push** and choose `all` or only the images that changed.
 
-Add repository secrets `DOCKER_USERNAME` and `DOCKER_PASSWORD` before the first release. Optional variables: `DOCKER_REGISTRY` (default `docker.io`) and `DOCKERHUB_NAMESPACE`. The Docker push job uses the `Docker` environment. Do not commit those values.
+Add repository secrets `DOCKER_USERNAME` and `DOCKER_PASSWORD` before the first Docker Hub publish. Optional variables: `DOCKER_REGISTRY` (default `docker.io`) and `DOCKERHUB_NAMESPACE`. The Docker push job uses the `Docker` environment. Do not commit those values.
 
 ## Tests
 

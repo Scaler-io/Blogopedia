@@ -33,18 +33,23 @@ git checkout -b feature/f03-user-web-sign-in
 - Tags use `vMAJOR.MINOR.PATCH`. The first release is `v0.1.0`.
 - Root [`VERSION`](../VERSION) holds the version being shipped. A release or hotfix pull request must set `VERSION` to that version.
 - After CI succeeds on a push to `main`, the pipeline creates tag `v$(VERSION)` and a GitHub Release when that tag does not already exist.
-- If the tag already exists, CD is skipped. A documentation-only `main` merge does not republish.
+- If the tag already exists, the GitHub Release step is skipped. A documentation-only `main` merge does not create another release.
 - Do not retag or move a published `v*` tag.
 
 ## Docker Hub
 
-A new release also pushes every Blogopedia image to Docker Hub tagged with the release tag and `latest`. There is no cluster, SSH, or compose deploy step.
+GitHub Release creation does not push images. After `vX.Y.Z` exists, run **Actions → Docker Build & Push → Run workflow** from `main`.
+
+- `tag`: the existing release tag, for example `v0.1.0`
+- `images`: `all`, or a comma-separated list of changed images, for example `blogopedia-gateway,blogopedia-content`
+
+Use `all` when a shared library, base image, or repo-wide change affects every container. Use a subset when only those services changed. The workflow builds the selected images from that tag and pushes each one as `:vX.Y.Z` and `:latest`. Unchanged services keep their previous Docker Hub tags. There is no cluster, SSH, or compose deploy step.
 
 Required GitHub secrets: `DOCKER_USERNAME`, `DOCKER_PASSWORD`.
 Optional vars: `DOCKER_REGISTRY` (default `docker.io`), `DOCKERHUB_NAMESPACE`.
 The Docker push job uses the `Docker` environment.
 
-Until those secrets exist, CI still runs. The Docker Hub job fails on a real release.
+Until those secrets exist, CI and GitHub Releases still run. A manual Docker Hub publish fails until the secrets are present.
 
 Create the `Docker` environment in the GitHub repository settings and store the Docker Hub token as `DOCKER_PASSWORD`. Do not put the token in this repository.
 
@@ -52,7 +57,7 @@ Create the `Docker` environment in the GitHub repository settings and store the 
 
 Pull requests and non-`main` pushes run build, test, code analysis, and container validation.
 
-A push to `main` runs the same CI, then creates the GitHub Release and pushes images when `VERSION` names a new tag.
+A push to `main` runs the same CI, then creates the GitHub Release when `VERSION` names a new tag. Docker Hub publish stays manual.
 
 Compose E2E tests and User web Playwright stay out of the default pipeline. They need the full stack and remain a later F21 follow-up.
 

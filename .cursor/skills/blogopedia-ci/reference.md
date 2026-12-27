@@ -1,6 +1,6 @@
 # Blogopedia CI reference
 
-Blogsphere IdentityService uses this shape: `pipeline.yml` calls reusable `build.yml`, `code-analysis.yml`, then on `main` push `github-release.yml` and `docker-build-push.yml`. Blogopedia keeps that split and adds tests plus container validation because this repo has many hosts. Releases use semver tags from root `VERSION`, not `v1.0.<run_number>`.
+Blogsphere IdentityService uses this shape: `pipeline.yml` calls reusable `build.yml` and `code-analysis.yml`, then on `main` push `github-release.yml`. Blogopedia keeps that CI and release split, adds tests plus container validation, and publishes Docker Hub images from a separate manual `docker-build-push.yml`. Releases use semver tags from root `VERSION`, not `v1.0.<run_number>`.
 
 ## pipeline.yml
 
@@ -84,19 +84,6 @@ jobs:
     permissions:
       contents: write
     uses: ./.github/workflows/github-release.yml
-
-  docker_build_push:
-    name: Docker Build & Push
-    needs: [github_release]
-    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.github_release.outputs.should_release == 'true' }}
-    uses: ./.github/workflows/docker-build-push.yml
-    with:
-      registry: ${{ vars.DOCKER_REGISTRY || 'docker.io' }}
-      namespace: ${{ vars.DOCKERHUB_NAMESPACE }}
-      tag: ${{ needs.github_release.outputs.release_tag }}
-    secrets:
-      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
 ```
 
 ## build.yml
@@ -186,16 +173,18 @@ jobs:
 
 ## docker-build-push.yml
 
-Reusable. Inputs: `registry`, `namespace`, `tag`. Secrets: `DOCKER_USERNAME`, `DOCKER_PASSWORD`.
+Manual `workflow_dispatch` only. Do not call it from `pipeline.yml`. Inputs: `tag` (existing `vMAJOR.MINOR.PATCH`) and `images` (`all` or a comma-separated list of image names from `SKILL.md`). Secrets: `DOCKER_USERNAME`, `DOCKER_PASSWORD`. Optional vars: `DOCKER_REGISTRY`, `DOCKERHUB_NAMESPACE`.
 
-Use a matrix over the image list in `SKILL.md`. For each row:
+Run it from `main` after the GitHub Release exists. The workflow rejects a missing tag or an unknown image name, checks out that tag, and builds only the selected images. Use `all` after a shared library, Dockerfile base, or repo-wide change. Use a subset when only those services changed.
+
+For each selected row:
 
 - `docker/setup-buildx-action@v3`
 - `docker/login-action@v3`
 - `docker/build-push-action@v6` with `push: true`
-- tags: `${{ inputs.registry }}/${{ inputs.namespace }}/${{ matrix.image }}:${{ inputs.tag }}` and `latest`
+- tags: `${registry}/${namespace}/${matrix.image}:${tag}` and `latest`
 
-.NET context `src/backend`. SPA context `src/webapps`. Mailtrap Local context `deploy/mailtrap-local`. Dockerfile path is the host Dockerfile from compose.
+.NET context `src/backend`. SPA context `src/webapps`. Mailtrap Local context `deploy/mailtrap-local`. Dockerfile path is the host Dockerfile from compose. Unselected images keep their previous Docker Hub tags.
 
 ## Secrets and vars
 

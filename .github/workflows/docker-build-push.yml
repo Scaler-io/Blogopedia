@@ -1,111 +1,141 @@
-name: docker-build-push
+name: Docker Build & Push
 
 on:
-  workflow_call:
+  workflow_dispatch:
     inputs:
-      registry:
-        required: true
-        type: string
-      namespace:
-        required: false
-        type: string
-        default: ""
       tag:
+        description: Existing GitHub release tag to publish, for example v0.1.0
         required: true
         type: string
-    secrets:
-      DOCKER_USERNAME:
+      images:
+        description: all, or comma-separated image names such as blogopedia-gateway,blogopedia-content
         required: true
-      DOCKER_PASSWORD:
-        required: true
+        default: all
+        type: string
 
 permissions:
   contents: read
 
+concurrency:
+  group: docker-build-push
+  cancel-in-progress: false
+
 jobs:
+  select:
+    name: Select images
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      tag: ${{ steps.select.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - id: select
+        name: Resolve tag and image matrix
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+          REQUESTED_IMAGES: ${{ inputs.images }}
+        run: |
+          set -euo pipefail
+          tag="$(printf '%s' "$REQUESTED_TAG" | tr -d '[:space:]')"
+          if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "Tag must look like vMAJOR.MINOR.PATCH, got '$tag'"
+            exit 1
+          fi
+          if ! git rev-parse --verify --quiet "refs/tags/${tag}" >/dev/null; then
+            echo "Tag ${tag} does not exist. Create the GitHub Release first."
+            exit 1
+          fi
+
+          catalog='[
+            {"image":"blogopedia-identity-server","context":"src/backend","file":"src/backend/identity-server/src/IdentityServer.Host/Dockerfile"},
+            {"image":"blogopedia-gateway","context":"src/backend","file":"src/backend/gateway/src/Gateway.Api/Dockerfile"},
+            {"image":"blogopedia-identity-service","context":"src/backend","file":"src/backend/services/identity-service/src/IdentityService.Api/Dockerfile"},
+            {"image":"blogopedia-content","context":"src/backend","file":"src/backend/services/content-service/src/ContentService.Api/Dockerfile"},
+            {"image":"blogopedia-media","context":"src/backend","file":"src/backend/services/media-service/src/MediaService.Api/Dockerfile"},
+            {"image":"blogopedia-comments","context":"src/backend","file":"src/backend/services/comment-service/src/CommentService.Api/Dockerfile"},
+            {"image":"blogopedia-engagement","context":"src/backend","file":"src/backend/services/engagement-service/src/EngagementService.Api/Dockerfile"},
+            {"image":"blogopedia-search","context":"src/backend","file":"src/backend/services/search-service/src/SearchService.Api/Dockerfile"},
+            {"image":"blogopedia-notifications","context":"src/backend","file":"src/backend/services/notification-service/src/NotificationService.Api/Dockerfile"},
+            {"image":"blogopedia-settings","context":"src/backend","file":"src/backend/services/settings-service/src/SettingsService.Api/Dockerfile"},
+            {"image":"blogopedia-audit","context":"src/backend","file":"src/backend/services/audit-service/src/AuditService.Api/Dockerfile"},
+            {"image":"blogopedia-search-indexer","context":"src/backend","file":"src/backend/workers/search-indexer-worker/src/SearchIndexerWorker/Dockerfile"},
+            {"image":"blogopedia-notification-dispatcher","context":"src/backend","file":"src/backend/workers/notification-dispatcher-worker/src/NotificationDispatcherWorker/Dockerfile"},
+            {"image":"blogopedia-media-processor","context":"src/backend","file":"src/backend/workers/media-processor-worker/src/MediaProcessorWorker/Dockerfile"},
+            {"image":"blogopedia-engagement-aggregator","context":"src/backend","file":"src/backend/workers/engagement-aggregator-worker/src/EngagementAggregatorWorker/Dockerfile"},
+            {"image":"blogopedia-audit-projector","context":"src/backend","file":"src/backend/workers/audit-projector-worker/src/AuditProjectorWorker/Dockerfile"},
+            {"image":"blogopedia-admin-spa","context":"src/webapps","file":"src/webapps/admin-spa/Dockerfile"},
+            {"image":"blogopedia-user-web","context":"src/webapps","file":"src/webapps/user-web/Dockerfile"},
+            {"image":"blogopedia-gateway-spa","context":"src/webapps","file":"src/webapps/gateway-spa/Dockerfile"},
+            {"image":"blogopedia-mailtrap-local","context":"deploy/mailtrap-local","file":"deploy/mailtrap-local/Dockerfile"}
+          ]'
+
+          requested="$(printf '%s' "$REQUESTED_IMAGES" | tr -d '[:space:]')"
+          if [ -z "$requested" ]; then
+            echo "images is required. Use all or a comma-separated list."
+            exit 1
+          fi
+
+          if [ "$requested" = "all" ]; then
+            selected="$catalog"
+          else
+            case ",$requested," in
+              *,all,*)
+                echo "Use all by itself, or list specific image names."
+                exit 1
+                ;;
+            esac
+            selected='[]'
+            IFS=',' read -r -a names <<< "$requested"
+            for name in "${names[@]}"; do
+              if [ -z "$name" ]; then
+                echo "images contains an empty name"
+                exit 1
+              fi
+              match="$(printf '%s' "$catalog" | jq -c --arg name "$name" '[.[] | select(.image == $name)]')"
+              if [ "$match" = "[]" ]; then
+                echo "Unknown image '$name'"
+                exit 1
+              fi
+              selected="$(jq -c --argjson current "$selected" --argjson match "$match" -n '$current + $match')"
+            done
+            selected="$(printf '%s' "$selected" | jq -c 'unique_by(.image)')"
+          fi
+
+          matrix="$(jq -c --argjson include "$selected" -n '{include:$include}')"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "Publishing $tag"
+          printf '%s\n' "$selected" | jq -r '.[].image'
+
   push:
     name: Push ${{ matrix.image }}
+    needs: [select]
     runs-on: ubuntu-latest
     environment: Docker
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - image: blogopedia-identity-server
-            context: src/backend
-            file: src/backend/identity-server/src/IdentityServer.Host/Dockerfile
-          - image: blogopedia-gateway
-            context: src/backend
-            file: src/backend/gateway/src/Gateway.Api/Dockerfile
-          - image: blogopedia-identity-service
-            context: src/backend
-            file: src/backend/services/identity-service/src/IdentityService.Api/Dockerfile
-          - image: blogopedia-content
-            context: src/backend
-            file: src/backend/services/content-service/src/ContentService.Api/Dockerfile
-          - image: blogopedia-media
-            context: src/backend
-            file: src/backend/services/media-service/src/MediaService.Api/Dockerfile
-          - image: blogopedia-comments
-            context: src/backend
-            file: src/backend/services/comment-service/src/CommentService.Api/Dockerfile
-          - image: blogopedia-engagement
-            context: src/backend
-            file: src/backend/services/engagement-service/src/EngagementService.Api/Dockerfile
-          - image: blogopedia-search
-            context: src/backend
-            file: src/backend/services/search-service/src/SearchService.Api/Dockerfile
-          - image: blogopedia-notifications
-            context: src/backend
-            file: src/backend/services/notification-service/src/NotificationService.Api/Dockerfile
-          - image: blogopedia-settings
-            context: src/backend
-            file: src/backend/services/settings-service/src/SettingsService.Api/Dockerfile
-          - image: blogopedia-audit
-            context: src/backend
-            file: src/backend/services/audit-service/src/AuditService.Api/Dockerfile
-          - image: blogopedia-search-indexer
-            context: src/backend
-            file: src/backend/workers/search-indexer-worker/src/SearchIndexerWorker/Dockerfile
-          - image: blogopedia-notification-dispatcher
-            context: src/backend
-            file: src/backend/workers/notification-dispatcher-worker/src/NotificationDispatcherWorker/Dockerfile
-          - image: blogopedia-media-processor
-            context: src/backend
-            file: src/backend/workers/media-processor-worker/src/MediaProcessorWorker/Dockerfile
-          - image: blogopedia-engagement-aggregator
-            context: src/backend
-            file: src/backend/workers/engagement-aggregator-worker/src/EngagementAggregatorWorker/Dockerfile
-          - image: blogopedia-audit-projector
-            context: src/backend
-            file: src/backend/workers/audit-projector-worker/src/AuditProjectorWorker/Dockerfile
-          - image: blogopedia-admin-spa
-            context: src/webapps
-            file: src/webapps/admin-spa/Dockerfile
-          - image: blogopedia-user-web
-            context: src/webapps
-            file: src/webapps/user-web/Dockerfile
-          - image: blogopedia-gateway-spa
-            context: src/webapps
-            file: src/webapps/gateway-spa/Dockerfile
-          - image: blogopedia-mailtrap-local
-            context: deploy/mailtrap-local
-            file: deploy/mailtrap-local/Dockerfile
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.select.outputs.tag }}
 
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
         with:
-          registry: ${{ inputs.registry }}
+          registry: ${{ vars.DOCKER_REGISTRY || 'docker.io' }}
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Resolve image prefix
         id: prefix
         run: |
-          namespace="${{ inputs.namespace }}"
+          namespace="${{ vars.DOCKERHUB_NAMESPACE }}"
           if [ -z "$namespace" ]; then
             namespace="${{ secrets.DOCKER_USERNAME }}"
           fi
@@ -118,7 +148,7 @@ jobs:
           file: ${{ matrix.file }}
           push: true
           tags: |
-            ${{ inputs.registry }}/${{ steps.prefix.outputs.namespace }}/${{ matrix.image }}:${{ inputs.tag }}
-            ${{ inputs.registry }}/${{ steps.prefix.outputs.namespace }}/${{ matrix.image }}:latest
+            ${{ vars.DOCKER_REGISTRY || 'docker.io' }}/${{ steps.prefix.outputs.namespace }}/${{ matrix.image }}:${{ needs.select.outputs.tag }}
+            ${{ vars.DOCKER_REGISTRY || 'docker.io' }}/${{ steps.prefix.outputs.namespace }}/${{ matrix.image }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max

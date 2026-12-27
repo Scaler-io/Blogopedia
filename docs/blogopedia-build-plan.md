@@ -274,7 +274,7 @@ Revised 19 Dec 2026 to add Reader and Author registration with email activation 
 
 **F21. CI/CD and production readiness**
 
-- GitHub Actions: build and test, code analysis, container validation, Docker Hub image matrix including `gateway-spa`, GitHub releases
+- GitHub Actions: build and test, code analysis, container validation, GitHub releases, and manual Docker Hub publish for all images or only the services that changed, including `gateway-spa`
 - Branching: `develop` from `main`, `feature/<id>-<slug>` branches, semver tags `vMAJOR.MINOR.PATCH` from root `VERSION`. See [`branching-and-releases.md`](branching-and-releases.md)
 - Production signing certificate and Duende license key, production Azure Table and Blob storage, secrets outside source control
 - Security review of token lifetimes, CSP, and rate limits; load check of public read paths
