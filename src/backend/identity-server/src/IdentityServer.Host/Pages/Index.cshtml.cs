@@ -1,6 +1,8 @@
 using System.Reflection;
 using Duende.IdentityServer.Licensing;
+using IdentityServer.Host.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace IdentityServer.Host.Pages.Home;
@@ -8,8 +10,11 @@ namespace IdentityServer.Host.Pages.Home;
 [AllowAnonymous]
 public class Index : PageModel
 {
-    public Index(LicenseInformation? license = null)
+    private readonly UserAuthReturnService _userAuthReturn;
+
+    public Index(UserAuthReturnService userAuthReturn, LicenseInformation? license = null)
     {
+        _userAuthReturn = userAuthReturn;
         License = license;
     }
 
@@ -21,4 +26,14 @@ public class Index : PageModel
             ?? "unavailable";
     }
     public LicenseInformation? License { get; }
+
+    public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
+    {
+        if (IdentityStaffAccess.IsUserTenant(User))
+        {
+            return Redirect(await _userAuthReturn.GetAccountCenterBackUrlAsync(HttpContext, cancellationToken));
+        }
+
+        return Page();
+    }
 }

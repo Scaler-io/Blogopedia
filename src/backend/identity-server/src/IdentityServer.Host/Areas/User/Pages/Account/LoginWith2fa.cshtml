@@ -5,7 +5,7 @@
     ViewData["Title"] = "Verify sign in — Blogopedia";
     ViewData["AuthEmblem"] = "lock";
     ViewData["AuthHeaderActionText"] = "Back to sign in";
-    ViewData["AuthHeaderActionHref"] = "/user/account/login";
+    ViewData["AuthHeaderActionHref"] = UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/login");
     ViewData["AuthHeaderShowBack"] = true;
 }
 
@@ -32,6 +32,7 @@
         <form method="post" asp-page="/Account/LoginWith2fa">
             <input type="hidden" asp-for="Input.ReturnUrl" />
             <input type="hidden" asp-for="Input.RememberLogin" />
+            <input type="hidden" name="rid" value="@UserAuthReturn.CurrentRid(ViewContext.HttpContext)" />
             <div class="bp-field">
                 <label asp-for="Input.Code">Verification code</label>
                 <div class="bp-field-control">
@@ -47,7 +48,7 @@
 
         <footer class="bp-auth-footer">
             <span class="bp-muted">Need to start over?</span>
-            <a href="/user/account/login">Back to sign in</a>
+            <a href="@UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/login")">Back to sign in</a>
         </footer>
     </article>
 </section>

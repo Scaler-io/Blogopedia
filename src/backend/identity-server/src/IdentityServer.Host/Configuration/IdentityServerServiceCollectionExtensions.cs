@@ -139,6 +139,7 @@ public static class IdentityServerServiceCollectionExtensions
         services.AddScoped<IdentityConfigurationService>();
         services.AddScoped<IdentityConsoleContext>();
         services.AddScoped<AccountReturnService>();
+        services.AddScoped<UserAuthReturnService>();
         services.AddScoped<IIdentityEmailEventPublisher, MassTransitIdentityEmailEventPublisher>();
         services.AddSingleton<AdminTwoFactorCodeInbox>();
         services.AddSingleton<UserTwoFactorCodeInbox>();

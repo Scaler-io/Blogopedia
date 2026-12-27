@@ -4,7 +4,7 @@
     ViewData["Title"] = "Create an account — Blogopedia";
     ViewData["AuthEmblem"] = "register";
     ViewData["AuthHeaderActionText"] = "Sign in";
-    ViewData["AuthHeaderActionHref"] = "/user/account/login";
+    ViewData["AuthHeaderActionHref"] = UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/login");
     var isAuthor = string.Equals(Model.Input.AccountType, "Author", StringComparison.Ordinal);
 }
 
@@ -34,7 +34,7 @@
             <span data-auth-success-text>Check your email to confirm the account.</span>
         </div>
 
-        <a class="bp-button bp-button-block" href="/user/account/resend-confirmation" data-auth-completed-actions @(Model.Submitted ? null : "hidden")>Resend confirmation</a>
+        <a class="bp-button bp-button-block" href="@UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/resend-confirmation")" data-auth-completed-actions @(Model.Submitted ? null : "hidden")>Resend confirmation</a>
 
         @if (!Model.Submitted)
         {
@@ -91,7 +91,7 @@
 
         <footer class="bp-auth-footer">
             <span class="bp-muted">Already registered?</span>
-            <a href="/user/account/login">Sign in</a>
+            <a href="@UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/login")">Sign in</a>
         </footer>
     </article>
 </section>

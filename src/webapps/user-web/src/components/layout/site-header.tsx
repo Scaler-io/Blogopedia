@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { BpIcon } from '@/components/icons/bp-icon';
 import { getActiveCategories } from '@/features/posts/server/loaders';
-import { getServerEnv } from '@/lib/config/env';
 import { HeaderAccountActions, HeaderAccountActionsFallback } from './header-account-actions';
 import { PrimaryNav, PrimaryNavLinks, type PrimaryNavItem } from './primary-nav';
 import styles from './site-header.module.scss';
@@ -20,13 +19,7 @@ export interface SiteHeaderProps {
 }
 
 export async function SiteHeader({ activeHref, mobileContext }: SiteHeaderProps = {}) {
-  const [categories, env] = await Promise.all([
-    getActiveCategories(),
-    Promise.resolve(getServerEnv()),
-  ]);
-  const identityBase = env.IDENTITY_SERVER_PUBLIC_URL.replace(/\/$/, '');
-  const registerUrl = `${identityBase}/user/account/register`;
-  const accountCenterUrl = `${identityBase}/user/account/manage`;
+  const categories = await getActiveCategories();
 
   const navItems: PrimaryNavItem[] = [
     { href: '/', label: 'Home' },
@@ -72,19 +65,9 @@ export async function SiteHeader({ activeHref, mobileContext }: SiteHeaderProps 
 
         <div className={styles.actions}>
           <Suspense
-            fallback={
-              <HeaderAccountActionsFallback
-                categories={categories}
-                registerUrl={registerUrl}
-                accountCenterUrl={accountCenterUrl}
-              />
-            }
+            fallback={<HeaderAccountActionsFallback categories={categories} />}
           >
-            <HeaderAccountActions
-              categories={categories}
-              registerUrl={registerUrl}
-              accountCenterUrl={accountCenterUrl}
-            />
+            <HeaderAccountActions categories={categories} />
           </Suspense>
         </div>
       </div>

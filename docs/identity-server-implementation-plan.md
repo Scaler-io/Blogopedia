@@ -293,6 +293,7 @@ Delivered in feature F03:
 - `/user/account/login-with-2fa` when the account has 2FA enabled
 - Account center phone verification and two-factor enable, disable, and channel switch
 - `UserTwoFactorCodeIssued`, `UserSecurityCodeIssued`, and `UserAccountSecurityChanged`
+- Signed User web return tickets on register, confirm, login, and Account Center, with a user-tenant fallback to User web `/auth/login`
 
 ## Deferred
 

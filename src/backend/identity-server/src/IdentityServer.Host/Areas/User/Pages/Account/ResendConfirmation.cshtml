@@ -4,7 +4,7 @@
     ViewData["Title"] = "Resend confirmation — Blogopedia";
     ViewData["AuthEmblem"] = "email";
     ViewData["AuthHeaderActionText"] = "Sign in";
-    ViewData["AuthHeaderActionHref"] = "/user/account/login";
+    ViewData["AuthHeaderActionHref"] = UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/login");
 }
 
 <section class="bp-auth-split">
@@ -29,7 +29,7 @@
 
         @if (Model.Submitted)
         {
-            <a class="bp-button bp-button-block" href="/user/account/login">Back to sign in</a>
+            <a class="bp-button bp-button-block" href="@UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/login")">Back to sign in</a>
         }
         else
         {
@@ -48,7 +48,7 @@
 
         <footer class="bp-auth-footer">
             <span class="bp-muted">Already confirmed?</span>
-            <a href="/user/account/login">Sign in</a>
+            <a href="@UserAuthReturn.Href(ViewContext.HttpContext, "/user/account/login")">Sign in</a>
         </footer>
     </article>
 </section>

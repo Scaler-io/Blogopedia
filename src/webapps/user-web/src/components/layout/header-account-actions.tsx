@@ -1,4 +1,7 @@
+import { headers } from 'next/headers';
+import { identityAccountCenterUrl, identityRegisterUrl, userWebAbsoluteUrl } from '@/lib/auth/identity-links';
 import { getSessionState } from '@/lib/auth/session';
+import { getServerEnv } from '@/lib/config/env';
 import type { Category } from '@/features/posts/types';
 import { AccountMenu } from './account-menu';
 import { MobileNavDrawer } from './mobile-nav-drawer';
@@ -6,16 +9,20 @@ import { SessionHydrator } from './session-hydrator';
 
 export interface HeaderAccountActionsProps {
   categories: readonly Category[];
-  registerUrl: string;
-  accountCenterUrl: string;
 }
 
-export async function HeaderAccountActions({
-  categories,
-  registerUrl,
-  accountCenterUrl,
-}: HeaderAccountActionsProps) {
-  const session = await getSessionState();
+function identityLinks(pathname: string | null) {
+  const env = getServerEnv();
+  const returnUrl = userWebAbsoluteUrl(env.SITE_URL, pathname);
+  return {
+    registerUrl: identityRegisterUrl(env.IDENTITY_SERVER_PUBLIC_URL, returnUrl),
+    accountCenterUrl: identityAccountCenterUrl(env.IDENTITY_SERVER_PUBLIC_URL, returnUrl),
+  };
+}
+
+export async function HeaderAccountActions({ categories }: HeaderAccountActionsProps) {
+  const [session, headerList] = await Promise.all([getSessionState(), headers()]);
+  const { registerUrl, accountCenterUrl } = identityLinks(headerList.get('x-pathname'));
 
   return (
     <>
@@ -37,11 +44,11 @@ export async function HeaderAccountActions({
   );
 }
 
-export function HeaderAccountActionsFallback({
-  categories,
-  registerUrl,
-  accountCenterUrl,
-}: HeaderAccountActionsProps) {
+export function HeaderAccountActionsFallback({ categories }: HeaderAccountActionsProps) {
+  const env = getServerEnv();
+  const registerUrl = `${env.IDENTITY_SERVER_PUBLIC_URL.replace(/\/$/, '')}/user/account/register`;
+  const accountCenterUrl = `${env.IDENTITY_SERVER_PUBLIC_URL.replace(/\/$/, '')}/user/account/manage`;
+
   return (
     <>
       <AccountMenu

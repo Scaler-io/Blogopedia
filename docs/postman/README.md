@@ -42,7 +42,7 @@ The tokens are written to Postman **globals** (`accessToken`, `refreshToken`) so
 
 For the service-to-service token (`02-machine-token`), set `machineClientId` and `machineClientSecret` in the environment. Take the secret from your local secret storage. It is stored as a secret-type variable and stays empty in these files. The result goes to the global `machineAccessToken`.
 
-User-tenant registration (`04-user-register-confirm-signin`) creates a `postman-` Reader, refuses sign-in until the email is confirmed, then confirms from the Development log link and signs in. Copy that confirmation URL into `confirmationUrl`. Set `userPassword` locally; it stays empty in the committed environment.
+User-tenant registration (`04-user-register-confirm-signin`) creates a `postman-` Reader, refuses sign-in until the email is confirmed, then confirms from the Development log link and signs in. Open register with the User web `returnUrl`. The confirmation link keeps a signed `rid` ticket so sign-in returns through User web `/auth/login` instead of Identity `/`. Copy that confirmation URL into `confirmationUrl`. Set `userPassword` locally; it stays empty in the committed environment.
 
 User web login (`05-user-web-login-authorization-code`) uses the confidential `blogopedia-user-web` client. Set `userWebClientSecret` locally. Open `userWebAuthorizeUrl`, sign in with a confirmed user-tenant account, paste the callback URL into `userWebRedirectedUrl`, then exchange the code. Stop User web on `4301` while exchanging a pasted code so the app does not consume it. User 2FA is optional; when it is enabled, enter the code from the Identity Server Development log.
 

@@ -1,13 +1,20 @@
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { SiteHeader } from '@/components/layout/site-header';
 import { EmptyState } from '@/components/ui/empty-state';
+import { identityAccountCenterUrl, userWebAbsoluteUrl } from '@/lib/auth/identity-links';
 import { requirePermission } from '@/lib/auth/permissions';
 import { getServerEnv } from '@/lib/config/env';
 
 async function StudioGate({ children }: { children: ReactNode }) {
   const access = await requirePermission('post:create', '/studio');
-  const accountCenterUrl = `${getServerEnv().IDENTITY_SERVER_PUBLIC_URL.replace(/\/$/, '')}/user/account/manage`;
+  const env = getServerEnv();
+  const headerList = await headers();
+  const accountCenterUrl = identityAccountCenterUrl(
+    env.IDENTITY_SERVER_PUBLIC_URL,
+    userWebAbsoluteUrl(env.SITE_URL, headerList.get('x-pathname')),
+  );
 
   return (
     <div className="bp-page">

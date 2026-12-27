@@ -21,6 +21,7 @@ public sealed class LoginWith2faModel(
     UserTwoFactorCodeService twoFactorCodes,
     UserSecurityCodeService securityCodes,
     IIdentityServerInteractionService interaction,
+    UserAuthReturnService authReturn,
     Serilog.ILogger logger) : PageModel
 {
     [BindProperty]
@@ -42,7 +43,7 @@ public sealed class LoginWith2faModel(
             var user = await signInService.GetTwoFactorUserAsync(HttpContext);
             if (user is null)
             {
-                return RedirectToPage("/Account/Login", new { returnUrl });
+                return RedirectToPage("/Account/Login", new { returnUrl, rid = authReturn.CurrentRid(HttpContext) });
             }
 
             Input = new InputModel { ReturnUrl = returnUrl, RememberLogin = rememberLogin };
@@ -66,7 +67,7 @@ public sealed class LoginWith2faModel(
             var user = await signInService.GetTwoFactorUserAsync(HttpContext);
             if (user is null)
             {
-                return this.Complete(RedirectToPage("/Account/Login", new { returnUrl = Input.ReturnUrl }));
+                return this.Complete(RedirectToPage("/Account/Login", new { returnUrl = Input.ReturnUrl, rid = authReturn.CurrentRid(HttpContext) }));
             }
 
             PopulateDestination(user);
@@ -93,7 +94,12 @@ public sealed class LoginWith2faModel(
             await userManager.ResetAccessFailedCountAsync(user);
             await signInService.CompleteSignInAsync(HttpContext, user, Input.RememberLogin, Input.ReturnUrl, cancellationToken);
             logger.Here().Information("User 2FA challenge succeeded for {AccountId}", user.Id);
-            return this.Complete(CompleteReturnUrl(Input.ReturnUrl));
+            var destination = await authReturn.ResolveLoginRedirectAsync(
+                HttpContext,
+                interaction,
+                Input.ReturnUrl,
+                cancellationToken);
+            return this.Complete(Redirect(destination));
         }
         finally
         {
@@ -109,7 +115,7 @@ public sealed class LoginWith2faModel(
             var user = await signInService.GetTwoFactorUserAsync(HttpContext);
             if (user is null)
             {
-                return this.Complete(RedirectToPage("/Account/Login", new { returnUrl = Input.ReturnUrl }));
+                return this.Complete(RedirectToPage("/Account/Login", new { returnUrl = Input.ReturnUrl, rid = authReturn.CurrentRid(HttpContext) }));
             }
 
             PopulateDestination(user);
@@ -135,7 +141,12 @@ public sealed class LoginWith2faModel(
                     retryAfterSeconds: ResendWaitSeconds);
             }
 
-            return RedirectToPage("/Account/LoginWith2fa", new { returnUrl = Input.ReturnUrl, rememberLogin = Input.RememberLogin });
+            return RedirectToPage("/Account/LoginWith2fa", new
+            {
+                returnUrl = Input.ReturnUrl,
+                rememberLogin = Input.RememberLogin,
+                rid = authReturn.CurrentRid(HttpContext)
+            });
         }
         finally
         {
@@ -151,21 +162,6 @@ public sealed class LoginWith2faModel(
                 ? AdminSecurityChannels.Sms
                 : AdminSecurityChannels.Email;
         MaskedDestination = UserSecurityCodeService.MaskDestination(user, DeliveryChannel);
-    }
-
-    private IActionResult CompleteReturnUrl(string? returnUrl)
-    {
-        if (!string.IsNullOrWhiteSpace(returnUrl) && interaction.IsValidReturnUrl(returnUrl))
-        {
-            return Redirect(returnUrl);
-        }
-
-        if (Url.IsLocalUrl(returnUrl))
-        {
-            return Redirect(returnUrl!);
-        }
-
-        return Redirect("~/");
     }
 
     public sealed class InputModel

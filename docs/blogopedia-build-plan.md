@@ -147,6 +147,7 @@ Revised 19 Dec 2026 to add Reader and Author registration with email activation 
 
 - Phase 2 of the [User web plan](user-web-implementation-plan.md) on the `blogopedia-user-web` client registered in F02: server-side OIDC session in Redis, `/api/v1` proxy to Gateway, route protection for account and studio pages
 - Header sign-in and sign-out, account menu linking to the Identity Server account center. The profile page link lands with F05
+- Register, confirm, sign-in, and Account Center keep a signed return ticket so readers land back on User web, including after a tampered return value. User-tenant sessions cannot stay on Identity `/` or staff ops pages
 - Optional user-tenant 2FA, matching admin: Email or SMS, phone verification for SMS, 2FA off until the user enables it. Authenticator apps stay deferred
 - Postman: User web login in `docs/postman/identity-server/`
 
