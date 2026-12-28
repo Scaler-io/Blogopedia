@@ -421,10 +421,38 @@ services:
     restart: unless-stopped
     environment:
       <<: [*observability, *platform-hosts]
+      RabbitMq__Enabled: "true"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__Username: ${RABBITMQ_DEFAULT_USER}
+      RabbitMq__Password: ${RABBITMQ_DEFAULT_PASS}
+      MediaDatabase__Name: media_db
+      MediaStorage__UseInMemory: "false"
+      MediaStorage__ConnectionString: ${AZURITE_CONNECTION_STRING}
+      MediaStorage__ContainerName: ${MEDIA_CONTAINER_NAME:-media}
+      MediaStorage__PublicBlobEndpoint: ${MEDIA_PUBLIC_BLOB_ENDPOINT:-http://127.0.0.1:${AZURITE_BLOB_PORT:-10000}/devstoreaccount1}
+      # Arrays bind by index; keep one entry per origin in appsettings.Development.json.
+      MediaStorage__CorsOrigins__0: ${MEDIA_CORS_ADMIN_SPA_ORIGIN:-http://localhost:${ADMIN_SPA_PORT:-4200}}
+      MediaStorage__CorsOrigins__1: ${MEDIA_CORS_ADMIN_SPA_ORIGIN:-http://127.0.0.1:${ADMIN_SPA_PORT:-4200}}
+      MediaStorage__CorsOrigins__2: ${MEDIA_CORS_USER_WEB_ORIGIN:-http://localhost:${USER_WEB_PORT:-4201}}
+      MediaStorage__CorsOrigins__3: ${MEDIA_CORS_USER_WEB_ORIGIN:-http://127.0.0.1:${USER_WEB_PORT:-4201}}
+      MediaStorage__CorsOrigins__4: ${MEDIA_CORS_IDENTITY_SERVER_ORIGIN:-http://localhost:${IDENTITY_SERVER_PORT:-5100}}
+      MediaStorage__CorsOrigins__5: ${MEDIA_CORS_IDENTITY_SERVER_ORIGIN:-http://127.0.0.1:${IDENTITY_SERVER_PORT:-5100}}
+      Blogopedia__Authentication__Authority: http://identity-server:8080
+      Blogopedia__Authentication__ValidIssuers__0: http://localhost:${IDENTITY_SERVER_PORT:-5100}
+      Blogopedia__Authentication__RequireHttpsMetadata: "false"
+      Blogopedia__ClientCredentials__Authority: http://identity-server:8080
+      Blogopedia__ClientCredentials__ClientId: svc-media
+      Blogopedia__ClientCredentials__ClientSecret: ${SVC_MEDIA_CLIENT_SECRET:-}
+      AutoMapper__LicenseKey: ${AUTOMAPPER_LICENSE_KEY:-}
     depends_on:
-      mongodb:
+      postgres:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      azurite:
+        condition: service_healthy
+      identity-server:
         condition: service_healthy
       elasticsearch:
         condition: service_healthy
@@ -634,10 +662,21 @@ services:
     restart: unless-stopped
     environment:
       <<: [*observability, *platform-hosts]
+      RabbitMq__Enabled: "true"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__Username: ${RABBITMQ_DEFAULT_USER}
+      RabbitMq__Password: ${RABBITMQ_DEFAULT_PASS}
+      MediaProcessor__MediaServiceBaseUrl: http://media-service:8080
+      Blogopedia__ClientCredentials__Authority: http://identity-server:8080
+      Blogopedia__ClientCredentials__ClientId: worker-media-processor
+      Blogopedia__ClientCredentials__ClientSecret: ${WORKER_MEDIA_PROCESSOR_CLIENT_SECRET:-}
     depends_on:
-      mongodb:
+      media-service:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      identity-server:
         condition: service_healthy
       elasticsearch:
         condition: service_healthy
@@ -712,7 +751,9 @@ services:
     restart: unless-stopped
     environment:
       SITE_URL: http://localhost:${USER_WEB_PORT:-4201}
+      MEDIA_PUBLIC_BLOB_ENDPOINT: ${MEDIA_PUBLIC_BLOB_ENDPOINT:-http://127.0.0.1:${AZURITE_BLOB_PORT:-10000}/devstoreaccount1}
       GATEWAY_INTERNAL_URL: http://gateway:8080
+      GATEWAY_SUBSCRIPTION_KEY: ${USER_WEB_GATEWAY_SUBSCRIPTION_KEY:-}
       IDENTITY_SERVER_INTERNAL_URL: http://identity-server:8080
       IDENTITY_SERVER_PUBLIC_URL: http://localhost:${IDENTITY_SERVER_PORT:-5100}
       OIDC_CLIENT_ID: blogopedia-user-web

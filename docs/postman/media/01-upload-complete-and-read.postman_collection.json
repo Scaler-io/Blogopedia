@@ -1,0 +1,285 @@
+{
+  "info": {
+    "_postman_id": "b21c8e90-4d17-4a55-9f3a-71c0e2d8a401",
+    "name": "Media / 01 Upload, complete, and read",
+    "description": "Happy-path Avatar SAS upload through Gateway. Needs a confirmed Reader token in the global accessToken from Identity Server user login, plus subscriptionKey. SAS PUT goes to Azurite, not Gateway. Internal routes stay off this collection. Cover upload needs Content-Creator, which F07 grants.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const key = pm.environment.get('subscriptionKey');",
+          "const url = pm.request.url.toString();",
+          "if (url.indexOf('{{gatewayUrl}}') !== -1) {",
+          "    pm.request.headers.upsert({ key: 'Api-Version', value: 'v1' });",
+          "    if (key) {",
+          "        pm.request.headers.upsert({ key: 'X-Blogopedia-Subscription-Key', value: key });",
+          "    }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Cleanup leftover media",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('mediaId')) { pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cleanup leftover media is gone or already deleted', () => pm.expect(pm.response.code).to.be.oneOf([204, 404]));",
+              "pm.environment.unset('mediaId');",
+              "pm.environment.unset('uploadUrl');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start avatar upload",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/media/uploads",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"Avatar\",\n  \"fileName\": \"postman-avatar.png\",\n  \"contentType\": \"image/png\",\n  \"sizeBytes\": 74\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('Start returns a media id and write SAS', () => {",
+              "    pm.expect(body.mediaId).to.be.a('string').and.not.empty;",
+              "    pm.expect(body.uploadUrl).to.include('http');",
+              "    pm.expect(body.requiredHeaders['x-ms-blob-type']).to.eql('BlockBlob');",
+              "});",
+              "pm.environment.set('mediaId', body.mediaId);",
+              "pm.environment.set('uploadUrl', body.uploadUrl);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT bytes to the write SAS",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "x-ms-blob-type",
+            "value": "BlockBlob"
+          },
+          {
+            "key": "Content-Type",
+            "value": "image/png"
+          }
+        ],
+        "url": "{{uploadUrl}}",
+        "body": {
+          "mode": "file",
+          "file": {
+            "src": "fixtures/postman-avatar.png"
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Azurite accepts the SAS PUT', () => pm.expect(pm.response.code).to.be.oneOf([201, 200]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete upload",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}/complete"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const asset = pm.response.json();",
+              "pm.test('Complete stores the original', () => {",
+              "    pm.expect(asset.mediaId).to.eql(pm.environment.get('mediaId'));",
+              "    pm.expect(['Uploaded', 'Processing', 'Ready']).to.include(asset.status);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wait for processing",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const started = Date.now();",
+              "while (Date.now() - started < 2500) {}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Processing reaches Ready', () => pm.expect(pm.response.json().status).to.eql('Ready'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read metadata as owner",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Metadata uses Media Service URLs', () => {",
+              "    pm.expect(pm.response.json().originalUrl).to.include('/media/');",
+              "    pm.expect(pm.response.json().kind).to.eql('Avatar');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read file redirects to a read SAS",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}/file",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 302', () => pm.response.to.have.status(302));",
+              "pm.test('Location is a blob read SAS', () => pm.expect(pm.response.headers.get('Location')).to.include('http'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read thumbnail redirects to a read SAS",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}/thumbnail",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 302', () => pm.response.to.have.status(302));",
+              "pm.test('Location is a blob read SAS', () => pm.expect(pm.response.headers.get('Location')).to.include('http'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete uploaded avatar",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 204', () => pm.response.to.have.status(204));",
+              "pm.environment.unset('mediaId');",
+              "pm.environment.unset('uploadUrl');"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

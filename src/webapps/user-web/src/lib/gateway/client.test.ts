@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseServerEnv } from '@/lib/config/env';
 import { gatewayFetch } from '@/lib/gateway/client';
 import { GatewayClientError } from '@/lib/gateway/types';
+import { API_VERSION_HEADER, SUBSCRIPTION_KEY_HEADER } from '@/lib/gateway/client';
 import { CORRELATION_HEADER } from '@/lib/observability/correlation';
 import { server } from '../../../tests/msw/server';
 
@@ -41,6 +42,26 @@ describe('gatewayFetch and env validation', () => {
     expect(result).toEqual([{ slug: 'platform-security' }]);
     expect(receivedCorrelation).toBe('corr-test-123');
     expect(receivedAuth).toBe('Bearer test-access-token');
+  });
+
+  it('forwards the Gateway subscription key from server env', async () => {
+    let receivedKey: string | null = null;
+    let receivedVersion: string | null = null;
+    process.env.GATEWAY_SUBSCRIPTION_KEY = 'test-subscription-key';
+
+    server.use(
+      http.get('http://localhost:5000/media/00000000-0000-0000-0000-000000000000', ({ request }) => {
+        receivedKey = request.headers.get(SUBSCRIPTION_KEY_HEADER);
+        receivedVersion = request.headers.get(API_VERSION_HEADER);
+        return HttpResponse.json({ mediaId: '00000000-0000-0000-0000-000000000000' });
+      }),
+    );
+
+    await gatewayFetch('/media/00000000-0000-0000-0000-000000000000');
+
+    expect(receivedKey).toBe('test-subscription-key');
+    expect(receivedVersion).toBe('v1');
+    delete process.env.GATEWAY_SUBSCRIPTION_KEY;
   });
 
   it('maps Blogopedia error envelopes into GatewayClientError', async () => {

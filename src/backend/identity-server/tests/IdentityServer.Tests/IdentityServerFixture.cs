@@ -2,9 +2,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Duende.IdentityServer.EntityFramework.Options;
+using IdentityServer.Host.Identity;
 using IdentityServer.Host.Seed;
 using IdentityServer.Host.Services;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,12 +21,38 @@ public sealed class IdentityServerCollection : ICollectionFixture<IdentityServer
 
 public sealed class IdentityServerFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public IdentitySeedOptions SeedOptions => Services.GetRequiredService<IdentitySeedOptions>();
+
     public async Task InitializeAsync()
     {
         using var scope = Services.CreateScope();
         var seeder = scope.ServiceProvider.GetRequiredService<IdentitySeeder>();
         await seeder.SeedAsync();
+
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AdminUser>>();
+        foreach (var account in SeedAccounts)
+        {
+            var user = await users.FindByEmailAsync(account.Email)
+                ?? throw new InvalidOperationException($"Seed account {account.Email} was not found.");
+            if (await users.CheckPasswordAsync(user, account.Password))
+            {
+                continue;
+            }
+
+            var restored = await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), account.Password);
+            if (!restored.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to restore seed account {account.Email}: {string.Join(", ", restored.Errors.Select(error => error.Description))}");
+            }
+        }
     }
+
+    public string SeedPassword(string userName) =>
+        SeedAccounts.Single(account => account.UserName == userName).Password;
+
+    private IReadOnlyList<SeedAccount> SeedAccounts =>
+        [SeedOptions.Admin, SeedOptions.ContentManager, SeedOptions.IdentityAdmin, SeedOptions.GatewayAdmin];
 
     async Task IAsyncLifetime.DisposeAsync()
     {

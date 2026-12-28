@@ -8,6 +8,10 @@ import {
 import { CORRELATION_HEADER, resolveCorrelationId } from '@/lib/observability/correlation';
 import { createRequestLogger } from '@/lib/observability/logger';
 
+export const SUBSCRIPTION_KEY_HEADER = 'X-Blogopedia-Subscription-Key';
+export const API_VERSION_HEADER = 'Api-Version';
+export const CURRENT_API_VERSION = 'v1';
+
 export interface GatewayFetchOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   query?: Record<string, string | number | boolean | undefined>;
@@ -74,6 +78,14 @@ export async function gatewayFetch<TResponse>(
 
   if (options.bearerToken) {
     requestHeaders.set('Authorization', `Bearer ${options.bearerToken}`);
+  }
+
+  if (env.GATEWAY_SUBSCRIPTION_KEY) {
+    requestHeaders.set(SUBSCRIPTION_KEY_HEADER, env.GATEWAY_SUBSCRIPTION_KEY);
+  }
+
+  if (!path.startsWith('/api/')) {
+    requestHeaders.set(API_VERSION_HEADER, CURRENT_API_VERSION);
   }
 
   let serializedBody: string | undefined;

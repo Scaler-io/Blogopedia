@@ -30,6 +30,7 @@ jobs:
       POSTGRES_PORT: "5432"
       POSTGRES_USER: blogopedia
       POSTGRES_PASSWORD: blogopedia-local-postgres
+      AZURITE_BLOB_PORT: "10000"
     steps:
       - uses: actions/checkout@v4
 
@@ -44,6 +45,18 @@ jobs:
           export PGPASSWORD="$POSTGRES_PASSWORD"
           psql -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d blogopedia -v ON_ERROR_STOP=1 -f deploy/postgres/init/01-create-databases.sql
           psql -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d blogopedia -v ON_ERROR_STOP=1 -c "CREATE DATABASE gateway_tests_db;"
+          psql -h "$POSTGRES_HOST" -U "$POSTGRES_USER" -d blogopedia -v ON_ERROR_STOP=1 -c "CREATE DATABASE media_tests_db;"
+
+      - name: Start Azurite
+        run: |
+          docker run -d --name azurite -p "$AZURITE_BLOB_PORT:10000" mcr.microsoft.com/azure-storage/azurite:3.35.0 \
+            azurite-blob --blobHost 0.0.0.0 --loose --skipApiVersionCheck --disableTelemetry
+          for attempt in $(seq 1 30); do
+            if curl -s -o /dev/null "http://127.0.0.1:$AZURITE_BLOB_PORT/devstoreaccount1"; then exit 0; fi
+            sleep 1
+          done
+          docker logs azurite
+          exit 1
 
       - name: Test backend
         run: |

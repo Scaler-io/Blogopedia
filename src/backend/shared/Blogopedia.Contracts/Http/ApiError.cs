@@ -36,6 +36,9 @@ public sealed class ApiError
     public static ApiError Validation(IReadOnlyList<ErrorDetail> details, string message = "One or more validation errors occurred.") =>
         new(ApiErrorType.Validation, ErrorCodes.ValidationFailed, message, details);
 
+    public static ApiError Validation(string message, string code, IReadOnlyList<ErrorDetail>? details = null) =>
+        new(ApiErrorType.Validation, code, message, details ?? []);
+
     public static ApiError Internal(string message = "An unexpected error occurred.") =>
         new(ApiErrorType.Internal, ErrorCodes.InternalError, message, []);
 }

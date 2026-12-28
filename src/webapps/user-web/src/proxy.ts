@@ -5,8 +5,7 @@ import { isProtectedPath, sanitizeReturnUrl } from '@/lib/auth/return-url';
 // Next.js injects this bootstrap script into the prerendered shell without a nonce.
 const NEXT_SHELL_BOOTSTRAP_HASH = "'sha256-7mu4H06fwDCjmnxxr/xNHyuQC6pLTHr4M2E4jXw5WZs='";
 
-function identityOrigin(): string | null {
-  const value = process.env.IDENTITY_SERVER_PUBLIC_URL;
+function originOf(value: string | undefined): string | null {
   if (!value) {
     return null;
   }
@@ -19,15 +18,17 @@ function identityOrigin(): string | null {
 }
 
 function contentSecurityPolicy(nonce: string): string {
-  const identity = identityOrigin();
-  const connectSrc = identity ? `'self' ${identity}` : "'self'";
+  const identity = originOf(process.env.IDENTITY_SERVER_PUBLIC_URL);
+  const blob = originOf(process.env.MEDIA_PUBLIC_BLOB_ENDPOINT);
+  const imgSrc = ["'self' data: blob:", blob].filter(Boolean).join(' ');
+  const connectSrc = ["'self'", identity, blob].filter(Boolean).join(' ');
   const formAction = identity ? `'self' ${identity}` : "'self'";
 
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' ${NEXT_SHELL_BOOTSTRAP_HASH}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    `img-src ${imgSrc}`,
     "font-src 'self' data:",
     `connect-src ${connectSrc}`,
     "frame-ancestors 'none'",

@@ -43,22 +43,22 @@ const nextConfig: NextConfig = {
       {
         protocol: 'http',
         hostname: 'localhost',
-        pathname: '/api/v1/media/**',
+        pathname: '/media/**',
       },
       {
         protocol: 'http',
         hostname: '127.0.0.1',
-        pathname: '/api/v1/media/**',
+        pathname: '/media/**',
       },
       {
         protocol: 'http',
         hostname: 'gateway',
-        pathname: '/api/v1/media/**',
+        pathname: '/media/**',
       },
       {
         protocol: 'https',
         hostname: '*.blogopedia.dev',
-        pathname: '/api/v1/media/**',
+        pathname: '/media/**',
       },
     ],
   },

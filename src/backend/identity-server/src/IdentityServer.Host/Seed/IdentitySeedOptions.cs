@@ -9,7 +9,7 @@ public sealed class IdentitySeedOptions
         Email = "admin@blogopedia.dev",
         UserName = "admin",
         DisplayName = "Blogopedia Admin",
-        Password = "Blogopedia-Admin-1!"
+        Password = "Welcome@123"
     };
 
     public SeedAccount ContentManager { get; set; } = new()
@@ -17,7 +17,7 @@ public sealed class IdentitySeedOptions
         Email = "manager@blogopedia.dev",
         UserName = "manager",
         DisplayName = "Blogopedia Content Manager",
-        Password = "Blogopedia-Manager-1!"
+        Password = "Welcome@123"
     };
 
     public SeedAccount IdentityAdmin { get; set; } = new()
@@ -25,7 +25,7 @@ public sealed class IdentitySeedOptions
         Email = "identity-admin@blogopedia.dev",
         UserName = "identity-admin",
         DisplayName = "Blogopedia Identity Admin",
-        Password = "Blogopedia-Identity-1!"
+        Password = "Welcome@123"
     };
 
     public SeedAccount GatewayAdmin { get; set; } = new()
@@ -33,7 +33,7 @@ public sealed class IdentitySeedOptions
         Email = "gateway-admin@blogopedia.dev",
         UserName = "gateway-admin",
         DisplayName = "Blogopedia Gateway Admin",
-        Password = "Blogopedia-Gateway-1!"
+        Password = "Welcome@123"
     };
 }
 
