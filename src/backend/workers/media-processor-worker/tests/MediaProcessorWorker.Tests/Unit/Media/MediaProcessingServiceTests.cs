@@ -4,8 +4,7 @@ using MediaProcessorWorker.Options;
 using MediaProcessorWorker.Services.Media;
 using MediaProcessorWorker.Tests.Fixtures.Fakes;
 using Serilog;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using SkiaSharp;
 
 namespace MediaProcessorWorker.Tests.Unit.Media;
 
@@ -97,9 +96,9 @@ public sealed class MediaProcessingServiceTests
 
     private static byte[] Jpeg()
     {
-        using var image = new Image<Rgba32>(32, 24);
-        using var stream = new MemoryStream();
-        image.SaveAsJpeg(stream);
-        return stream.ToArray();
+        using var image = new SKBitmap(32, 24);
+        image.Erase(SKColors.SeaGreen);
+        using var encoded = image.Encode(SKEncodedImageFormat.Jpeg, 90);
+        return encoded.ToArray();
     }
 }

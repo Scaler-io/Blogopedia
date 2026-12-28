@@ -44,7 +44,7 @@ Copy this checklist:
 - [ ] Record the entries in the owning slice of the plan
 ```
 
-**Sign in.** `list_pages`, then `navigate_page` to `http://localhost:5100/admin/account/login`. Fill `Input.Username` = `identity-admin`, `Input.Password` = `Blogopedia-Identity-1!`, and submit. Do not use `admin` or `manager`; they are forbidden from the console by design.
+**Sign in.** `list_pages`, then `navigate_page` to `http://localhost:5100/admin/account/login`. Fill `Input.Username` = `identity-admin`, `Input.Password` = `Welcome@123`, and submit. Do not use `admin` or `manager`; they are forbidden from the console by design.
 
 **Read codes.** Security codes are never logged. Open Mailtrap Local at `http://127.0.0.1:3550`, read the latest matching email or SMS capture for the signed-in account, and use only the six-digit code. Do not print the code in chat, commits, logs, or docs. Do not query `AspNetUserTokens` or brute-force code hashes.
 
@@ -104,7 +104,7 @@ Never create or change Gateway APIs, routes, clusters, or subscriptions by SQL, 
 - [ ] Record the onboarding in the owning slice
 ```
 
-**Sign in.** `list_pages`, then `navigate_page` to `http://localhost:${GATEWAY_SPA_PORT}` (read the port from `deploy/.env`, default 4202). The SPA redirects to `/admin/account/login`. Use `gateway-admin` / `Blogopedia-Gateway-1!`. Read the 2FA code from Mailtrap Local at `http://127.0.0.1:3550`. Never read it from Identity Server logs, and never print it.
+**Sign in.** `list_pages`, then `navigate_page` to `http://localhost:${GATEWAY_SPA_PORT}` (read the port from `deploy/.env`, default 4202). The SPA redirects to `/admin/account/login`. Use `gateway-admin` / `Welcome@123`. Read the 2FA code from Mailtrap Local at `http://127.0.0.1:3550`. Never read it from Identity Server logs, and never print it.
 
 **Import.** APIs → **Import from OpenAPI**.
 

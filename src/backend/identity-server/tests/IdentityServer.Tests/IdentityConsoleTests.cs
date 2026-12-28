@@ -20,10 +20,11 @@ namespace IdentityServer.Tests;
 public sealed class IdentityConsoleTests
 {
     private const string IdentityAdminUserName = "identity-admin";
-    private const string IdentityAdminPassword = "Blogopedia-Identity-1!";
     private const string TestPrefix = "test-console";
     private static readonly IdentityConfigActor TestActor = new("test-actor", "test-correlation");
     private readonly IdentityServerFixture _factory;
+
+    private string IdentityAdminPassword => _factory.SeedOptions.IdentityAdmin.Password;
 
     public IdentityConsoleTests(IdentityServerFixture factory)
     {
@@ -46,10 +47,11 @@ public sealed class IdentityConsoleTests
     }
 
     [Theory]
-    [InlineData("manager", "Blogopedia-Manager-1!")]
-    [InlineData("admin", "Blogopedia-Admin-1!")]
-    public async Task ConsolePages_ForbidBlogAdminsWithoutIdentityPermissions(string userName, string password)
+    [InlineData("manager")]
+    [InlineData("admin")]
+    public async Task ConsolePages_ForbidBlogAdminsWithoutIdentityPermissions(string userName)
     {
+        var password = _factory.SeedPassword(userName);
         await ResetAccountAsync(userName, password);
         using var client = await SignInAsync(userName, password);
 

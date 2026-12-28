@@ -11,8 +11,9 @@ namespace IdentityServer.Tests;
 [Collection("identity-server")]
 public sealed class AdminAccountCenterTests
 {
-    private const string DefaultManagerPassword = "Blogopedia-Manager-1!";
     private readonly IdentityServerFixture _factory;
+
+    private string DefaultManagerPassword => _factory.SeedOptions.ContentManager.Password;
 
     public AdminAccountCenterTests(IdentityServerFixture factory)
     {
