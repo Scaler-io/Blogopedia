@@ -4,7 +4,18 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="coverlet.collector">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="AutoMapper" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
@@ -22,5 +33,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\MediaService.Api\MediaService.Api.csproj" />
+    <ProjectReference Include="..\..\src\MediaService.Application\MediaService.Application.csproj" />
+    <ProjectReference Include="..\..\src\MediaService.Infrastructure\MediaService.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\..\shared\Blogopedia.Contracts\Blogopedia.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\shared\Blogopedia.Hosting\Blogopedia.Hosting.csproj" />
   </ItemGroup>
 </Project>

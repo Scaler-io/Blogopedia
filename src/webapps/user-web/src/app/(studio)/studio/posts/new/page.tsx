@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { EmptyState } from '@/components/ui/empty-state';
+import { MediaUpload } from '@/features/media/media-upload';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,6 +22,12 @@ export default function StudioNewPostPage() {
           Service in feature F09.
         </p>
       </header>
+
+      <MediaUpload
+        kind="Cover"
+        accept="image/jpeg,image/png,image/webp"
+        label="Cover image"
+      />
 
       <EmptyState
         icon="studio"

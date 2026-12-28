@@ -75,27 +75,34 @@ services/content-service/
   src/
     ContentService.Api/
       Controllers/V1/PostsController.cs
+      Controllers/V1/Internal/InternalPostsController.cs
       Contracts/V1/Posts/CreatePostRequest.cs
       Contracts/V1/Posts/PostResponse.cs
-      Mapping/V1/PostsContractProfile.cs
+      Mapping/V1/Posts/PostsContractProfile.cs
       OpenApi/Examples/V1/Posts/CreatePostRequestExample.cs
       OpenApi/Examples/V1/Posts/PostResponseExample.cs
       Middleware/
-      ContentApiServiceCollectionExtensions.cs
+      Factories/
+      Extensions/ContentApiServiceCollectionExtensions.cs
       Program.cs
     ContentService.Application/
       Abstractions/Posts/IPostService.cs
       Abstractions/Posts/IPostRepository.cs
-      Abstractions/Posts/CreatePostInput.cs
-      Abstractions/Posts/PostModel.cs
+      Models/Posts/CreatePostInput.cs
+      Models/Posts/PostModel.cs
       Services/Posts/PostService.cs
+      Policies/Posts/PostAccessPolicy.cs
+      Factories/Posts/PostEventFactory.cs
       Validators/Posts/CreatePostInputValidator.cs
       Mapping/Posts/PostsProfile.cs
       Errors/Posts/PostErrors.cs
       Options/
+      Extensions/ContentApplicationServiceCollectionExtensions.cs
     ContentService.Domain/
       Entities/Posts/Post.cs
       Enums/Posts/PostStatus.cs
+      Constants/Posts/
+      Rules/Posts/
       Events/Posts/
     ContentService.Infrastructure/
       Persistence/ContentDbContext.cs
@@ -105,7 +112,8 @@ services/content-service/
       Messaging/Posts/
       Caching/
       Hosting/
-      ContentInfrastructureServiceCollectionExtensions.cs
+      Options/
+      Extensions/ContentInfrastructureServiceCollectionExtensions.cs
   tests/
     ContentService.Tests/
       Unit/Posts/PostServiceTests.cs
@@ -114,31 +122,12 @@ services/content-service/
       Integration/Posts/PostRepositoryTests.cs
       Integration/Posts/PostsControllerV1Tests.cs
       E2E/Posts/PublishPostFlowTests.cs
-      Fixtures/ContentApiFactory.cs
+      Fixtures/Factories/ContentApiFactory.cs
+      Fixtures/Data/SamplePosts.cs
       Fixtures/Fakes/FakePostRepository.cs
 ```
 
-Folder roles:
-
-- `Api/Controllers/V{n}` — light controllers for that API version only
-- `Api/Contracts/V{n}/<Feature>` — HTTP request and response contracts for that version
-- `Api/Mapping/V{n}` — AutoMapper profiles between contracts and application models
-- `Api/OpenApi/Examples/V{n}/<Feature>` — this service's Swagger request and response examples
-- `Application/Abstractions/<Feature>` — service and repository interfaces, application input and output models
-- `Application/Services/<Feature>` — application services
-- `Application/Validators/<Feature>` — FluentValidation validators for application inputs
-- `Application/Mapping/<Feature>` — AutoMapper profiles between entities and application models
-- `Application/Errors/<Feature>` — the feature's `ApiError` catalog
-- `Application/Options` — service options
-- `Domain/Entities/<Feature>` — entities and value objects
-- `Domain/Enums/<Feature>` — statuses and closed catalogs
-- `Domain/Events/<Feature>` — domain events
-- `Infrastructure/Persistence` — DbContext or client, plus `Repositories/<Feature>`, `Configurations/<Feature>`, and `Migrations`
-- `Infrastructure/Messaging/<Feature>` — consumers and publishers
-- `Infrastructure/Caching` — cache adapters
-- `Infrastructure/Hosting` — hosted services
-
-Do not leave interfaces, services, or entities on a project root.
+Folder roles are defined in the directory structure section of `.cursor/rules/02-backend.mdc`.
 
 ## Templates
 
@@ -154,6 +143,7 @@ using Blogopedia.Hosting;
 using ContentService.Api.Contracts.V1.Posts;
 using ContentService.Api.OpenApi.Examples.V1.Posts;
 using ContentService.Application.Abstractions.Posts;
+using ContentService.Application.Models.Posts;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ContentService.Api.Controllers.V1;
@@ -197,6 +187,7 @@ public sealed class PostsController(IPostService postService, IMapper mapper) : 
 using AutoMapper;
 using Blogopedia.Observability;
 using ContentService.Application.Abstractions.Posts;
+using ContentService.Application.Models.Posts;
 using ContentService.Domain.Entities.Posts;
 using FluentValidation;
 using Serilog;
@@ -296,7 +287,7 @@ public sealed class PostRepository(ContentDbContext dbContext) : IPostRepository
 ### Validator
 
 ```csharp
-using ContentService.Application.Abstractions.Posts;
+using ContentService.Application.Models.Posts;
 using FluentValidation;
 
 namespace ContentService.Application.Validators.Posts;
@@ -314,7 +305,7 @@ public sealed class CreatePostInputValidator : AbstractValidator<CreatePostInput
 ### Mapping profiles
 
 ```csharp
-namespace ContentService.Api.Mapping.V1;
+namespace ContentService.Api.Mapping.V1.Posts;
 
 public sealed class PostsContractProfile : Profile
 {
@@ -386,24 +377,23 @@ Each service keeps one `tests/<Name>.Tests` project referenced by the solution.
 | `Unit/<Feature>` | Business logic: services with fakes, validators, domain entities, AutoMapper `AssertConfigurationIsValid()` | `Category=Unit` |
 | `Integration/<Feature>` | Repositories against a real store, API through `WebApplicationFactory<Program>`: versioned routes, envelope, auth, Swagger documents | `Category=Integration` |
 | `E2E/<Feature>` | Flows through Gateway against the compose stack | `Category=E2E` |
-| `Fixtures` | Web application factories, fakes, builders | none |
+| `Fixtures/Factories`, `Fixtures/Fakes`, `Fixtures/Data` | Web application factories, fakes, sample data | none |
 
 Namespaces match the folder, for example `ContentService.Tests.Unit.Posts`. CI runs `dotnet test ... --filter "Category!=E2E"` unless the stack is up.
 
 ## Service DI
 
-Keep service wiring in the owning host. Domain services use one DI extension at the Api root and one at the Infrastructure root.
+Keep service wiring in the owning host. Each layer has one DI extension in its `Extensions/` folder.
 
 ```csharp
-namespace ContentService.Api;
+namespace ContentService.Api.Extensions;
 
 public static class ContentApiServiceCollectionExtensions
 {
     public static IServiceCollection AddContentServices(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddContentApplication(configuration);
         services.AddContentInfrastructure(configuration);
-        services.AddScoped<IPostService, PostService>();
-        services.AddValidatorsFromAssemblyContaining<CreatePostInputValidator>();
         services.AddAutoMapper(
             config => config.LicenseKey = configuration["AutoMapper:LicenseKey"],
             typeof(PostsProfile).Assembly,
@@ -413,7 +403,7 @@ public static class ContentApiServiceCollectionExtensions
 }
 ```
 
-`AddContentInfrastructure` registers the DbContext or store clients, repositories, consumers, caches, and hosted services.
+`AddContentApplication` registers application services, validators, and application options. `AddContentInfrastructure` registers the DbContext or store clients, repositories, consumers, caches, and hosted services.
 
 Register:
 

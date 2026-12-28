@@ -9,6 +9,7 @@ public static class GatewayApplicationBuilderExtensions
         app.UseRouting();
         app.UseCors();
         app.UseAuthentication();
+        app.UseMiddleware<PublicApiVersionMiddleware>();
         app.UseMiddleware<SubscriptionKeyMiddleware>();
         return app;
     }

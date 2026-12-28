@@ -3,7 +3,9 @@
     <UserSecretsId>dotnet-MediaProcessorWorker-d66a326a-f1eb-49ba-8e64-64992ef5c5c5</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="MassTransit" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="SixLabors.ImageSharp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\shared\Blogopedia.Contracts\Blogopedia.Contracts.csproj" />

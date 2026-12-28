@@ -1,0 +1,202 @@
+---
+description: Blogopedia .NET backend rules for hosts, clean architecture, design patterns, directory structure, and Serilog
+globs: src/backend/**
+alwaysApply: false
+---
+
+# Blogopedia backend
+
+Follow `.cursor/skills/blogopedia-backend/SKILL.md` for the implementation workflow.
+
+## Backend .NET
+
+- Keep each domain service as Api / Application / Domain / Infrastructure plus Tests.
+- Hosts and workers reference `Blogopedia.Contracts` and `Blogopedia.Hosting`.
+- Keep `Program.cs` thin and the code simple. Shared host setup comes from `Blogopedia.Hosting`. Service DI stays in the owning host.
+- Serilog, OpenTelemetry/Jaeger, OpenAPI/Swagger, `/health`, correlation, request logging, and exception middleware come from `Blogopedia.Hosting` and `Blogopedia.Observability`. Do not copy those files into a service.
+- Package versions come from `Directory.Packages.props`. Do not pin versions in individual `.csproj` files.
+- Each service owns its database. Share ids and contracts, never tables or DbContexts.
+- Public HTTP goes through Gateway. Internal HTTP uses IdentityServer client-credentials tokens.
+- User access tokens and machine tokens stay separate. Internal endpoints do not accept user tokens.
+- Data access goes through repositories in `Infrastructure/Persistence/Repositories/<Feature>/`. Application services hold the logic. Controllers only map, delegate, and return.
+- Controllers live in `Controllers/V{n}/` with `[ApiVersion]` and `[Route("api/v{version:apiVersion}/<service>/...")]`. Asp.Versioning is registered once in Hosting. Public URLs stay `/api/v1/<service>/...`.
+- Validate inputs with FluentValidation in `Application/Validators/<Feature>/`. Map with AutoMapper profiles in `Mapping/`.
+- Swagger headers use Hosting's `[OpenApiHeader]`. Each service keeps its own examples in `Api/OpenApi/Examples/V{n}/<Feature>/`.
+- Tests go in `Unit/`, `Integration/`, or `E2E/` inside the service's `*.Tests` project, with a `Category` trait.
+- Services return `Result<T>` / `Result` with `ApiError` failures from `Blogopedia.Contracts.Http`. Throw `ApiException` only where a `Result` cannot be returned. Controllers return through Hosting's `OkOrFailure`, `CreatedOrFailure`, or `NoContentOrFailure`. Feature error catalogs live in `Application/Errors/<Feature>/`.
+- Keep the Blogopedia error envelope `{ traceId, code, message, details }`. Do not switch to Groceteria or Blogsphere `ApiResponse` bodies.
+- Build `src/backend/Blogopedia.Backend.sln` after backend changes.
+- Identity Server login, register, forgot password, reset password, and 2FA pages post with antiforgery and validate on the server. AJAX form posts must send the antiforgery token and the `X-Requested-With: XMLHttpRequest` header. Keep field names and routes unchanged.
+- Never build Identity Server queries by concatenating user input. Use ASP.NET Identity, Duende stores, or EF parameters.
+- Admin 2FA resend is allowed only after 60 seconds. The page timer is a convenience; the server rejects earlier resend requests.
+
+## Clean architecture and design patterns
+
+Apply this to every new or reworked domain service and worker. Place files per the directory structure section below. `src/backend/services/media-service` and `src/backend/workers/media-processor-worker` are the reference layout.
+
+### Layer boundaries
+
+- Dependencies point inward: Api → Application → Domain. Infrastructure implements Application interfaces. Api references Infrastructure only to compose DI.
+- Domain has no package or project references. It holds entities, value objects, catalogs, and pure rules.
+- Application depends on Domain and on its own interfaces. It never references EF Core, MassTransit, cloud SDKs, `HttpClient`, or ASP.NET request types.
+- Infrastructure owns every I/O detail and maps it to an Application interface.
+- Api owns HTTP only. Controllers map, delegate, and return.
+- Each layer registers its own services in `Extensions/<Service><Layer>ServiceCollectionExtensions.cs`. Infrastructure never registers application services.
+
+### SOLID
+
+- One responsibility per class. Move access checks to a policy, object construction to a factory, and pure rules to Domain.
+- Depend on interfaces for anything with I/O, configuration, or a replaceable implementation. Inject them through the constructor.
+- Keep interfaces small and shaped by their callers. Remove members nobody calls.
+- Pass a model instead of a long parameter list.
+- Prefer composition. Use `sealed` classes unless inheritance is intended.
+
+### Patterns to use
+
+- **Repository:** one per aggregate, interface in `Application/Abstractions/<Feature>/`.
+- **Adapter:** wrap each external provider behind an Application interface.
+- **Factory method:** create entities and events through named static factories, such as `MediaAsset.StartUpload(...)`.
+- **Rich entity:** put state transitions and invariants on the entity. Services orchestrate and do not assign status fields directly.
+- **Policy:** isolate authorization and decision rules in `Application/Policies/<Feature>/`.
+- **Strategy:** use interchangeable implementations behind one interface when behavior varies by kind or provider.
+- **Options:** bind configuration to a typed options class with `SectionName` and validate it on start.
+- **Result:** return `Result<T>` for expected failures.
+- **Publisher:** publish integration events through an Application interface implemented in `Infrastructure/Messaging/<Feature>/`.
+
+Do not add MediatR, CQRS pipelines, generic repositories, unit-of-work wrappers, extra layers, or a pattern with only one trivial use unless asked.
+
+### Code hygiene
+
+- No magic strings or numbers. Use `Constants/`, `Enums/`, or options.
+- No hardcoded environment values or secrets. Read them from options supplied by `appsettings*.json`, Compose, `deploy/.env`, or user secrets.
+- No dead code, unused members, or duplicate logic.
+- Dispose `HttpResponseMessage`, streams, and other `IDisposable` values you create.
+
+```csharp
+// BAD
+asset.Status = "Ready";
+asset.ProcessedAt = DateTimeOffset.UtcNow;
+var derivatives = ImageDerivativeBuilder.Build(bytes, kind);
+
+// GOOD
+asset.UpdateProcessing(MediaStatus.Ready, null, width, height, DateTimeOffset.UtcNow);
+var derivatives = derivativeBuilder.Build(bytes, kind); // injected IImageDerivativeBuilder
+```
+
+### Before finishing
+
+- [ ] No `.cs` file on a project root except `Program.cs`
+- [ ] `Abstractions/` holds interfaces only, and every extension class is in `Extensions/`
+- [ ] Namespaces match folders and each file has one type
+- [ ] Domain has no outward dependency and Application has no infrastructure dependency
+- [ ] Solution builds and touched tests pass
+
+## Directory structure
+
+Every backend type has one reserved folder for its role. A folder holds only the kind of type it is named for. `Program.cs` is the only `.cs` file allowed on a project root.
+
+### Domain services
+
+`src/backend/services/<service>/src/<Name>.Api|Application|Domain|Infrastructure`
+
+| Layer | Folder | Holds only |
+|---|---|---|
+| Api | `Controllers/V{n}/` | Public controllers for that version |
+| Api | `Controllers/V{n}/Internal/` | `/internal/v{n}/**` controllers |
+| Api | `Contracts/V{n}/<Feature>/` | HTTP request and response contracts |
+| Api | `Mapping/V{n}/<Feature>/` | Contract AutoMapper profiles |
+| Api | `OpenApi/Examples/V{n}/<Feature>/` | This service's Swagger examples |
+| Api | `Factories/` | Builders that turn HTTP context into application models |
+| Api | `Middleware/` | Service-specific middleware |
+| Application | `Abstractions/<Feature>/` | Interfaces |
+| Application | `Models/<Feature>/` | Application inputs, results, queries, and context models |
+| Application | `Services/<Feature>/` | Application services |
+| Application | `Policies/<Feature>/` | Access and decision policies |
+| Application | `Factories/<Feature>/` | Builders for events and application objects |
+| Application | `Validators/<Feature>/` | FluentValidation validators |
+| Application | `Mapping/<Feature>/` | Entity AutoMapper profiles |
+| Application | `Errors/<Feature>/` | The feature's `ApiError` catalog |
+| Application | `Options/` | Options read by application logic |
+| Domain | `Entities/<Feature>/` | Entities |
+| Domain | `ValueObjects/<Feature>/` | Value objects |
+| Domain | `Enums/<Feature>/` | Statuses and closed catalogs |
+| Domain | `Constants/<Feature>/` | Domain constants |
+| Domain | `Rules/<Feature>/` | Pure domain rules |
+| Domain | `Events/<Feature>/` | Domain events |
+| Infrastructure | `Persistence/` | DbContext or store client and connection helpers |
+| Infrastructure | `Persistence/Repositories/<Feature>/` | Repositories |
+| Infrastructure | `Persistence/Configurations/<Feature>/` | Entity configurations |
+| Infrastructure | `Persistence/Migrations/` | EF migrations |
+| Infrastructure | `Messaging/<Feature>/` | Consumers and publishers |
+| Infrastructure | `Storage/<Feature>/`, `Email/`, `Caching/` | Provider adapters, one folder per concern |
+| Infrastructure | `Hosting/` | Hosted services |
+| Infrastructure | `Options/` | Options read only by infrastructure |
+
+- Every extension class, including DI registration, goes in that project's `Extensions/` folder.
+- `Abstractions/` contains interfaces only. A class or record never goes there.
+- `<Feature>` is the plural resource, for example `Posts`. Create a folder only when a type needs it.
+- Existing services keep their old layout until that feature is reworked. New and reworked features use this layout.
+
+### Workers
+
+`src/backend/workers/<worker>/src/<Name>Worker`
+
+- `Abstractions/<Feature>/` for interfaces only
+- `Models/<Feature>/` for worker models and internal API payloads
+- `Constants/<Feature>/` for status, kind, and content-type values
+- `Consumers/<Feature>/` for message consumers
+- `Services/<Feature>/` for processing services
+- `Clients/<Feature>/` for internal API clients
+- `<Concern>/<Feature>/` for a technical adapter, for example `Imaging/Media/`
+- `Options/` and `Extensions/` as above
+
+### Tests
+
+`tests/<Name>.Tests/` splits tests into `Unit/<Feature>/`, `Integration/<Feature>/`, `E2E/<Feature>/`, and `Fixtures/Factories/`, `Fixtures/Fakes/`, `Fixtures/Data/`. Each test class carries `[Trait("Category", "Unit" | "Integration" | "E2E")]`.
+
+```text
+# BAD
+MediaService.Application/Abstractions/Media/StartUploadInput.cs
+MediaService.Application/ContentSniffer.cs
+MediaService.Infrastructure/MediaServiceCollectionExtensions.cs
+MediaProcessorWorker/Services/IMediaProcessingService.cs
+
+# GOOD
+MediaService.Application/Abstractions/Media/IMediaCatalogService.cs
+MediaService.Application/Models/Media/StartUploadInput.cs
+MediaService.Domain/Rules/Media/ContentSniffer.cs
+MediaService.Infrastructure/Extensions/MediaInfrastructureServiceCollectionExtensions.cs
+MediaProcessorWorker/Abstractions/Media/IMediaProcessingService.cs
+```
+
+### Other hosts
+
+- Identity Server and Gateway keep types in their existing folders: `Services/`, `Configuration/`, `Data/`, `Consumers/`, `Clients/`. Their interfaces live beside their implementations.
+- Shared libraries keep public types in the matching project. Do not invent `Blogopedia.Shared` or `Blogopedia.Infrastructure`.
+
+One public type per file, file name matching the type, namespace matching the folder. After a move, update every using and rebuild the solution.
+
+## Serilog application logging
+
+- Inject `Serilog.ILogger`. Do not inject `Microsoft.Extensions.Logging.ILogger` or `ILogger<T>` for application logs.
+- Configure Serilog only through `Blogopedia.Observability` and `AddBlogopediaHost` / `AddBlogopediaWorkerHost`. Do not add a local logger setup.
+- Every application log statement must call `Here()` from `Blogopedia.Observability`.
+- Methods that log must also call `logger.Here().MethodEntered()` at the start and `logger.Here().MethodExited()` before return, including failure paths. Use `try` / `finally` so exit is always logged.
+- `MethodEntered()` writes `Method entered`. `MethodExited()` writes `Method exited`.
+- Keep message templates structured, for example `logger.Here().Information("Admin login requires 2FA for {AccountId}", accountId)`.
+
+```csharp
+// BAD
+logger.LogInformation("Admin login requires 2FA for {AccountId}", user.Id);
+
+// GOOD
+logger.Here().MethodEntered();
+try
+{
+    logger.Here().Information("Admin login requires 2FA for {AccountId}", user.Id);
+}
+finally
+{
+    logger.Here().MethodExited();
+}
+```

@@ -43,8 +43,28 @@ public sealed class GatewayTransformProvider : ITransformProvider
         }
 
         AddIdentityHeaders(transformContext.HttpContext.User, headers);
+        RewriteVersionedPublicPath(transformContext);
         return ValueTask.CompletedTask;
     });
+
+    private static void RewriteVersionedPublicPath(RequestTransformContext transformContext)
+    {
+        var publicPath = transformContext.HttpContext.Request.Path;
+        if (!PublicApiPath.RequiresApiVersion(publicPath))
+        {
+            return;
+        }
+
+        var version = transformContext.HttpContext.Items[PublicApiVersionMiddleware.VersionItem] as string;
+        if (string.IsNullOrEmpty(version)
+            && !PublicApiPath.TryReadVersion(transformContext.HttpContext.Request.Headers[HeaderNames.ApiVersion].ToString(), out version))
+        {
+            return;
+        }
+
+        transformContext.Path = PublicApiPath.ToDestinationPath(publicPath, version);
+        RequestTransform.RemoveHeader(transformContext, HeaderNames.ApiVersion);
+    }
 
     private static void AddIdentityHeaders(ClaimsPrincipal user, HttpRequestHeaders headers)
     {

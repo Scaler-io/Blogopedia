@@ -1,0 +1,1041 @@
+{
+  "info": {
+    "_postman_id": "c90a17e2-55b4-4f18-8d6c-0e2a9b7f3302",
+    "name": "Media / 02 Failure scenarios",
+    "description": "Public auth, validation, complete, and access failures for Media Service through Gateway. Needs a confirmed Reader token in accessToken and subscriptionKey. A Reader may start Avatar only. Set the global otherUserAccessToken to a different user for the ownership cases, and authorAccessToken to a Content-Creator for the attachment cases. Those cases are skipped when the token is missing.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const key = pm.environment.get('subscriptionKey');",
+          "const url = pm.request.url.toString();",
+          "if (url.indexOf('{{gatewayUrl}}') !== -1) {",
+          "    pm.request.headers.upsert({ key: 'Api-Version', value: 'v1' });",
+          "    if (key) {",
+          "        pm.request.headers.upsert({ key: 'X-Blogopedia-Subscription-Key', value: key });",
+          "    }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Cleanup leftover media",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('mediaId')) { pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cleanup leftover media is gone or already deleted', () => pm.expect(pm.response.code).to.be.oneOf([204, 404]));",
+              "pm.environment.unset('mediaId');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup leftover attachment",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{attachmentId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{authorAccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.globals.get('authorAccessToken') || !pm.environment.get('attachmentId')) { pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cleanup deletes the attachment', () => pm.expect(pm.response.code).to.be.oneOf([204, 404]));",
+              "pm.environment.unset('attachmentId');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start upload with no token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/media/uploads",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"Avatar\",\n  \"fileName\": \"postman-avatar.png\",\n  \"contentType\": \"image/png\",\n  \"sizeBytes\": 74\n}"
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+              "pm.test('Envelope code is unauthorized', () => pm.expect(pm.response.json().code).to.eql('unauthorized'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start cover as a Reader",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/media/uploads",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"Cover\",\n  \"fileName\": \"postman-cover.png\",\n  \"contentType\": \"image/png\",\n  \"sizeBytes\": 74\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+              "pm.test('Envelope code is forbidden', () => pm.expect(pm.response.json().code).to.eql('forbidden'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start attachment as a Reader",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/media/uploads",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"Attachment\",\n  \"fileName\": \"postman-file.pdf\",\n  \"contentType\": \"application/pdf\",\n  \"sizeBytes\": 74\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+              "pm.test('Envelope code is forbidden', () => pm.expect(pm.response.json().code).to.eql('forbidden'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start upload with missing fields",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/media/uploads",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"Avatar\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('Envelope code is validation_failed', () => pm.expect(pm.response.json().code).to.eql('validation_failed'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start upload with a rejected type",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/media/uploads",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"Avatar\",\n  \"fileName\": \"postman-avatar.gif\",\n  \"contentType\": \"image/gif\",\n  \"sizeBytes\": 74\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('Envelope code is media_type_not_allowed', () => pm.expect(pm.response.json().code).to.eql('media_type_not_allowed'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start upload with sizeBytes 0",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/media/uploads",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"Avatar\",\n  \"fileName\": \"postman-avatar.png\",\n  \"contentType\": \"image/png\",\n  \"sizeBytes\": 0\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('Envelope code is media_size_exceeded', () => pm.expect(pm.response.json().code).to.eql('media_size_exceeded'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start then complete before PUT",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/media/uploads",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"Avatar\",\n  \"fileName\": \"postman-missing.png\",\n  \"contentType\": \"image/png\",\n  \"sizeBytes\": 74\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.environment.set('mediaId', pm.response.json().mediaId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET file while pending",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}/file"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('Envelope code is media_not_ready', () => pm.expect(pm.response.json().code).to.eql('media_not_ready'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete before the blob PUT",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}/complete"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('Envelope code is media_blob_missing', () => pm.expect(pm.response.json().code).to.eql('media_blob_missing'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup pending upload",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cleanup deletes the pending row', () => pm.expect(pm.response.code).to.be.oneOf([204, 404]));",
+              "pm.environment.unset('mediaId');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start sniff-mismatch upload",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/media/uploads",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"Avatar\",\n  \"fileName\": \"postman-mismatch.png\",\n  \"contentType\": \"image/png\",\n  \"sizeBytes\": 74\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.environment.set('mediaId', body.mediaId);",
+              "pm.environment.set('uploadUrl', body.uploadUrl);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT mismatched bytes to the write SAS",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "x-ms-blob-type",
+            "value": "BlockBlob"
+          },
+          {
+            "key": "Content-Type",
+            "value": "image/png"
+          }
+        ],
+        "url": "{{uploadUrl}}",
+        "body": {
+          "mode": "raw",
+          "raw": "not-an-image"
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Azurite accepts the SAS PUT', () => pm.expect(pm.response.code).to.be.oneOf([201, 200]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete sniff mismatch",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}/complete"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('Envelope code is media_type_not_allowed', () => pm.expect(pm.response.json().code).to.eql('media_type_not_allowed'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup sniff-mismatch upload",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cleanup deletes the failed row', () => pm.expect(pm.response.code).to.be.oneOf([204, 404]));",
+              "pm.environment.unset('mediaId');",
+              "pm.environment.unset('uploadUrl');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start oversized avatar upload",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/media/uploads",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"Avatar\",\n  \"fileName\": \"postman-oversize.png\",\n  \"contentType\": \"image/png\",\n  \"sizeBytes\": 74\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.environment.set('mediaId', body.mediaId);",
+              "pm.environment.set('uploadUrl', body.uploadUrl);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT oversized bytes to the write SAS",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "x-ms-blob-type",
+            "value": "BlockBlob"
+          },
+          {
+            "key": "Content-Type",
+            "value": "image/png"
+          }
+        ],
+        "url": "{{uploadUrl}}",
+        "body": {
+          "mode": "raw",
+          "raw": ""
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const png = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 8, 0, 0, 0, 8, 8, 2, 0, 0, 0, 75, 109, 41, 220, 0, 0, 0, 17, 73, 68, 65, 84, 120, 218, 99, 208, 207, 247, 195, 138, 24, 134, 150, 4, 0, 6, 97, 59, 1, 21, 220, 50, 141, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130];",
+              "const size = (2 * 1024 * 1024) + 1;",
+              "let raw = png.map((value) => String.fromCharCode(value)).join('');",
+              "while (raw.length < size) { raw += 'A'; }",
+              "pm.request.body.raw = raw;"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Azurite accepts the SAS PUT', () => pm.expect(pm.response.code).to.be.oneOf([201, 200]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete oversized blob",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}/complete"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('Envelope code is media_size_exceeded', () => pm.expect(pm.response.json().code).to.eql('media_size_exceeded'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup oversized upload",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cleanup deletes the failed row', () => pm.expect(pm.response.code).to.be.oneOf([204, 404]));",
+              "pm.environment.unset('mediaId');",
+              "pm.environment.unset('uploadUrl');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete unknown media",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/00000000-0000-0000-0000-000000000000/complete"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('Envelope code is not_found', () => pm.expect(pm.response.json().code).to.eql('not_found'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET unknown media",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/00000000-0000-0000-0000-000000000000",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('Envelope code is not_found', () => pm.expect(pm.response.json().code).to.eql('not_found'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete unknown media",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/00000000-0000-0000-0000-000000000000"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('Envelope code is not_found', () => pm.expect(pm.response.json().code).to.eql('not_found'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start owned upload",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/media/uploads",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"Avatar\",\n  \"fileName\": \"postman-owned.png\",\n  \"contentType\": \"image/png\",\n  \"sizeBytes\": 74\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.globals.get('otherUserAccessToken')) { pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.environment.set('mediaId', pm.response.json().mediaId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete as another user",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}/complete",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{otherUserAccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.globals.get('otherUserAccessToken')) { pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+              "pm.test('Envelope code is forbidden', () => pm.expect(pm.response.json().code).to.eql('forbidden'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete as another user",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{otherUserAccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.globals.get('otherUserAccessToken')) { pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+              "pm.test('Envelope code is forbidden', () => pm.expect(pm.response.json().code).to.eql('forbidden'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup owned upload",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{mediaId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.globals.get('otherUserAccessToken')) { pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cleanup deletes the owned upload', () => pm.expect(pm.response.code).to.be.oneOf([204, 404]));",
+              "pm.environment.unset('mediaId');"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start attachment upload as an Author",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{gatewayUrl}}/media/uploads",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"Attachment\",\n  \"fileName\": \"postman-attachment.pdf\",\n  \"contentType\": \"application/pdf\",\n  \"sizeBytes\": 16\n}"
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{authorAccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.globals.get('authorAccessToken')) { pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.environment.set('attachmentId', body.mediaId);",
+              "pm.environment.set('uploadUrl', body.uploadUrl);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT attachment bytes to the write SAS",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "x-ms-blob-type",
+            "value": "BlockBlob"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/pdf"
+          }
+        ],
+        "url": "{{uploadUrl}}",
+        "body": {
+          "mode": "raw",
+          "raw": "%PDF-1.4 postman"
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.globals.get('authorAccessToken')) { pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Azurite accepts the SAS PUT', () => pm.expect(pm.response.code).to.be.oneOf([201, 200]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete attachment upload as an Author",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{attachmentId}}/complete",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{authorAccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.globals.get('authorAccessToken')) { pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Attachment is Ready', () => pm.expect(pm.response.json().status).to.eql('Ready'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET attachment file without a token",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{attachmentId}}/file",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.globals.get('authorAccessToken')) { pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+              "pm.test('Envelope code is unauthorized', () => pm.expect(pm.response.json().code).to.eql('unauthorized'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET unpublished attachment file as a Reader",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{attachmentId}}/file"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.globals.get('authorAccessToken')) { pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+              "pm.test('Envelope code is forbidden', () => pm.expect(pm.response.json().code).to.eql('forbidden'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cleanup attachment",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{gatewayUrl}}/media/{{attachmentId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{authorAccessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.globals.get('authorAccessToken')) { pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cleanup deletes the attachment', () => pm.expect(pm.response.code).to.be.oneOf([204, 404]));",
+              "pm.environment.unset('attachmentId');",
+              "pm.environment.unset('uploadUrl');"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
