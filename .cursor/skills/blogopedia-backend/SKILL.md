@@ -1,6 +1,6 @@
 ---
 name: blogopedia-backend
-description: Implements consistent Blogopedia .NET backend work in the single solution with clean architecture, repositories, light versioned controllers, FluentValidation, AutoMapper, and per-service Swagger examples. Use when adding or changing APIs, controllers, services, repositories, validators, mappings, workers, Gateway, Identity Server, shared libraries, contracts, persistence, host bootstrap, Serilog, OpenAPI/Swagger, API versioning, middleware, or backend tests.
+description: Implements consistent Blogopedia .NET backend work in the single solution with clean architecture, repositories, light versioned controllers, FluentValidation, AutoMapper, and per-service Swagger examples. Use when adding or changing APIs, controllers, services, repositories, validators, mappings, workers, Gateway, Identity Server, shared libraries, contracts, persistence, host bootstrap, Serilog, OpenAPI/Swagger, API versioning, middleware, health, correlation, exception middleware, envelopes, paging, constants, worker bootstrap, any helper two hosts would otherwise copy, or backend tests.
 ---
 
 # Blogopedia backend
@@ -14,11 +14,11 @@ Read [reference.md](reference.md) for folder trees, code templates, host, DI, pi
 3. Read `Blogopedia.Contracts`, `Blogopedia.Observability`, and `Blogopedia.Hosting` before adding a host helper.
 4. Confirm the change belongs to one owner: Identity Server, Gateway, a domain service, a worker, or `shared`.
 5. Read the feature's existing folders in every layer. Extend them. Do not start a parallel layout.
-6. Follow `.cursor/skills/blogopedia-shared/SKILL.md` when the helper is reusable across hosts.
+6. Follow [Shared libraries](#shared-libraries) when the helper is reusable across hosts.
 
 ## Clean code, no overcomplication
 
-- Build the smallest design that serves the feature. Do not add MediatR, CQRS pipelines, generic `IRepository<T>`, unit-of-work wrappers, specification patterns, base controllers, or extra layers unless the user asks.
+- Build the smallest design that serves the feature. Do not add MediatR, CQRS pipelines, generic `IRepository<T>`, unit-of-work wrappers, generic specification frameworks, base controllers, or extra layers unless the user asks.
 - One public type per file. File name matches the type. Namespace matches the folder.
 - Classes are `sealed` by default. Use primary constructors for DI, as the shared projects do.
 - Short methods, guard clauses, intention-revealing names, `async` end to end with `CancellationToken`.
@@ -38,12 +38,7 @@ Dependencies point inward: Api → Application → Domain. Infrastructure → Ap
 
 ## Feature folders
 
-Inside every reserved layer folder, group types by feature. The feature name is the plural resource, for example `Posts` or `Categories`. Versioned Api folders add `V{n}` first.
-
-- Api: `Controllers/V1/`, `Contracts/V1/<Feature>/`, `Mapping/V1/`, `OpenApi/Examples/V1/<Feature>/`
-- Application: `Abstractions/<Feature>/`, `Services/<Feature>/`, `Validators/<Feature>/`, `Mapping/<Feature>/`, `Errors/<Feature>/`, `Options/`
-- Domain: `Entities/<Feature>/`, `Enums/<Feature>/`, `Events/<Feature>/`
-- Infrastructure: `Persistence/Repositories/<Feature>/`, `Persistence/Configurations/<Feature>/`, `Messaging/<Feature>/`, `Caching/<Feature>/`
+Use the reserved folders in `.cursor/rules/02-backend.mdc`. Inside every reserved layer folder, group types by feature. The feature name is the plural resource, for example `Posts` or `Categories`. Versioned Api folders add `V{n}` first.
 
 Existing flat files stay where they are until that feature is reworked. Do not move them as a drive-by.
 
@@ -95,7 +90,7 @@ The JSON body stays the plan's envelope `{ traceId, code, message, details: [{ f
 
 ## API versioning
 
-- Use Asp.Versioning with the URL segment reader. Registration lives in `Blogopedia.Hosting` behind `AddBlogopediaHost`, not in a service `Program.cs`. If Hosting does not register it yet, add it there first through `blogopedia-shared`.
+- Use Asp.Versioning with the URL segment reader. Registration lives in `Blogopedia.Hosting` behind `AddBlogopediaHost`, not in a service `Program.cs`. If Hosting does not register it yet, add it there first through [Shared libraries](#shared-libraries).
 - Hosting sets `SubstituteApiVersionInUrl` so OpenAPI documents still match `/api/vN` paths. URLs never contain `v1.0`.
 - A new version gets new `Controllers/V2/`, `Contracts/V2/`, `Mapping/V2/`, and `OpenApi/Examples/V2/` folders, an `ApiVersions.V2` constant in Contracts, and `v2` in `OpenApi:Versions`. V1 controllers keep working unchanged.
 - Do not mix versions on one controller with `[MapToApiVersion]`. Each version folder carries its own controllers.
@@ -109,7 +104,7 @@ The JSON body stays the plan's envelope `{ traceId, code, message, details: [{ f
 
 ## Mapping with AutoMapper
 
-- Api profiles in `Api/Mapping/V{n}/<Feature>ContractProfile.cs` map contracts to and from application models.
+- Api profiles in `Api/Mapping/V{n}/<Feature>/<Feature>ContractProfile.cs` map contracts to and from application models.
 - Application profiles in `Application/Mapping/<Feature>/<Feature>Profile.cs` map entities to application models.
 - Profiles are declarative. Use `ForMember` only when names differ. No service calls, I/O, or business logic in a profile.
 - Register profiles by assembly scan. AutoMapper 15+ needs a license key: read it from configuration or user-secrets, never commit it.
@@ -129,30 +124,57 @@ Each service keeps one `tests/<Name>.Tests` project, split by folder:
 - `Unit/<Feature>/`: business logic tests for services with fake repositories, validators, domain entities, and AutoMapper configuration. No I/O.
 - `Integration/<Feature>/`: repositories against a real store, and the API through `WebApplicationFactory<Program>` with versioned routes, envelope, auth, and Swagger documents.
 - `E2E/<Feature>/`: flows through Gateway against the running compose stack.
-- `Fixtures/`: factories, fakes, and builders shared by those folders.
+- `Fixtures/Factories/`, `Fixtures/Fakes/`, and `Fixtures/Data/`: factories, fakes, and sample data shared by those folders.
 
 Mark every test class with `[Trait("Category", "Unit" | "Integration" | "E2E")]`. CI excludes `E2E` unless the stack is up. Prefer small hand-written fakes in `Fixtures/`. Name tests by behavior. Do not move existing root-level test files as a drive-by.
 
 ## Other implementation rules
 
-- Follow `.cursor/rules/04-backend-directory-structure.mdc` for reserved folders.
+- Follow `.cursor/rules/02-backend.mdc` for reserved folders and design.
 - Keep `Program.cs` thin: shared host setup, service DI, shared pipeline, run.
 - Put service-specific controllers, repositories, validators, profiles, and options in the owning host DI extensions.
-- Put shared envelopes, paging, and cross-service contracts in `Blogopedia.Contracts`.
-- Put Serilog, log sinks, logger extensions, and OpenTelemetry/Jaeger tracing in `Blogopedia.Observability`.
-- Put HTTP/worker bootstrap, API versioning, OpenAPI/Swagger, `/health`, correlation, request logging, and exception middleware in `Blogopedia.Hosting`.
-- Do not copy `LoggerConfig`, Swagger folders, or middleware into a service.
-- Do not add `Blogopedia.Shared` or `Blogopedia.Infrastructure`.
 - Do not share entities or databases across services.
 - Internal routes stay off YARP and require machine tokens.
 - Keep the Blogopedia error envelope. Do not switch to Groceteria `ApiResponse`.
-- Workers keep the same repository and service split inside their existing folders (`Consumers/`, `Services/`, `Data/`). Consumers stay as light as controllers.
+- Workers use the worker layout in `.cursor/rules/02-backend.mdc`. Consumers stay as light as controllers.
 - Identity Server stays a Duende host with Razor Pages and its existing folders. Its `/api/v1/identity/admin/accounts/**` controllers follow the versioned controller rules.
 - Identity Server account forms keep antiforgery tokens, server-side validation, and parameterized Identity or EF calls. Browser AJAX may skip a full page refresh, but it must not replace those server checks.
 - Identity Server 2FA resend stays disabled for 60 seconds after a code is issued. Enforce that cooldown on the server, not only in the page script.
-- When a service, worker, or Gateway needs a `client_id`, scope, audience, or client secret, register it in the Identity console through the Chrome DevTools MCP with `.cursor/skills/blogopedia-identity-config/SKILL.md`. Do not edit `IdentityCatalog`, the seeder, Identity Server appsettings, or `ids_config_db` for it, and never hardcode the secret. The service reads its client id and secret from configuration supplied by gitignored `deploy/.env` or user-secrets.
-- When a domain service API is added, changed, or needs to be public, onboard it into Gateway in the Gateway SPA portal through the Chrome DevTools MCP with `.cursor/skills/blogopedia-gateway-onboarding/SKILL.md`. Do not add routes to Gateway appsettings, `gateway_db`, or scripts.
-- When the feature or service is finished, create or update its collections in `docs/postman/<service>/` with `.cursor/skills/blogopedia-postman/SKILL.md`.
+- When a service, worker, or Gateway needs a `client_id`, scope, audience, or client secret, register it in the Identity console through the Chrome DevTools MCP with [Identity config](../blogopedia-platform/SKILL.md#identity-config). Do not edit `IdentityCatalog`, the seeder, Identity Server appsettings, or `ids_config_db` for it, and never hardcode the secret. The service reads its client id and secret from configuration supplied by gitignored `deploy/.env` or user-secrets.
+- When a domain service API is added, changed, or needs to be public, onboard it into Gateway in the Gateway SPA portal through the Chrome DevTools MCP with [Gateway onboarding](../blogopedia-platform/SKILL.md#gateway-onboarding). Do not add routes to Gateway appsettings, `gateway_db`, or scripts.
+- When the feature or service is finished, create or update its collections in `docs/postman/<service>/` with [Postman collections](../blogopedia-platform/SKILL.md#postman-collections).
+
+## Shared libraries
+
+Reusable backend code stays in `src/backend/shared`. Read the three projects before adding a helper.
+
+### Placement
+
+- `Blogopedia.Contracts`: error envelope (`ErrorResponse`, `ErrorDetail`, `ErrorCodes`), shared result models (`Result`, `Result<T>`, `ApiError`, `ApiErrorType`, `ApiException`), paging, tenants, roles, permissions, clients, scopes, claims, correlation and identity header names, later event names, and other cross-service contracts. Keep this project dependency-free.
+- `Blogopedia.Observability`: Serilog setup, enrichers, console sink, optional Elasticsearch sink, OpenTelemetry tracing to Jaeger, and logger helpers `Here()`, `MethodEntered()`, and `MethodExited()`.
+- `Blogopedia.Hosting`: HTTP and worker bootstrap, Asp.Versioning registration (URL segment reader, `SubstituteApiVersionInUrl`), OpenAPI/Swagger UI, `/health`, correlation, request logging, exception middleware that maps `ApiException`, `FluentValidation.ValidationException`, and unhandled exceptions to the envelope, and the controller helpers `OkOrFailure`, `CreatedOrFailure`, `NoContentOrFailure`, and `Failure` in `Results/`. Hosting references Observability.
+- Hosting OpenAPI owns the plumbing only: transformers, `[OpenApiHeader]`, `[OpenApiRequestExample]`, `[OpenApiResponseExample]`, `IOpenApiExample<T>`, the example catalog, and the shared error-envelope examples. Services document headers with `[OpenApiHeader]` and keep their own request and response examples in `Api/OpenApi/Examples/V{n}/<Feature>/`.
+
+Hosts and workers reference `Blogopedia.Contracts` and `Blogopedia.Hosting`. They may also reference `Blogopedia.Observability` to inject `Serilog.ILogger` and call `Here()`. They still do not configure Serilog locally.
+
+### Workflow
+
+1. Search the three shared projects for an existing helper.
+2. If the helper is missing and two hosts need it, add it to the matching shared project.
+3. Call the helper from the owning host. Do not copy the implementation.
+4. Keep host-specific DI, stores, and options in the owning service.
+5. Add or update shared tests when shared types or host helpers change.
+
+### Refuse
+
+- A new `Blogopedia.Shared` or `Blogopedia.Infrastructure` project
+- A local `LoggerConfig`, Swagger folder, or middleware copy inside a service
+- Putting service entities, DbContexts, repositories, validators, AutoMapper profiles, or store models in a shared project
+- Putting a service's Swagger request or response examples in Hosting or Contracts
+- A per-service Asp.Versioning setup, OpenAPI transformer, or header filter
+- Changing Blogopedia envelopes or `/api/v1` to match another repo
+- A service-local `Result`, `ApiResponse`, `ApiError`, exception type, or `OkOrFailure` base controller instead of the shared models and helpers
+- Service-specific error codes or catalogs in Contracts. They stay in the service's `Application/Errors/<Feature>/`
 
 ## Host workflow
 
@@ -166,13 +188,14 @@ Mark every test class with `[Trait("Category", "Unit" | "Integration" | "E2E")]`
 ## Done when
 
 - [ ] Change matches the plan, the layer boundaries, and the feature folders
+- [ ] `Abstractions/` holds interfaces only, extension classes are in `Extensions/`, and no `.cs` file except `Program.cs` is on a project root
 - [ ] Data access goes through repositories. Services hold the logic. Controllers only map and delegate
 - [ ] Services return `Result<T>` / `Result` with shared `ApiError` failures. Controllers return through `OkOrFailure`, `CreatedOrFailure`, or `NoContentOrFailure`
 - [ ] Controllers live in `Controllers/V{n}/` with `[ApiVersion]` and the `api/v{version:apiVersion}/...` route
 - [ ] Inputs have FluentValidation validators. Mapping uses AutoMapper profiles
 - [ ] Swagger headers use Hosting attributes. Examples live in the service's `OpenApi/Examples/V{n}/`
 - [ ] Tests sit in `Unit/`, `Integration/`, or `E2E/` with a `Category` trait
-- [ ] Reusable host helpers live in the shared projects
+- [ ] Reusable host helpers live in Contracts, Observability, or Hosting, hosts call them, and no second copy exists in a service
 - [ ] Contracts remain compatible, or the user approved a break
 - [ ] `dotnet build src/backend/Blogopedia.Backend.sln` succeeds
 - [ ] Touched tests run

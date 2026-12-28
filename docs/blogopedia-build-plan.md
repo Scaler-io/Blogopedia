@@ -17,7 +17,7 @@ This document is the architecture and contract source. Slice status, completed w
 
 ### Completed so far
 
-Status as of 27 Dec 2026.
+Status as of 28 Dec 2026.
 
 | Area | Delivered |
 |---|---|
@@ -29,15 +29,16 @@ Status as of 27 Dec 2026.
 | Gateway control plane | YARP routes and clusters from `gateway_db` with a polling refresh job, JWT validation, tenant and permission route policies, forwarded identity headers, subscription keys, management API, OpenAPI import, `Gateway-Admin` role |
 | Gateway SPA | `blogopedia-gateway-spa` OIDC client; dashboard, APIs, import wizard, route and cluster editors, live config, subscriptions with show-once keys |
 | Admin SPA shell | OIDC login and logout, Stitch dashboard on mock data, permission-gated menu and placeholder routes (detail below) |
-| User web boilerplate | Next.js 16 App Router (`src/webapps/user-web`) replacing `user-spa`: standalone Node 24 container, design-system styling, Redux Toolkit + RTK Query store, OTel + `pino`, Gateway client, blog layout and routes on contract-shaped mock fixtures, SEO metadata, sitemap, Vitest and Playwright tests (feature F00). Header, footer, home, archive, and article pages restyled to the Stitch "Blogopedia Home" and "Blogopedia Article" desktop and mobile screens (`screens/blogopedia-*`, reference `.cursor/skills/blogopedia-design-system/user-web-blog.md`) |
+| User web boilerplate | Next.js 16 App Router (`src/webapps/user-web`) replacing `user-spa`: standalone Node 24 container, design-system styling, Redux Toolkit + RTK Query store, OTel + `pino`, Gateway client, blog layout and routes on contract-shaped mock fixtures, SEO metadata, sitemap, Vitest and Playwright tests (feature F00). Header, footer, home, archive, and article pages restyled to the Stitch "Blogopedia Home" and "Blogopedia Article" desktop and mobile screens (`screens/blogopedia-*`, reference `.cursor/skills/blogopedia-frontend/user-web-blog.md`) |
+| Media Service and Media Processor Worker | SAS upload and download on Postgres `media_db` with EF Core migrations and Azurite blobs, image derivatives from the worker, Gateway `/media` routes, and the User web `MediaUpload` component (feature F04) |
 | Compose | Every host, worker, Admin SPA, Gateway SPA, User web (`user-web`), and platform container (Postgres, MongoDB, Redis, RabbitMQ, Azurite, Elasticsearch, Kibana, Jaeger, Mailtrap Local, admin UIs) on `blogopedia-edge` and `blogopedia-internal` |
-| Postman | `docs/postman/identity-server` (discovery, machine token, admin login with PKCE) and `docs/postman/gateway` (six management and proxy scenarios) |
+| Postman | `docs/postman/identity-server` (discovery, machine token, admin login with PKCE) `docs/postman/gateway` (six management and proxy scenarios), and `docs/postman/media` (upload flow and failure scenarios) |
 | Branching | `develop` created from `main`. Feature work uses `feature/<id>-<slug>` branches. Releases tag `vMAJOR.MINOR.PATCH` from root `VERSION`. See [`branching-and-releases.md`](branching-and-releases.md) |
 
 Not started yet:
 
-- Identity, Content, Media, Comment, Engagement, Search, Settings, and Audit services are `Program.cs` scaffolds with empty layer projects
-- All five workers are `Program.cs` scaffolds
+- Identity, Content, Comment, Engagement, Search, Settings, and Audit services are `Program.cs` scaffolds with empty layer projects
+- The other four workers are `Program.cs` scaffolds
 - Identity Server user tenant (`user_users_db`, `/user/account/**`) and account-management write APIs
 - User web server-side OIDC sign-in, live Gateway data, and Stitch designs for the studio, account, and signed-in screens (scaffold, blog boilerplate, and the home and article designs are done; see [`user-web-implementation-plan.md`](user-web-implementation-plan.md)). Mobile app does not exist yet
 - No domain service API is onboarded into Gateway yet
@@ -51,7 +52,7 @@ Completed:
 - [x] OIDC login and logout through Identity Server (`blogopedia-admin-spa`, authorization code with PKCE, refresh tokens). Unauthenticated visits redirect to `/admin/account/login`; the SPA has no login form.
 - [x] Account center link to Identity Server `/admin/account/manage`, opened from the topbar account menu
 - [x] Dashboard shell in `src/app/layout` (sidebar, topbar) on the shared green design-system tokens
-- [x] Shell and dashboard restyled to the Stitch "Dashboard — Desktop/Mobile" screens (`screens/dashboard-*`): profile card sidebar, hairline KPI cards, pending review list, weekly publishing chart, moderation queue, `bp:*` stroke icons, phone drop-down drawer. Reference: `.cursor/skills/blogopedia-design-system/admin-dashboard.md`
+- [x] Shell and dashboard restyled to the Stitch "Dashboard — Desktop/Mobile" screens (`screens/dashboard-*`): profile card sidebar, hairline KPI cards, pending review list, weekly publishing chart, moderation queue, `bp:*` stroke icons, phone drop-down drawer. Reference: `.cursor/skills/blogopedia-frontend/admin-dashboard.md`
 - [x] NgRx root state (`auth`, `sidenav`, `mobileView`) and the `dashboard` feature state, with the dashboard fed by a mock service behind `DASHBOARD_SERVICE_TOKEN`
 - [x] Permission-gated menu and placeholder routes for the planned screens: review queue, posts, categories and tags, comment moderation, users, staff directory, settings, audit log, notifications
 - [x] Unit tests for the claim mapper, permission filtering, and sidebar; `ng build` passes
@@ -83,13 +84,15 @@ Order follows dependencies. Features in the same row band can run in parallel on
 
 Revised 19 Dec 2026 to add Reader and Author registration with email activation and ADMIN approval, the Identity Server profile page, the anonymous and member experience, and the author dashboard, then again to put the User web Next.js replacement first as F00. Feature numbers changed in these revisions; trackers use the numbers below.
 
+Revised 28 Dec 2026: Media Service stores `MediaAsset` metadata in Postgres `media_db` and file binaries in Azure Blob Storage (Azurite locally). MongoDB GridFS is no longer the media store. Uploads and downloads use one central SAS pattern: Media Service mints every SAS URL, and clients PUT or GET blob bytes directly.
+
 | # | Feature | Owning services and workers | Screens | Depends on | Status |
 |---|---|---|---|---|---|
 | F00 | User web Next.js app and blog boilerplate | User web | Blog layout, home, post, category, tag, author, search, studio, and sign-in placeholders on mock data | — | Done |
 | F01 | Domain-service platform kit | `Blogopedia.Hosting`, `Blogopedia.Contracts` | — | — | Done |
 | F02 | Registration and email activation | Identity Server, Notification Service | Identity Server register (Reader or Author), confirm email, activation notices, user account center | — | Done |
 | F03 | User web sign-in | User web | Sign-in, sign-out, account menu | F00, F02 | Done |
-| F04 | Media upload and processing | Media Service, Media Processor Worker | Shared upload component | F01 | Pending |
+| F04 | Media upload and processing | Media Service, Media Processor Worker | Shared upload component | F01 | Done |
 | F05 | User profiles and profile page | Identity Service, Identity Server, Media Service | Identity Server `/user/profile` | F02, F04 | Pending |
 | F06 | Directories and account management | Identity Service, Identity Server, Gateway | Admin SPA users and staff lists and actions | F05 | Pending |
 | F07 | Author registration approval | Identity Server, Identity Service, Notification Service | Admin SPA author applications; Identity Server application status and become-an-author request | F02, F06 | Pending |
@@ -153,12 +156,16 @@ Revised 19 Dec 2026 to add Reader and Author registration with email activation 
 
 **F04. Media upload and processing**
 
-- Media Service on MongoDB `media_db` with GridFS: upload with type and size rules, metadata, file, thumbnail, delete, admin list, internal metadata and processing routes
-- Internal avatar upload `POST /internal/v1/media/avatars` for the Identity Server profile page (`media.internal`)
-- Attachment files require a user or admin token; covers and avatars stay public ([Public and member experience](#public-and-member-experience))
+- Media Service on Postgres `media_db` for metadata and Azure Blob Storage for binaries (Azurite locally): SAS upload start and complete, type and size rules, metadata, file, thumbnail, delete, admin list, internal metadata and processing routes
+- Central SAS pattern for every caller ([Media SAS pattern](#media-sas-pattern)): start upload, PUT to the write SAS, complete, then read through a short-lived read SAS
+- Internal avatar SAS routes for the Identity Server profile page (`media.internal`)
+- Ready avatars are public. Covers and attachments are readable only by their owner or a `media:manage` holder until F11 adds published-post access. Anonymous attachment downloads get `401` ([Public and member experience](#public-and-member-experience))
 - Media Processor Worker: consumes `MediaUploaded`, builds thumbnail, square avatar, and cover derivatives, marks `Ready` or `Failed`
 - `MediaUploaded`, `MediaProcessed`, `MediaProcessingFailed`, `MediaDeleted` events
-- Screens: shared upload component
+- Screens: shared upload component that runs the central SAS pattern
+- Failure scenarios in [Media failure scenarios and tests](#media-failure-scenarios-and-tests) are implemented and covered by unit, integration, worker, and Postman cases
+- Identity console onboarding for `media.internal`, `svc-media`, `worker-media-processor`, and `media.internal` on `svc-identity-server`. Never through seed code, SQL, or appsettings
+- Gateway SPA onboarding of Media Service from the OpenAPI JSON `http://media-service:8080/openapi/v1.json`, public prefix `/media`, with callers sending `Api-Version: v1`. Gateway rewrites that to Media Service `/api/v1/media`. Import, review routes and policies, save draft, publish, Live config, and a proxied call. Never through SQL, Gateway appsettings routes, or scripted `/api/v1/gateway/**` writes. Internal `/internal/v1/media/**` routes and SAS blob URLs stay off Gateway
 
 **F05. User profiles and profile page** (rules in [User profiles](#user-profiles))
 
@@ -210,7 +217,7 @@ Revised 19 Dec 2026 to add Reader and Author registration with email activation 
 
 **F11. Public reading and member experience** (rules in [Public and member experience](#public-and-member-experience))
 
-- Content Service: published list and post by slug with Redis cache, multi-category filter for the For you feed; Media Service public access for published-post covers
+- Content Service: published list and post by slug with Redis cache, multi-category filter for the For you feed; Media Service public access for published-post covers, signed-in access to attachments on published posts, and the owner delete guard for media on published posts
 - Identity Server profile page gains `preferredCategoryIds` (needs F08 categories)
 - User web: the F00 boilerplate pages switch from mock data to Gateway data: home feed with featured posts, post detail with rendered Markdown and cover, category and tag listings, public author page from the profile, anonymous browsing
 - Signed-in extras: For you feed from preferred categories, attachment downloads; gated actions show a sign-in prompt that returns to the same page
@@ -540,7 +547,7 @@ flowchart TB
   SearchApi --> ElasticSearch
 ```
 
-YARP is the only public HTTP entry for **Blogopedia business APIs**. IdentityServer is a separate public OIDC host with its own issuer URL. Browser and mobile clients never call domain services directly. Service-to-service and worker-to-service HTTP calls use IdentityServer client-credentials tokens on the internal network. Observability (OTEL traces to Jaeger, logs to Elasticsearch) is platform infrastructure, not a product service.
+YARP is the only public HTTP entry for **Blogopedia business APIs**. IdentityServer is a separate public OIDC host with its own issuer URL. Browser and mobile clients never call domain services directly. Media blob bytes are the one storage exception: after Media Service issues a SAS URL, the client PUTs or GETs that blob on Azurite or Azure Blob Storage. Start, complete, metadata, delete, and SAS minting still go through Gateway. Service-to-service and worker-to-service HTTP calls use IdentityServer client-credentials tokens on the internal network. Observability (OTEL traces to Jaeger, logs to Elasticsearch) is platform infrastructure, not a product service.
 
 ## Observability
 
@@ -660,7 +667,7 @@ What this plan does **not** copy from Blogsphere:
 - React Native client for Readers and Content Creators
 - Uses the **user tenant** and the User login page (system browser / custom tab)
 - Same User Gateway contracts as User web
-- Cover image picker uses Media Service upload contract
+- Cover image picker uses the central Media SAS pattern
 
 ### Domain APIs (.NET 10)
 
@@ -697,10 +704,10 @@ This is the existing `src/backend/services/identity-service` host. It is a separ
 
 **8. Media Service (**`media-service`**)**
 
-- Accepts cover images and attachments
-- Validates type/size, stores originals, emits `MediaUploaded`
-- Serves media metadata and download URLs
-- Store: **MongoDB** `media_db` (file binaries via GridFS) + metadata collection
+- Accepts cover images and attachments through the central SAS pattern
+- Validates declared type and size at start, sniffs the stored blob at complete, emits `MediaUploaded`
+- Serves media metadata; file and thumbnail reads redirect to a short-lived read SAS
+- Store: **Postgres** `media_db` for `MediaAsset` metadata; **Azure Blob Storage** for originals and derivatives (Azurite locally). Blobs stay private. Media Service is the only process that opens `media_db`, the media blob container, or the storage account key, and the only process that mints media SAS URLs
 - Access: owner for drafts; public for published post media
 - When it must confirm a post is published, it calls Content Service with a client-credentials token
 
@@ -769,9 +776,9 @@ This is the existing `src/backend/services/identity-service` host. It is a separ
 **17. Media Processor Worker (**`media-processor-worker`**)**
 
 - Consumes `MediaUploaded`
-- Produces thumbnail/cover derivatives, marks media `Ready` or `Failed`
+- Reads the stored original through Media Service, produces thumbnail, square avatar, and cover derivatives, marks media `Ready` or `Failed`
 - Emits `MediaProcessed` or `MediaProcessingFailed`
-- Talks to Media Service internal API with client credentials when it must read or update asset state over HTTP
+- Talks to Media Service internal API with client credentials when it must read or update asset state over HTTP. It does not open `media_db` or the media blob container
 
 **18. Engagement Aggregator Worker (**`engagement-aggregator-worker`**)**
 
@@ -1110,7 +1117,7 @@ Anonymous browse does not require a token. Like, comment, and bookmark require U
 
 1. Creator (an approved, active Author) signs in on the User login page
 2. Creator creates a draft in Content Service (`Draft`) when the token has `post:create`
-3. Creator uploads cover via Media Service; Media Processor marks it `Ready`
+3. Creator uploads cover with the central Media SAS pattern; Media Processor marks it `Ready`
 4. Creator attaches `coverMediaId` on the draft
 5. Creator submits; Content Service moves to `Submitted` and publishes `PostSubmitted`
 6. Notification Dispatcher loads Content Manager and ADMIN ids from Identity Service internal API and notifies them
@@ -1184,12 +1191,12 @@ sequenceDiagram
 
 ## Gateway routing contract
 
-All Blogopedia business APIs are versioned under `/api/v1`. IdentityServer OIDC and login pages are **not** under `/api/v1` and are **not** proxied as Blogopedia APIs, except the ADMIN account-management writes listed below.
+Domain services listen on `/api/v1/<service>`. Gateway management stays under `/api/v1/gateway`. Public Media calls use Gateway `/media/**` and the `Api-Version` header; Gateway rewrites that path to Media Service `/api/v1/media/**`. Other domain APIs keep the `/api/v1/<service>` public prefix until they are onboarded with the same versionless pattern. IdentityServer OIDC and login pages are **not** under `/api/v1` and are **not** proxied as Blogopedia APIs, except the ADMIN account-management writes listed below.
 
 - `/api/v1/identity/**` → Identity Service, except `/api/v1/identity/admin/accounts/**`
 - `/api/v1/identity/admin/accounts/**` → Identity Server account-management writes
 - `/api/v1/content/**` → Content Service
-- `/api/v1/media/**` → Media Service
+- Gateway `/media/**` with `Api-Version: v1` → Media Service `/api/v1/media/**`
 - `/api/v1/comments/**` → Comment Service
 - `/api/v1/engagement/**` → Engagement Service
 - `/api/v1/search/**` → Search Service
@@ -1199,11 +1206,15 @@ All Blogopedia business APIs are versioned under `/api/v1`. IdentityServer OIDC 
 - `/api/v1/gateway/**` → Gateway management API, served by Gateway itself. Every route needs an admin-tenant token and a `gateway-*` permission: `gateway-config:read` for reads, `gateway-api:manage` for APIs, routes, clusters, and import, `gateway-subscription:manage` for subscriptions
 - `/health` → Gateway liveness
 
+A versionless public Gateway path requires `Api-Version` (`v1` for the current contract). A missing header returns `400 gateway.api_version_missing`. An invalid value returns `400 gateway.api_version_invalid`. Gateway strips `Api-Version` before proxying.
+
 The domain routes above are onboarded APIs: rows in `gateway_db` that a background job loads into YARP. An onboarded API with `subscriptionRequired = true` also needs the `X-Blogopedia-Subscription-Key` header. Gateway strips that header before proxying and forwards `X-Blogopedia-Subscription-Id` instead. Key failures use the common error envelope:
 
 - `401 gateway.subscription_key_missing` — the header is absent
 - `401 gateway.subscription_key_invalid` — no subscription has that key
 - `403 gateway.subscription_not_authorized` — the subscription is suspended, revoked, expired, or does not include this API
+- `400 gateway.api_version_missing` — a versionless public path was called without `Api-Version`
+- `400 gateway.api_version_invalid` — `Api-Version` is not a version such as `v1`
 - `429 gateway.rate_limited` — a named rate limiter rejected the request
 
 The subscription key is an extra gate, not a replacement for the user token. Routes that need a token still validate it.
@@ -1441,7 +1452,7 @@ Profile details are kept apart from the user tables. The `user_users_db` user ro
 
 - **Where people edit it**: the Identity Server page `/user/profile`. It is separate from the Account Center (`/user/account/manage`), which covers security and account status. Both pages link to each other, and the User web account menu links to the profile page
 - **Who owns the data**: Identity Service. The profile page reads and writes through `GET` and `PUT /internal/v1/identity/profiles/user/{userId}` using the `svc-identity-server` machine client, with `userId` taken from the signed-in Identity Server session, never from the form
-- **Photo**: the page posts the file to Identity Server, which forwards it to Media Service `POST /internal/v1/media/avatars` with the owner id. Media Processor makes the square avatar and thumbnail. The profile then stores `avatarMediaId`. Replacing or removing a photo deletes the old asset
+- **Photo**: the page starts an avatar upload through Identity Server, which calls Media Service internal SAS routes with the owner id. The browser PUTs the file to the write SAS, Identity Server completes the upload, and Media Processor makes the square avatar and thumbnail. The profile then stores `avatarMediaId`. Replacing or removing a photo deletes the old asset
 - **When the row appears**: Identity Service creates it from `AccountRegistered` with the registration display name, and still upserts on first `/me` if the event was missed
 - **After a save**: Identity Service publishes `UserProfileUpserted`, refreshes the Redis cache for `/me` and author cards, and Search Indexer updates author names
 - **Mobile**: opens `/user/profile` in the system browser. `PUT /api/v1/identity/me` stays for API clients
@@ -1645,9 +1656,52 @@ Requires admin-tenant token.
 
 ## Media Service
 
+### Stores and processing
+
+- Metadata lives in Postgres `media_db`. Each `MediaAsset` row keeps owner, kind, status, content type, size, public Media Service URLs, dimensions, blob names, upload expiry, and failure reason
+- Originals and derivatives live as private blobs in an Azure Blob container owned by Media Service. Local compose uses Azurite. Blob names stay inside Media Service; clients receive `/media/{mediaId}/file` and `/thumbnail` URLs
+- Upload uses the central SAS pattern below. Media Service never accepts the original file body on a public or internal upload route
+- Image processing is asynchronous and happens after complete stores the original. Media Processor Worker reads the original, writes thumbnail, square avatar, and cover derivatives back through Media Service, then marks `Ready` or `Failed`. PDF attachments skip image derivatives and become `Ready` after complete-time type and size checks
+- `GET .../file` and `GET .../thumbnail` apply the access rule, then redirect to a short-lived read SAS. Clients never receive a storage account key
+
+### Media SAS pattern
+
+Media Service is the only SAS issuer. Admin SPA, User web, Mobile, and Identity Server all use this same sequence. No client, SPA, Identity Server, or worker mints a media SAS or holds the storage account key.
+
+**Upload**
+
+1. Caller starts an upload with `kind`, `fileName`, `contentType`, and `sizeBytes`
+2. Media Service checks permission and declared type and size, creates `mediaId`, inserts `PendingUpload`, and returns a write-only SAS for one blob, about 10 minutes, plus required headers and `expiresAt`
+3. Caller PUTs the bytes to that SAS URL on Azurite or Azure Blob Storage
+4. Caller completes the upload
+5. Media Service verifies the blob exists, checks real size and sniffed type, sets `Uploaded`, and publishes `MediaUploaded`
+6. A sweeper deletes `PendingUpload` rows and blobs whose SAS expired without complete
+
+**Download**
+
+1. Caller requests `GET /media/{mediaId}/file` or `/thumbnail` through Gateway with `Api-Version: v1`. Media Service still serves `GET /api/v1/media/{mediaId}/file` and `/thumbnail`
+2. Media Service applies the access rule
+3. Media Service returns `302` to a read-only SAS for that one blob
+4. Caller GETs the bytes from Azurite or Azure Blob Storage
+
+**Callers**
+
+- Admin SPA and Mobile: start, complete, metadata, and download auth go through Gateway `/media/**` with `Api-Version: v1`. The browser or app then PUTs or GETs the SAS URL
+- User web browser: start, complete, metadata, and download auth go through same-origin `/media/**`. The Next.js server adds the session token, `Api-Version: v1`, and forwards to Gateway `/media/**`. The browser PUTs or GETs the SAS URL. Access tokens stay on the User web server. Other business APIs still use same-origin `/api/v1/**`
+- Identity Server `/user/profile`: Identity Server starts and completes through internal Media routes with `svc-identity-server`. The profile page PUTs the photo to the write SAS
+- Media Processor Worker: no SAS. It reads and writes bytes through Media Service internal routes
+
+**Local and Azure**
+
+- Azurite blob port stays reachable from the browser
+- Blob CORS allows Admin SPA, User web, and Identity Server origins
+- Production uses the Azure Blob endpoint and the same SAS flow
+- User web allows the `MEDIA_PUBLIC_BLOB_ENDPOINT` origin in its Content Security Policy for SAS uploads and images
+- SAS is scoped to one blob, write or read, short expiry, HTTPS in production
+
 ### Models
 
-**MediaStatus**: `Uploaded | Processing | Ready | Failed`
+**MediaStatus**: `PendingUpload | Uploaded | Processing | Ready | Failed`
 
 **MediaKind**: `Cover | Attachment | Avatar`
 
@@ -1672,17 +1726,23 @@ Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 M
 
 ### HTTP contract
 
-- `POST /api/v1/media` — multipart `file`, `kind`; `media:upload-own` for owner uploads, including any authenticated user uploading `Avatar`; manager uploads use the same owner rule on their admin-tenant account
+Media Service serves these routes at `/api/v1/media`. Public callers use Gateway `/media` with `Api-Version: v1`. Gateway rewrites `/media/<rest>` to `/api/v1/media/<rest>`.
+
+- `POST /api/v1/media/uploads` — start SAS upload; body `kind`, `fileName`, `contentType`, `sizeBytes`; `media:upload-own` for owner uploads, including any authenticated user uploading `Avatar`; manager uploads use the same owner rule on their admin-tenant account; returns `mediaId`, write `uploadUrl`, required headers, `expiresAt`
+- `POST /api/v1/media/{mediaId}/complete` — owner completes the SAS upload; Media Service verifies the blob and returns `MediaAsset`
 - `GET /api/v1/media/{mediaId}` — metadata; public if attached to a published post or is a public avatar; otherwise owner/manager
-- `GET /api/v1/media/{mediaId}/file` — binary/redirect; same access rule, except `Attachment` files on published posts need any valid user-tenant or admin-tenant token (anonymous gets `401`)
-- `GET /api/v1/media/{mediaId}/thumbnail`
+- `GET /api/v1/media/{mediaId}/file` — `302` to a read SAS; same access rule, except `Attachment` files on published posts need any valid user-tenant or admin-tenant token (anonymous gets `401`)
+- `GET /api/v1/media/{mediaId}/thumbnail` — `302` to a read SAS for the thumbnail, same access rule as metadata
 - `DELETE /api/v1/media/{mediaId}` — owner if not referenced by a published post; manager with `media:manage` always
 - `GET /api/v1/media/admin` — `media:manage`; query `ownerId`, `status`, paging
 
 ### Internal HTTP contract (scope `media.internal`)
 
 - `GET /internal/v1/media/{mediaId}` — worker/service metadata
-- `POST /internal/v1/media/avatars` — multipart `file`, `ownerId`, `ownerTenant`; only `client_id = svc-identity-server`; creates an `Avatar` asset for the Identity Server profile page and returns `MediaAsset`
+- `GET /internal/v1/media/{mediaId}/file` — original bytes for Media Processor Worker
+- `PUT /internal/v1/media/{mediaId}/derivatives` — Media Processor stores thumbnail, square avatar, and cover blobs
+- `POST /internal/v1/media/avatars/uploads` — start avatar SAS upload; body `ownerId`, `ownerTenant`, `fileName`, `contentType`, `sizeBytes`; only `client_id = svc-identity-server`; returns `mediaId`, write `uploadUrl`, required headers, `expiresAt`
+- `POST /internal/v1/media/avatars/{mediaId}/complete` — only `client_id = svc-identity-server`; verifies the avatar blob and returns `MediaAsset`
 - `PATCH /internal/v1/media/{mediaId}/processing` — Media Processor sets `Ready` or `Failed`
 
 ### Events
@@ -1691,6 +1751,71 @@ Allowed cover types: `image/jpeg`, `image/png`, `image/webp`. Max cover size 5 M
 - `MediaProcessed { mediaId, thumbnailUrl, coverUrl, width, height }`
 - `MediaProcessingFailed { mediaId, reason }`
 - `MediaDeleted { mediaId }`
+
+### Media failure scenarios and tests
+
+Every failure below keeps the Blogopedia error envelope `{ traceId, code, message, details }`. Media Service owns the snake_case codes in its `Application/Errors` catalog. Failed complete or processing deletes untrusted blobs when the original must not be served, sets `Failed` when a row already exists, and stores `failureReason`.
+
+| Scenario | Expected result | Tests |
+|---|---|---|
+| Start upload with no token | `401` `unauthorized` | Media Service integration; Postman |
+| Start upload with a user token that lacks `media:upload-own` for that kind | `403` `forbidden`. `USER` may start `Avatar` only | Unit permission rules; integration; Postman |
+| Start upload with missing `kind`, `fileName`, `contentType`, or `sizeBytes` | `422` `validation_failed` | Unit validators; integration |
+| Start upload with a kind that rejects the declared type, or `sizeBytes` over the kind limit, or `sizeBytes` <= 0 | `422` `media_type_not_allowed` or `media_size_exceeded` | Unit validators; integration; Postman |
+| Complete by a caller who does not own the asset | `403` `forbidden` | Integration; Postman |
+| Complete unknown `mediaId` | `404` `not_found` | Integration |
+| Complete before the blob PUT | `409` `media_blob_missing`. Row stays `PendingUpload` until expiry | Integration; Postman |
+| Complete after the write SAS expired | `409` `media_upload_expired`. Sweeper later deletes the row and any blob | Unit sweeper; integration |
+| Complete when the stored blob is over the kind size limit | `422` `media_size_exceeded`. Blob deleted, status `Failed` | Integration; Postman |
+| Complete when sniffed bytes do not match the kind, including a renamed non-image or non-PDF | `422` `media_type_not_allowed`. Blob deleted, status `Failed` | Unit content sniffer; integration; Postman |
+| Complete an asset that is already `Uploaded`, `Processing`, `Ready`, or `Failed` | `409` `conflict` | Integration |
+| PUT with an expired, tampered, or wrong-blob write SAS | Azurite or Azure Blob rejects the PUT. Complete then returns `media_blob_missing` or `media_upload_expired` | Integration against Azurite |
+| `GET` metadata, file, or thumbnail for unknown `mediaId` | `404` `not_found` | Integration |
+| Anonymous `GET` attachment file | `401` `unauthorized` | Integration; Postman |
+| `GET` file or thumbnail while status is `PendingUpload`, `Uploaded`, `Processing`, or `Failed` | `409` `media_not_ready` | Integration |
+| Stranger `GET` of an unpublished cover, attachment, or a private asset | `403` `forbidden` | Integration; Postman for attachments |
+| Delete by a non-owner without `media:manage` | `403` `forbidden` | Integration; Postman |
+| Delete unknown `mediaId` | `404` `not_found` | Integration |
+| User token on any `/internal/v1/media/**` route | `401` `unauthorized` | Integration |
+| Internal avatar start or complete with a machine client other than `svc-identity-server` | `403` `forbidden` | Integration |
+| Internal avatar start with a non-avatar kind or oversize avatar | `422` `media_type_not_allowed` or `media_size_exceeded` | Integration |
+| Processor reads a missing original, or the image cannot be decoded | Status `Failed`, `MediaProcessingFailed` published, `failureReason` stored | Worker unit; Media Service integration |
+| Processor derivative write or processing PATCH fails | Status `Failed`, `MediaProcessingFailed` published | Worker unit with fake Media client |
+| Processing PATCH from a client other than `worker-media-processor` | `403` `forbidden` | Integration |
+| Sweeper run | Expired `PendingUpload` rows and blobs are removed. `Uploaded`, `Processing`, `Ready`, and `Failed` rows stay | Unit sweeper; integration |
+| Shared upload component start, SAS PUT, complete, or processing failure | The component shows the envelope `message` and leaves the previous ready asset in place | Component tests for the shared upload control |
+
+Happy-path tests still cover start, SAS PUT, complete, processing to `Ready`, metadata, read SAS redirect, delete, and admin list. Postman collections in `docs/postman/media/` include a failure scenario collection for the public auth, validation, complete, and access cases above.
+
+### Media onboarding
+
+Media Service stays unpublished until these portal steps finish. `gateway_db` and `ids_config_db` are not edited from source. The local onboarding record below is complete.
+
+**Identity console** (`/admin/identity`)
+
+- Confirm or create API scope `media.internal`
+- Confirm or create the API resource that carries `media.internal`
+- Confirm or create confidential clients `svc-media` and `worker-media-processor` with `media.internal`
+- Confirm or add `media.internal` on `svc-identity-server`
+- Store generated secrets only in gitignored `deploy/.env`. Never record secret values
+
+**Gateway SPA**
+
+- Media Service must expose Swagger/OpenAPI JSON at `http://media-service:8080/openapi/v1.json`. `media-service` is already on `Gateway:OpenApiImport:AllowedHosts`
+- APIs → **Import from OpenAPI** using that URL, name Media Service, public prefix `/media`, route mode `Operation`. Keep the imported PathPattern destination on `/api/v1/media`. Callers send `Api-Version: v1`
+- Review every imported public route. Set policies from the Media HTTP contract: upload and complete need `media:upload-own`; admin list needs `tenant:admin|perm:media:manage`; metadata, file, and thumbnail follow the public and token rules in that contract. Untick any `/internal/v1/media/**` path if it appears
+- Cluster destination `http://media-service:8080/`
+- Save as draft, publish, confirm Live config, then verify a proxied call
+- Create caller subscriptions in the same portal if the API requires a subscription key. Never print or commit the key
+
+**Onboarded (local)**
+
+- API slug `media`, public prefix `/media`, route mode `Operation`, cluster `media-cluster` → `http://media-service:8080/`. Public routes match `/media/...`. PathPattern forwards to `/api/v1/media/...`. Callers send `Api-Version: v1`
+- Policies: `GET /media/admin` is `tenant:admin|perm:media:manage`; metadata, file, and thumbnail are `anonymous`; uploads, complete, and delete are `default` so both tenants reach Media Service, which enforces `media:upload-own` and `media:manage`
+- Subscription `user-web` includes Media Service. The key lives in gitignored `deploy/.env` as `USER_WEB_GATEWAY_SUBSCRIPTION_KEY`
+- Identity clients `svc-media` and `worker-media-processor` with `media.internal`; `svc-identity-server` with `identity.internal` and `media.internal`. Secrets live in gitignored `deploy/.env` as `SVC_MEDIA_CLIENT_SECRET`, `WORKER_MEDIA_PROCESSOR_CLIENT_SECRET`, and `SVC_IDENTITY_SERVER_CLIENT_SECRET`
+
+SAS PUT and GET URLs are Azurite or Azure Blob addresses. They are not Gateway routes and are not imported from OpenAPI.
 
 ---
 
@@ -2042,6 +2167,7 @@ Postgres databases (one Postgres server, separate databases):
 - User-tenant Blogopedia profiles: `user_profiles_db`
 - Admin-tenant Blogopedia profiles: `admin_profiles_db`
 - Posts, categories, tags, review state: `content_db`
+- Media asset metadata: `media_db`
 - Likes, bookmarks, durable counters: `engagement_db`
 - Settings: `settings_db`
 - Audit: `audit_db`
@@ -2052,14 +2178,14 @@ Other stores:
 - Comments: MongoDB `comment_db`
 - Notifications inbox: MongoDB `notification_db`
 - Notification email history and HTML templates: Azure Table Storage and Azure Blob Storage, emulated locally by Azurite
-- Media binaries and metadata: MongoDB `media_db`
+- Media binaries (originals, thumbnails, square avatars, covers): Azure Blob Storage container owned by Media Service, emulated locally by Azurite
 - Search documents: Elasticsearch `blogopedia-posts`
 - Application logs: Elasticsearch log indices, one index pattern per process
 - Hot cache and counters: Redis
 - User web server-side sessions: Redis keys under `user-web:session:` (User web only)
 - Traces: Jaeger, fed by OpenTelemetry OTLP from each host and worker
 
-Each service owns its store. Identity Server is the only **writer** and migrator of `ids_config_db`, `ids_operational_db`, `user_users_db`, and `admin_users_db`. Identity Service is the only process that opens `user_profiles_db` and `admin_profiles_db`. Identity Service is also a **read-only** consumer of the two tenant user stores so profile and directory APIs can load account and user details without turning Identity Server into a directory service.
+Each service owns its store. Identity Server is the only **writer** and migrator of `ids_config_db`, `ids_operational_db`, `user_users_db`, and `admin_users_db`. Identity Service is the only process that opens `user_profiles_db` and `admin_profiles_db`. Media Service is the only process that opens Postgres `media_db` and the media blob container. Identity Service is also a **read-only** consumer of the two tenant user stores so profile and directory APIs can load account and user details without turning Identity Server into a directory service.
 
 No other domain service or worker opens the tenant user stores. Those callers use Identity Service HTTP. No shared tables. Cross-service references use ids (`userId`, `tenant`, `postId`, `mediaId`). Password hashes and grant data stay inside Identity Server.
 
@@ -2071,7 +2197,6 @@ This read exception is limited to Identity Service because that service is the i
 - Editorial and comment email fan-out (the in-app inbox is feature F17)
 - Follow graph / personalized feed
 - Multi-level nested comments beyond one reply level
-- Object storage outside Mongo GridFS for media binaries. Notification HTML templates use Azure Blob Storage.
 - BFF services: aggregation BFF (only if triggered by the criteria under Cross-service read composition) and optional Admin-only security BFF (decided before Admin SPA renders user-authored post bodies)
 - External social login providers
 - Authenticator apps and recovery codes

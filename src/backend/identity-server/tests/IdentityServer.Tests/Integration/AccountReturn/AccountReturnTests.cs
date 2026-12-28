@@ -12,9 +12,10 @@ namespace IdentityServer.Tests.Integration.AccountReturn;
 [Trait("Category", "Integration")]
 public sealed class AccountReturnTests
 {
-    private const string DefaultManagerPassword = "Blogopedia-Manager-1!";
     private const string SpaReturnUrl = "http://localhost:4300/posts?tab=drafts";
     private readonly IdentityServerFixture _factory;
+
+    private string DefaultManagerPassword => _factory.SeedOptions.ContentManager.Password;
 
     public AccountReturnTests(IdentityServerFixture factory)
     {

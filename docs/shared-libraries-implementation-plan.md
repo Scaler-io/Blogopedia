@@ -14,9 +14,9 @@ Rules and skills now require shared-first backend work modeled on Groceteria hos
   - `src/backend/shared/Blogopedia.Hosting`
 - Guidance lives in:
   - [`AGENTS.md`](../AGENTS.md)
-  - [`.cursor/rules/backend-dotnet.mdc`](../.cursor/rules/backend-dotnet.mdc)
+  - [`.cursor/rules/02-backend.mdc`](../.cursor/rules/02-backend.mdc)
   - [`.cursor/skills/blogopedia-backend/SKILL.md`](../.cursor/skills/blogopedia-backend/SKILL.md)
-  - [`.cursor/skills/blogopedia-shared/SKILL.md`](../.cursor/skills/blogopedia-shared/SKILL.md)
+  - [`.cursor/skills/blogopedia-backend/SKILL.md#shared-libraries`](../.cursor/skills/blogopedia-backend/SKILL.md#shared-libraries)
 
 Do not add `Blogopedia.Shared` or `Blogopedia.Infrastructure`.
 

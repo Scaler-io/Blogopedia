@@ -10,6 +10,7 @@ const serverEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   SITE_URL: z.url().default('http://localhost:4201'),
   GATEWAY_INTERNAL_URL: z.url().default('http://localhost:5000'),
+  GATEWAY_SUBSCRIPTION_KEY: z.string().default(''),
   IDENTITY_SERVER_INTERNAL_URL: z.url().default('http://localhost:5100'),
   IDENTITY_SERVER_PUBLIC_URL: z.url().default('http://localhost:5100'),
   OIDC_CLIENT_ID: z.string().min(1).default('blogopedia-user-web'),

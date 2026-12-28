@@ -13,6 +13,9 @@ docs/postman/
 | --- | --- | --- |
 | `identity-server` | `identity-server.local` | `01-discovery-and-health`, `02-machine-token`, `03-admin-login-authorization-code-pkce`, `04-user-register-confirm-signin`, `05-user-web-login-authorization-code`, `06-user-optional-2fa-pages` |
 | `gateway` | `gateway.local` | `01-config-status-and-policies`, `02-import-and-publish-api`, `03-api-routes-and-clusters`, `04-subscriptions-and-keys`, `05-subscribe-and-call-through-gateway`, `06-management-access-control` |
+| `media` | `media.local` | `01-upload-complete-and-read`, `02-failure-scenarios` |
+
+Media scenario `01` uploads an Avatar through Gateway `/media/**` with `Api-Version: v1`, PUTs `fixtures/postman-avatar.png` to the Azurite write SAS, completes, waits for `Ready`, then reads the file and thumbnail redirects. A confirmed Reader token is enough. Cover and attachment uploads need `Content-Creator`. Scenario `02` covers the public failure cases a Reader can exercise, including Cover and attachment `403`. Set the global `otherUserAccessToken` to a different user to run the ownership cases, and `authorAccessToken` to a `Content-Creator` to run the attachment access cases. Those cases are skipped when the token is missing. Set `subscriptionKey` locally; it stays empty in the committed environment. Run Newman with `--working-dir docs/postman/media` so the PNG fixture resolves, and `--ignore-redirects` so the file and thumbnail `302` responses stay visible.
 
 Files use Postman collection schema v2.1.0 and import into Postman or run with Newman.
 
@@ -61,6 +64,9 @@ Optional user 2FA pages (`06-user-optional-2fa-pages`) check that `/user/account
 | `accessToken`, `refreshToken`, `machineAccessToken` | Globals | Tokens shared by all collections. Collections use `{{accessToken}}` as bearer auth |
 | `gatewayUrl`, `importOpenApiUrl`, `refreshWaitMs` | Gateway environment | Gateway base URL, the OpenAPI document used by the import scenarios (it must be in `Gateway:OpenApiImport:AllowedHosts`), and the pause that lets the config refresh job publish changes |
 | `subscriptionKey` | Gateway environment (secret) | A key created by scenario 05. Kept only for the run |
+| `otherUserAccessToken`, `authorAccessToken` | Globals | Optional tokens for the Media ownership and attachment cases |
+| `mediaId`, `attachmentId`, `uploadUrl` | Media environment | Temporary SAS upload state. The write URL is an Azurite address, not a Gateway route |
+| `subscriptionKey` | Media environment (secret) | Gateway subscription key for Media Service. Stays empty in the committed file. Required on every Gateway call |
 
 Never commit tokens, keys, client secrets, or a Postman export that contains them. The environment files in this folder hold only non-secret defaults. Clear the secret variables when you are done.
 
@@ -72,8 +78,8 @@ Never commit tokens, keys, client secrets, or a Postman export that contains the
 
 ## Collections are for testing, not onboarding
 
-The Gateway scenarios write to the management API, but only to throwaway test records. **Onboarding a real service API, route, cluster or subscription still happens in the Gateway SPA portal** (`.cursor/skills/blogopedia-gateway-onboarding`). Do not use these collections to publish a real service.
+The Gateway scenarios write to the management API, but only to throwaway test records. **Onboarding a real service API, route, cluster or subscription still happens in the Gateway SPA portal** (`.cursor/skills/blogopedia-platform/SKILL.md#gateway-onboarding`). Do not use these collections to publish a real service.
 
 ## Keeping them current
 
-After finishing a feature or service, add or update the matching folder here, following `.cursor/skills/blogopedia-postman/SKILL.md`.
+After finishing a feature or service, add or update the matching folder here, following `.cursor/skills/blogopedia-platform/SKILL.md#postman-collections`.

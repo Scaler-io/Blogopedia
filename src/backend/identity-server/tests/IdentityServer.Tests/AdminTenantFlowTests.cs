@@ -127,7 +127,7 @@ public sealed class AdminTenantFlowTests
         var loginResponse = await client.PostAsync("/admin/account/login", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["Input.Username"] = "admin",
-            ["Input.Password"] = "Blogopedia-Admin-1!",
+            ["Input.Password"] = _factory.SeedOptions.Admin.Password,
             ["__RequestVerificationToken"] = HtmlForm.Token(loginPage)
         }));
         Assert.Equal(HttpStatusCode.Redirect, loginResponse.StatusCode);
@@ -211,7 +211,7 @@ public sealed class AdminTenantFlowTests
         var secondLogin = await client.PostAsync("/admin/account/login", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["Input.Username"] = "admin",
-            ["Input.Password"] = "Blogopedia-Admin-1!",
+            ["Input.Password"] = _factory.SeedOptions.Admin.Password,
             ["__RequestVerificationToken"] = HtmlForm.Token(secondLoginPage)
         }));
         Assert.Equal(HttpStatusCode.Redirect, secondLogin.StatusCode);
@@ -280,7 +280,7 @@ public sealed class AdminTenantFlowTests
         var restoreUsers = restoreScope.ServiceProvider.GetRequiredService<UserManager<AdminUser>>();
         var current = await restoreUsers.FindByEmailAsync("manager@blogopedia.dev");
         Assert.NotNull(current);
-        var restored = await restoreUsers.ResetPasswordAsync(current, await restoreUsers.GeneratePasswordResetTokenAsync(current), "Blogopedia-Manager-1!");
+        var restored = await restoreUsers.ResetPasswordAsync(current, await restoreUsers.GeneratePasswordResetTokenAsync(current), _factory.SeedOptions.ContentManager.Password);
         Assert.True(restored.Succeeded, string.Join(", ", restored.Errors.Select(error => error.Description)));
     }
 
@@ -299,9 +299,9 @@ public sealed class AdminTenantFlowTests
         await users.UpdateAsync(user);
         await users.RemoveAuthenticationTokenAsync(user, AdminTwoFactorCodeService.TokenProvider, AdminTwoFactorCodeService.TokenName);
         await users.RemoveAuthenticationTokenAsync(user, AdminTwoFactorCodeService.TokenProvider, AdminTwoFactorCodeService.IssuedAtTokenName);
-        if (!await users.CheckPasswordAsync(user, "Blogopedia-Admin-1!"))
+        if (!await users.CheckPasswordAsync(user, _factory.SeedOptions.Admin.Password))
         {
-            var restored = await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), "Blogopedia-Admin-1!");
+            var restored = await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), _factory.SeedOptions.Admin.Password);
             Assert.True(restored.Succeeded, string.Join(", ", restored.Errors.Select(error => error.Description)));
         }
     }

@@ -1,0 +1,89 @@
+---
+description: Blogopedia frontend rules for the Angular Admin and Gateway SPAs, the Next.js User web, and the shared green design system
+globs: src/webapps/**,src/backend/identity-server/**/*.{cshtml,css,scss}
+alwaysApply: false
+---
+
+# Blogopedia frontend
+
+## Angular SPAs
+
+Applies to Admin SPA and Gateway SPA. User web is a Next.js app covered in the next section.
+
+Follow the Ecoeden-style SPA layout:
+
+- `src/app/core`, `src/app/shared`, `src/app/features`, `src/app/layout`
+- `AppMaterialModule` is the only place that imports Angular Material modules
+- Feature modules import `SharedModule`, not Material modules directly
+- Global styles enter through `src/styles.scss`
+- Custom framework partials live in `src/assets/styles` and `src/webapps/design-system`
+- Images live in `src/assets/images`
+
+Admin SPA and Gateway SPA use the admin tenant and call Gateway only for Blogopedia business APIs. Admin SPA media upload and download may PUT or GET a Media Service SAS URL after the start, complete, and download-auth calls go through Gateway.
+
+Keep components `standalone: false`. Generate with the existing NgModule schematics.
+
+Admin SPA screens:
+
+- Start with `<div class="admin-page">` and `<admin-page-header>` fed by route `data` (`title`, `description`, `icon`). Do not add a per-feature shell or title bar.
+- Reuse `admin-metric-card`, `admin-section-panel`, `admin-bar-chart`, and `admin-empty-state` from `SharedModule` before writing new cards.
+- Animate with the shared triggers in `shared/animations/admin.animations.ts` (stagger content with a `reveal` class). Do not add one-off animation timings.
+- Use `<mat-icon svgIcon="bp:name" />` with icons from `core/icons/admin-icons.ts`. Do not use Material Icons font ligatures.
+- Data comes through a service interface + `InjectionToken`, a mock in `core/services/mock` until the API exists, and an NgRx slice under `state/`.
+
+## Next.js User web
+
+User web lives in `src/webapps/user-web`. Follow the User web section of `.cursor/skills/blogopedia-frontend/SKILL.md` and the decisions in `docs/user-web-implementation-plan.md`. Do not add Angular code to the old `src/webapps/user-spa` scaffold.
+
+- App Router only. Server Components by default; add `'use client'` only for state, effects, or browser events
+- Routes live in `src/app` route groups `(public)`, `(account)`, `(studio)`. Feature code lives in `src/features/<feature>/` (`components`, `server`, `state`). Shared UI in `src/components`, infrastructure in `src/lib`, store in `src/store`
+- The Next.js server is the confidential OIDC client `blogopedia-user-web`. Tokens stay in the Redis session. Never put an access token, refresh token, or secret in client code, Redux, `localStorage`, or a `NEXT_PUBLIC_` variable
+- Browser code calls only same-origin `/api/v1/**` for Blogopedia business APIs. Server code calls Gateway through `src/lib/gateway`. Never call a domain service or Identity Server APIs from a component. Media blob bytes may PUT or GET a Media Service SAS URL after start, complete, and download auth go through same-origin `/api/v1/**`
+- Login, register, and password pages belong to Identity Server. Link to them; do not build them
+- Redux Toolkit and RTK Query for client state only, with a per-request store from `StoreProvider`. No Redux in Server Components, no module-level store
+- Server Actions for form writes that change server-rendered pages (validate with Zod, then `updateTag` or `revalidateTag`). RTK Query mutations for instant toggles
+- Every public page exports `generateMetadata`. Public reads use `'use cache'` with `cacheTag`; personalized parts stream in `<Suspense>`
+- Render user Markdown only through `src/lib/markdown` (sanitized). No `dangerouslySetInnerHTML` with user content
+- Styling: design-system `bp-*` classes and `--bp-*` tokens, plus CSS Modules that use tokens only. No Tailwind, CSS-in-JS runtime, Angular Material, or themed component library. Accessible behavior comes from Radix UI Primitives
+- Do not build page designs without the matching Stitch screen
+
+```tsx
+// BAD
+'use client';
+const token = localStorage.getItem('access_token');
+fetch('http://content-service:8080/api/v1/content/posts', { headers: { Authorization: `Bearer ${token}` } });
+<div style={{ color: '#1c1917' }} dangerouslySetInnerHTML={{ __html: post.bodyMarkdown }} />
+
+// GOOD (Server Component)
+const post = await getPublishedPost(slug); // src/lib/gateway, cached and tagged
+<article className={styles.article}><Markdown source={post.bodyMarkdown} /></article>
+```
+
+## Design system
+
+- One green Blogopedia theme for Admin SPA, Gateway SPA, User web, and Identity Server pages. Density may differ. Colors, type, and primitives may not.
+- Source of truth: `src/webapps/design-system/styles`. Token names stay `--bp-*`. Do not invent a second palette.
+- Identity Server loads `wwwroot/css/blogopedia.css`, copied from `design-system/styles/blogopedia.css`. Keep those files identical when tokens change.
+- Use design-system tokens and utility classes. Do not hardcode hex, font sizes, or spacing in feature styles.
+- Shared primitives: `bp-page`, `bp-card`, `bp-row`, `bp-col-*`, `bp-nav`, `bp-button`, `bp-field`, `bp-input`, `bp-field-error`, `bp-alert`, `bp-badge`.
+- Identity Server field errors use `bp-field-error` under the input. Do not restore a validation summary banner for those messages.
+- Angular Material supplies Admin SPA and Gateway SPA controls. Identity Server Razor pages use the same tokens and `bp-*` classes. Override Material through theme tokens and `--mat-sys-*`. Avoid `::ng-deep` and scattered `!important`.
+- User web (Next.js) has no Material. It imports the design-system entry once in the root layout, uses `bp-*` classes, and writes component styles as CSS Modules that reference `--bp-*` tokens. Radix UI Primitives supply behavior only. No Tailwind, CSS-in-JS runtime, or themed component library.
+- Add a new global class only when two or more screens need it. Keep the framework small.
+- Admin SPA shell and screens follow the Stitch dashboard screens (`screens/dashboard-desktop|mobile`, see `.cursor/skills/blogopedia-frontend/admin-dashboard.md`): hairline cards with no shadow, 8px controls, `bp:*` 1.5px stroke SVG icons, and the shared `admin-*` components.
+
+```scss
+// BAD
+.card { color: #1c1917; padding: 13px; }
+
+// GOOD
+.card { color: var(--bp-color-ink); padding: var(--bp-space-4); }
+```
+
+Green theme pattern:
+
+- Paper and surface are cool mint, not cream.
+- Accent is forest green. Navigation is deep green with light ink.
+- Success stays green. Warn stays red. Info is teal.
+- Titles and body use Titillium Web.
+- Keep quoted font family names in `--bp-font-sans` and `--bp-font-serif`. Sass interpolation strips quotes and the browser falls back to a default serif.

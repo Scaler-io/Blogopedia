@@ -1,0 +1,31 @@
+---
+description: Blogopedia Docker Compose, Dockerfile, and GitHub Actions CI/CD rules
+globs: deploy/**,.github/workflows/**,Dockerfile,**/Dockerfile,**/Dockerfile.*,**/.dockerignore,**/docker-compose*.yml
+alwaysApply: false
+---
+
+# Blogopedia devops
+
+## Docker and Compose
+
+Follow the Docker and Compose section of `.cursor/skills/blogopedia-devops/SKILL.md`.
+
+- Compose lives in `deploy/`. First setup creates the full plan stack. Later changes add the new service in place.
+- Named networks: `blogopedia-edge` for public hosts, `blogopedia-internal` for apps, workers, and platform containers. Gateway and Identity Server join both.
+- Containers talk by service DNS. Domain APIs and workers stay unpublished in the base compose file.
+- Durable stores use named volumes and healthchecks. Dependents wait with `condition: service_healthy`.
+- Every built host gets a multi-stage Dockerfile. Runtime images keep published output only and run as a non-root user.
+- .NET build context is `src/backend`. SPA build context is `src/webapps`.
+- After adding a built image, update the CI Docker matrix through the CI and CD section of the same skill.
+
+## CI and CD
+
+Follow the CI and CD section of `.cursor/skills/blogopedia-devops/SKILL.md` and `docs/branching-and-releases.md`.
+
+- `pipeline.yml` is the CI and GitHub Release entry workflow. Build, test, analysis, and container validation are reusable `workflow_call` jobs.
+- CI runs on `main`, `develop`, `feature/**`, `release/**`, `hotfix/**`, pull requests into `develop` or `main`, and `workflow_dispatch`.
+- A `main` push creates a GitHub Release tagged `vMAJOR.MINOR.PATCH` from root `VERSION` after CI succeeds, and only when that tag does not already exist.
+- Docker Hub publish is manual through `docker-build-push.yml`. Choose `all` or only the images whose services changed. Do not push images from the `main` pipeline.
+- Do not add cluster, SSH, or compose deploy steps unless the user asks.
+- Docker Hub credentials stay in `DOCKER_USERNAME` and `DOCKER_PASSWORD`.
+- A new Dockerfile or compose image must join container validation and the Docker Hub matrix.

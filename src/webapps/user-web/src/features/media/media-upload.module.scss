@@ -1,0 +1,15 @@
+.panel {
+  display: grid;
+  gap: var(--bp-space-3);
+}
+
+.ready {
+  display: grid;
+  gap: var(--bp-space-2);
+  margin: 0;
+}
+
+.preview {
+  max-width: 12rem;
+  border-radius: var(--bp-radius-sm);
+}
